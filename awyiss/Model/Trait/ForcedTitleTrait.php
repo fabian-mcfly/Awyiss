@@ -32,13 +32,27 @@ trait ForcedTitleTrait {
 
 
 	/**
+	 * @var string|null $forcedTitle The forced title for the entity
+	 */
+	protected ?string $forcedTitle = null;
+
+
+	/**
 	 * @param bool $includeHtml
 	 * @return string
 	 * @noinspection DuplicatedCode
 	 * @var \Awyiss\Model\Entity\Content|\Awyiss\Model\Entity\GlobalContent $this
 	 */
 	public function getForcedTitle(bool $includeHtml = true): string {
-		$fields = ['duplicateOf', 'title', 'subtitle', 'text', 'subtitle', 'text', 'mediaAssignments', 'formId', 'surveyId', 'cssClass'];
+		if ($this->forcedTitle !== null) {
+			return $this->forcedTitle;
+		}
+
+		$fields = ['duplicateOf', 'title', 'subtitle', 'text', 'subtitle', 'text', 'mediaAssignments', 'surveyId', 'cssClass'];
+
+		if ($this->_registryAlias !== 'FormElements') {
+			$fields[] = 'formId';
+		}
 
 		if ($this->_registryAlias === 'GlobalContents') {
 			$fields[] = 'globalContentTemplateId';
@@ -63,6 +77,8 @@ trait ForcedTitleTrait {
 		if (key_exists('active', $this->_fields) && empty($this->active)) {
 			$inactive = __d($this->getSource() !== 'GlobalContents' ? 'Contents' : 'GlobalContents', 'inactive') . ' ';
 		}
+
+		$this->forcedTitle = $inactive . ($title ?: $defaultTitle);
 
 		return $inactive . ($title ?: $defaultTitle);
 	}
