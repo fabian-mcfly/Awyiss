@@ -81,8 +81,13 @@ export default class FormsController {
 				return;
 			}
 
+			const form = node.closest('.Forms.Form');
+			if (!form) {
+				return;
+			}
+
 			if (node.matches('.FormInputName-FormConditionalRecipients')) {
-				window.eventHandler.add('change', this.handleConditionalRecipientTypeChange.bind(this, form), conditionalRecipients);
+				window.eventHandler.add('change', this.handleConditionalRecipientTypeChange.bind(this, form), node);
 			}
 
 			const conditionalRecipients = node.querySelector('.FormInputName-FormConditionalRecipients');

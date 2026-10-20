@@ -74,7 +74,7 @@ export default class InputListManager {
 			}
 			// If there are multiple rows, remove the default row
 			else {
-				formInput.querySelector(`.${this.elementClass}-Default`).remove();
+				formInput.querySelector(`.${this.elementClass}-Default`)?.remove();
 			}
 
 			// Add an add button to the form input
@@ -310,15 +310,10 @@ export default class InputListManager {
 				return;
 			}
 
-			// Check if the node itself matches the selector
-			if (node.matches(this.selector)) {
-				this.initList(node.parentNode);
+			// Check if the node has any FormInputType-List elements
+			if (node.querySelectorAll(this.selector).length) {
+				this.initList(node);
 			}
-
-			// Check if any child of the node matches the selector
-			node.querySelectorAll(this.selector).forEach((child) => {
-				this.initList(child.parentNode);
-			});
 		});
 	}
 }
