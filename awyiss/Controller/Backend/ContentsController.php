@@ -1069,8 +1069,6 @@ class ContentsController extends Controller {
 				->toArray()
 			: [];
 
-		$content->setDirty('parentId', false);
-
 		// If the parent_id is not in the list of possible parent ids or the parent_id is not assigned to the selected content template
 		if (
 			$content->parentId
