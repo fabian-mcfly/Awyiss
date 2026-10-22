@@ -7,11 +7,12 @@ namespace Awyiss\Command\Twig;
 use Cake\Command\Command;
 use Cake\Console\Arguments;
 use Cake\Console\ConsoleIo;
-use Symfony\Component\Process\Process;
+use Symfony\Component\Filesystem\Exception\IOExceptionInterface;
+use Symfony\Component\Filesystem\Filesystem;
 
 
 /**
- * Removes twig folders, depending on the provided type
+ * Removes cached compiled Twig files in a platform-independent way.
  */
 class ClearCacheCommand extends Command {
 	/**
@@ -39,21 +40,16 @@ class ClearCacheCommand extends Command {
 			return static::CODE_SUCCESS;
 		}
 
-		$process = new Process([
-			'rm',
-			'-r',
-			$folderPath,
-		]);
-		$process->run();
-
-		if ($process->isSuccessful()) {
+		try {
+			new Filesystem()->remove($folderPath);
 			$io->success('Succeeded');
 
 			return static::CODE_SUCCESS;
 		}
+		catch (IOExceptionInterface) {
+			$io->error('Failed');
 
-		$io->error('Failed');
-
-		return static::CODE_ERROR;
+			return static::CODE_ERROR;
+		}
 	}
 }
