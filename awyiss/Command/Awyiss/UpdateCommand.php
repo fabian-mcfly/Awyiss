@@ -15,8 +15,8 @@ use Symfony\Component\Filesystem\Filesystem;
 /**
  * Class UpdateCommand
  * This class handles the maintenance steps required after a `composer update`: running database migrations, rebuilding the
- * customer-namespace PageRole enum from the current `page_roles` table state, and recreating the asset symlinks that a vendor package
- * update (e.g. TinyMCE) can break.
+ * customer-namespace PageRole enum from the current `page_roles` table state, recreating asset symlinks that a vendor package update
+ * (e.g. TinyMCE) can break, clearing caches, and compiling the backend SCSS files.
  * Intended to be wired into Composer's `post-update-cmd` script, or run manually as `bin/cake awyiss update`.
  */
 class UpdateCommand extends Command {
@@ -57,6 +57,26 @@ class UpdateCommand extends Command {
 		if (!$args->getOption('skip-symlinks')) {
 			// Reuses the same symlink logic as `bin/cake awyiss install --rebuild-symlinks`.
 			$this->createAssetSymlinks();
+
+			$this->io->success('Asset symlinks recreated.');
+		}
+
+		if (!$args->getOption('skip-cache')) {
+			$this->runCacheClearStep();
+
+			$this->io->success('Cache cleared.');
+		}
+
+		if (!$args->getOption('skip-twig-cache')) {
+			$this->runTwigCacheClearStep();
+
+			$this->io->success('Twig cache cleared.');
+		}
+
+		if (!$args->getOption('skip-scss')) {
+			$this->runScssCompileStep();
+
+			$this->io->success('Backend SCSS files compiled.');
 		}
 
 		$this->io->success('Awyiss Update completed.');
@@ -94,6 +114,21 @@ class UpdateCommand extends Command {
 			'boolean' => true,
 		]);
 
+		$parser->addOption('skip-cache', [
+			'help' => 'Skip clearing the CakePHP cache.',
+			'boolean' => true,
+		]);
+
+		$parser->addOption('skip-twig-cache', [
+			'help' => 'Skip clearing the Twig cache.',
+			'boolean' => true,
+		]);
+
+		$parser->addOption('skip-scss', [
+			'help' => 'Skip compiling the backend SCSS files.',
+			'boolean' => true,
+		]);
+
 		return $parser;
 	}
 
@@ -127,5 +162,53 @@ class UpdateCommand extends Command {
 		}
 
 		$this->bakePageRoleEnum();
+	}
+
+
+	/**
+	 * Clears the CakePHP cache, honoring dry-run mode.
+	 *
+	 * @return void
+	 */
+	protected function runCacheClearStep(): void {
+		if ($this->dryRun) {
+			$this->io->out('Skipping CakePHP cache clearing in dry run mode.');
+
+			return;
+		}
+
+		$this->runCommand(['bin' . DS . 'cake', 'cache', 'clear_all']);
+	}
+
+
+	/**
+	 * Clears the Twig cache, honoring dry-run mode.
+	 *
+	 * @return void
+	 */
+	protected function runTwigCacheClearStep(): void {
+		if ($this->dryRun) {
+			$this->io->out('Skipping Twig cache clearing in dry run mode.');
+
+			return;
+		}
+
+		$this->runCommand(['bin' . DS . 'cake', 'twig', 'clear_cache']);
+	}
+
+
+	/**
+	 * Compiles the backend SCSS files, honoring dry-run mode.
+	 *
+	 * @return void
+	 */
+	protected function runScssCompileStep(): void {
+		if ($this->dryRun) {
+			$this->io->out('Skipping backend SCSS compilation in dry run mode.');
+
+			return;
+		}
+
+		$this->runCommand(['bin' . DS . 'cake', 'scss', 'compile', '--realm', 'Backend']);
 	}
 }
