@@ -22,7 +22,9 @@
 {% if mediaAssignments.media %}
 	{% set mediaRenderOptions = mediaRenderOptions.with({
 		baseWidth: 3840,
-		selector: mediaRenderOptions.getSelector() ~ '.Visible::before, .NoJS ' ~ mediaRenderOptions.getSelector() ~ '::before',
+		selector: mediaRenderOptions.getLazyload()
+			? mediaRenderOptions.getSelector() ~ '.Visible::before, .NoJS ' ~ mediaRenderOptions.getSelector() ~ '::before'
+			: mediaRenderOptions.getSelector() ~ '::before',
 	}) %}
 
 	{% if options.media is array %}
