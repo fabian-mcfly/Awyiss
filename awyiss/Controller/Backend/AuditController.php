@@ -120,12 +120,12 @@ class AuditController extends Controller {
 		}
 		elseif ($scope === 'Configuration') {
 			/** @var \Awyiss\Model\Entity\Configuration $entity */
-			$this->Authorization->scopeIsAccessible($scope, [
-				'scope' => $entity->scope,
-			], 'update');
+			$authorization = $this->Authorization->forScope($scope)->withAdditionalData(['scope' => $entity->scope]);
+			$authorization->ensure('update');
 		}
 		else {
-			$this->Authorization->scopeIsAccessible($scope, [], 'update');
+			$authorization = $this->Authorization->forScope($scope);
+			$authorization->ensure('update');
 		}
 
 		$historyFields = $table->getAuditHistoryFields();
@@ -280,6 +280,24 @@ class AuditController extends Controller {
 		;
 		if (!$record) {
 			throw new RedirectException(Router::url(['controller' => 'Dashboard', 'action' => 'index']));
+		}
+
+		/**
+		 * Check if the scope is accessible
+		 * For all scopes except 'contents', the scope must be accessible for the 'update' action
+		 */
+		if ($scope === 'Contents') {
+			// Ensure that the user has access to the `content`-permission of the page-role of the content's page.
+			$this->ensurePageRoleAccess($record);
+		}
+		elseif ($scope === 'Configuration') {
+			/** @var \Awyiss\Model\Entity\Configuration $record */
+			$authorization = $this->Authorization->forScope($scope)->withAdditionalData(['scope' => $record->scope]);
+			$authorization->ensure('update');
+		}
+		else {
+			$authorization = $this->Authorization->forScope($scope);
+			$authorization->ensure('update');
 		}
 
 		// If the request is an AJAX request, return a JSON response
