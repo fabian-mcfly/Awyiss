@@ -106,7 +106,7 @@ class QueuedJobsController extends BackendController {
 	public function restart(int $id): Response {
 		$this->Authorization->ensure('restartFailed');
 
-		$this->request->allowMethod(['get', 'post']);
+		$this->request->allowMethod('post');
 
 		/** @var \Queue\Model\Entity\QueuedJob $queuedJob */
 		/** @noinspection PhpUndefinedMethodInspection */

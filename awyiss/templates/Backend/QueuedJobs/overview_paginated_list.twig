@@ -67,7 +67,7 @@
 
 {% block tableOverviewCellActionsUpdate %}
 	{% if AuthorizationHelper.isAccessible('restartFailed') and entity.failed %}
-		{{ HtmlHelper.link(__('restart_failed_task'), {action: 'restart', id: entity.id}, {class: 'Button Button-Small Button-Reload'}) }}
+		{{ FormHelper.postLink(__('restart_failed_task'), {action: 'restart', id: entity.id}, {class: 'Button Button-Small Button-Reload'}) }}
 	{% endif %}
 {% endblock %}
 
