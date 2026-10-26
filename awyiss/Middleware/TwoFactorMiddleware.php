@@ -28,7 +28,7 @@ class TwoFactorMiddleware implements MiddlewareInterface {
 
 
 	/**
-	 * Enforce the configured backend two-factor policy.
+	 * Enforce the configured backend two-factor policy for the authenticated user.
 	 *
 	 * @param \Cake\Http\ServerRequest|\Psr\Http\Message\ServerRequestInterface $request
 	 * @param \Psr\Http\Server\RequestHandlerInterface $handler
@@ -60,7 +60,7 @@ class TwoFactorMiddleware implements MiddlewareInterface {
 			return $handler->handle($request);
 		}
 
-		if (!$session || !$session->read('Backend.twoFactorVerified')) {
+		if (!$session || $session->read('Backend.twoFactorVerified') !== $identity->getIdentifier()) {
 			return $this->redirect($request, 'twoFactorAuth');
 		}
 

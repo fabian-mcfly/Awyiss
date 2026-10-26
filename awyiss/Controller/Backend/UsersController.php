@@ -222,6 +222,8 @@ class UsersController extends Controller {
 	/**
 	 * Login method
 	 *
+	 * A successful password login invalidates any previous two-factor verification marker.
+	 *
 	 * @return Response|void
 	 */
 	public function login() {
@@ -232,24 +234,15 @@ class UsersController extends Controller {
 			/** @var User $user */
 			if ($this->request->is('post')) {
 				$user = $this->Authentication->getIdentity()->getOriginalData();
-
-				$lastLogin = $user->lastLogin;
-
-				/** @noinspection PhpConditionAlreadyCheckedInspection */
-				if ($user instanceof User) {
-					//Track lastLogin and reset the failed login attempts
-					$user->patch([
-						'failedAttempts' => 0,
-						'lastLogin' => DateTime::now(),
-					], ['guard' => false]);
-
-					$this->Users->save($user, ['audit' => ['skip' => true]]);
-				}
-
-				/** @var \Cake\Http\Session $session */
 				$session = $this->request->getAttribute('session');
-				$session->write(LocaleMiddleware::getSessionIdentifier(), $this->request->getData('languageShortcode'));
-				$session->write('Backend.lastLogin', $lastLogin);
+				$session->delete('Backend.twoFactorVerified');
+
+				if (!$user->twoFactorEnabled) {
+					$this->completeLogin($user, $session, $this->request->getData('languageShortcode'));
+				}
+				else {
+					$session->write('Backend.loginLanguageShortcode', $this->request->getData('languageShortcode'));
+				}
 			}
 
 			return $this->redirectAfterLogin();
@@ -291,6 +284,8 @@ class UsersController extends Controller {
 	/**
 	 * Set up TOTP authentication for the currently logged-in backend user.
 	 *
+	 * Reconfiguration of an enabled authenticator requires a prior TOTP verification for this user.
+	 *
 	 * A new setup secret is generated for every page load and failed verification attempt.
 	 *
 	 * @return \Cake\Http\Response|void
@@ -303,9 +298,24 @@ class UsersController extends Controller {
 		}
 
 		$session = $this->request->getAttribute('session');
+		if (
+			$user->twoFactorEnabled
+			&& $user->twoFactorSecret
+			&& $session->read('Backend.twoFactorVerified') !== $user->getIdentifier()
+		) {
+			return $this->redirect(['action' => 'twoFactorAuth']);
+		}
 
 		if ($this->request->is('post')) {
 			if ($this->request->getData('submit') === 'cancel') {
+				if ($user->twoFactorEnabled) {
+					return $this->redirect(['action' => 'twoFactorDisable']);
+				}
+
+				if (Configure::read('Awyiss.Users.Backend.forceTwoFactor', false)) {
+					return $this->redirect(['action' => 'twoFactorSetup']);
+				}
+
 				// If the user cancels the two-factor setup, disable two-factor authentication and remove the secret.
 				$this->disableTwoFactorForUser($user, $session);
 
@@ -330,7 +340,7 @@ class UsersController extends Controller {
 				$this->Users->save($user);
 
 				$session->delete('Backend.twoFactorSetupSecret');
-				$session->write('Backend.twoFactorVerified', true);
+				$session->write('Backend.twoFactorVerified', $user->getIdentifier());
 				$session->write(Awyiss::REALM_BACKEND . '.Auth', $user);
 
 				return $this->redirectAfterLogin();
@@ -384,6 +394,8 @@ class UsersController extends Controller {
 	/**
 	 * Disable two-factor authentication after verifying the current TOTP code.
 	 *
+	 * An unavailable or invalid stored secret fails closed by ending the backend session.
+	 *
 	 * @return \Cake\Http\Response|void
 	 * @noinspection PhpUnused
 	 */
@@ -398,18 +410,23 @@ class UsersController extends Controller {
 		}
 
 		$encryptedSecret = $user->twoFactorSecret;
+		$session = $this->request->getAttribute('session');
 		if (!is_string($encryptedSecret) || $encryptedSecret === '') {
-			return $this->redirect(['action' => 'twoFactorSetup']);
+			$session->delete('Backend.twoFactorVerified');
+			$session->delete('Backend.twoFactorSetupSecret');
+			$this->Authentication->logout();
+
+			return $this->redirect(['action' => 'login']);
 		}
 
-		$session = $this->request->getAttribute('session');
 		$secret = Security::decrypt($encryptedSecret, hash('sha256', Security::getSalt(), true));
 
 		if (!$secret) {
-			// If no secret has been set, the user needs to have the two-factor flag removed
-			$this->disableTwoFactorForUser($user, $session);
+			$session->delete('Backend.twoFactorVerified');
+			$session->delete('Backend.twoFactorSetupSecret');
+			$this->Authentication->logout();
 
-			return $this->redirectAfterLogin();
+			return $this->redirect(['action' => 'login']);
 		}
 
 		if ($this->request->is('post')) {
@@ -427,7 +444,7 @@ class UsersController extends Controller {
 				'lastLogin' => DateTime::now(),
 			], ['guard' => false]);
 
-			$this->Users->save($user);
+			$this->Users->save($user, ['audit' => ['skip' => true]]);
 
 			if ($user->failedAttempts >= 5) {
 				$this->Flash->error(__d('Users', 'two_factor_too_many_failed_attempts'));
@@ -450,6 +467,8 @@ class UsersController extends Controller {
 	/**
 	 * Verify the TOTP code after a successful backend password login.
 	 *
+	 * An unavailable or invalid stored secret fails closed by ending the backend session.
+	 *
 	 * @return \Cake\Http\Response|void
 	 * @noinspection PhpUnused
 	 */
@@ -459,23 +478,40 @@ class UsersController extends Controller {
 			return $this->redirect(['action' => 'login']);
 		}
 
-		$encryptedSecret = $user->twoFactorSecret;
-
-		if (!$encryptedSecret) {
+		if (!$user->twoFactorEnabled) {
 			return $this->redirect(['action' => 'twoFactorSetup']);
+		}
+
+		$encryptedSecret = $user->twoFactorSecret;
+		$session = $this->request->getAttribute('session');
+
+		if (!is_string($encryptedSecret) || $encryptedSecret === '') {
+			$session->delete('Backend.twoFactorVerified');
+			$session->delete('Backend.twoFactorSetupSecret');
+			$this->Authentication->logout();
+
+			return $this->redirect(['action' => 'login']);
 		}
 
 		$secret = Security::decrypt($encryptedSecret, hash('sha256', Security::getSalt(), true));
 
-		$session = $this->request->getAttribute('session');
 		if (!$secret) {
-			return $this->redirect(['action' => 'twoFactorSetup']);
+			$session->delete('Backend.twoFactorVerified');
+			$session->delete('Backend.twoFactorSetupSecret');
+			$this->Authentication->logout();
+
+			return $this->redirect(['action' => 'login']);
 		}
 
 		if ($this->request->is('post')) {
 			$totp = TOTP::createFromSecret($secret);
 			if ($totp->verify($this->request->getData('code'))) {
-				$session->write('Backend.twoFactorVerified', true);
+				$session->write('Backend.twoFactorVerified', $user->getIdentifier());
+
+				$languageShortcode = $session->read('Backend.loginLanguageShortcode');
+				$session->delete('Backend.loginLanguageShortcode');
+
+				$this->completeLogin($user, $session, $languageShortcode);
 
 				return $this->redirectAfterLogin();
 			}
@@ -492,6 +528,7 @@ class UsersController extends Controller {
 				// Redirect to log out to force the user to re-login and reset the failed attempts counter.
 				$this->Flash->error(__d('Users', 'two_factor_too_many_failed_attempts'));
 				$this->Authentication->logout();
+
 				return $this->redirect(['action' => 'logout']);
 			}
 
@@ -542,6 +579,8 @@ class UsersController extends Controller {
 
 
 	/**
+	 * Save a backend user and reset pending two-factor verification when the current user enables it.
+	 *
 	 * @param User $user
 	 * @param string $method
 	 * @return void
@@ -584,6 +623,7 @@ class UsersController extends Controller {
 					/** @var \Awyiss\Model\Entity\User $sessionUser */
 					$sessionUser = $session->read(Awyiss::REALM_BACKEND . '.Auth');
 					$sessionUser->twoFactorEnabled = true;
+					$session->delete('Backend.twoFactorVerified');
 
 					throw new RedirectException(Router::url([
 						'action' => 'twoFactorSetup',
@@ -633,6 +673,32 @@ class UsersController extends Controller {
 				}
 			}
 		}
+	}
+
+
+	/**
+	 * Complete a backend login after all required authentication factors succeeded.
+	 *
+	 * @param \Awyiss\Model\Entity\User $user
+	 * @param \Cake\Http\Session $session
+	 * @param string|null $languageShortcode
+	 * @return void
+	 */
+	protected function completeLogin(User $user, Session $session, ?string $languageShortcode = null): void {
+		$lastLogin = $user->lastLogin;
+
+		$user->patch([
+			'failedAttempts' => 0,
+			'lastLogin' => DateTime::now(),
+		], ['guard' => false]);
+
+		$this->Users->save($user, ['audit' => ['skip' => true]]);
+
+		if ($languageShortcode !== null) {
+			$session->write(LocaleMiddleware::getSessionIdentifier(), $languageShortcode);
+		}
+
+		$session->write('Backend.lastLogin', $lastLogin);
 	}
 
 
