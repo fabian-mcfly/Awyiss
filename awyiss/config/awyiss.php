@@ -265,9 +265,7 @@ return [
 
 	'MimeTypes' => [
 		'text/plain' => ['txt', 'csv', 'vtt'],
-		'text/html' => ['html', 'htm'],
 		'text/css' => ['css'],
-		'text/javascript' => ['js'],
 		'text/vtt' => ['vtt'],
 		'application/json' => ['json'],
 		'application/xml' => ['xml'],
@@ -298,7 +296,7 @@ return [
 		'application/mac-compactpro' => ['cpt'],
 		'text/x-comma-separated-values' => ['csv'],
 		'text/comma-separated-values' => ['csv'],
-		'application/octet-stream' => ['csv', 'bin', 'dms', 'lha', 'lzh', 'exe', 'class', 'so', 'sea', 'dll'],
+		'application/octet-stream' => ['csv', 'bin', 'dms', 'lha', 'lzh', 'class', 'sea'],
 		'application/x-csv' => ['csv'],
 		'text/x-csv' => ['csv'],
 		'text/csv' => ['csv'],
