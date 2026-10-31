@@ -53,6 +53,9 @@ class HtmlCleanerTest extends TestCase {
 	<ul>
 		<li>Many ending &lt;br&gt;<br><br><br><br><br><br></li>
 		<li><br>Another starting &lt;br&gt;</li>
+		<li><p>With paragraphs</p></li>
+		<li><p>With trailing empty paragraphs</p><p>&nbsp;</p></li>
+		<li><p>&nbsp;</p><p>With leading empty paragraphs</p></li>
 	</ul>
 <p>&nbsp;</p>
 <p>&nbsp;</p>
@@ -140,7 +143,10 @@ HTML;
 <li>&lt;br&gt; at the start</li></ul>
 <p>&nbsp;</p>
 	<ul><li>Many ending &lt;br&gt;</li>
-		<li>Another starting &lt;br&gt;</li></ul>
+		<li>Another starting &lt;br&gt;</li>
+		<li><p>With paragraphs</p></li>
+		<li><p>With trailing empty paragraphs</p><p>&nbsp;</p></li>
+		<li><p>&nbsp;</p><p>With leading empty paragraphs</p></li></ul>
 <p>&nbsp;</p>
 <p>&nbsp;</p>
 <ul><li>&nbsp;</li></ul>
@@ -204,7 +210,10 @@ HTML,
 <li>&lt;br&gt; at the start</li></ul>
 <p>&nbsp;</p>
 	<ul><li>Many ending &lt;br&gt;</li>
-		<li>Another starting &lt;br&gt;</li></ul>
+		<li>Another starting &lt;br&gt;</li>
+		<li><p>With paragraphs</p></li>
+		<li><p>With trailing empty paragraphs</p></li>
+		<li><p>With leading empty paragraphs</p></li></ul>
 <p>&nbsp;</p>
 <p>Space after! asdf</p>
 <p>Space after? asdf</p>

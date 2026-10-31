@@ -492,50 +492,83 @@ class HtmlCleaner {
 	 * @return void
 	 */
 	protected static function removeLeadingAndTrailingEmptyTags(HTMLDocument $dom): void {
-		$body = $dom->querySelector('body');
+		static::removeLeadingAndTrailingEmptyTagsFromContainers($dom);
 
-		while ($body->firstChild) {
-			if (!preg_match('/^([\s\n\r\t]|\xC2\xA0)*$/', $body->firstChild->textContent)) {
+		$body = $dom->querySelector('body');
+		static::removeLeadingAndTrailingEmptyTagsFromNode($body);
+	}
+
+
+	/**
+	 * Removes leading and trailing empty tags from elements that may contain flow content.
+	 *
+	 * Empty paragraphs between regular content remain untouched because only the edges of
+	 * each container are inspected.
+	 *
+	 * @param \Dom\HTMLDocument $dom
+	 * @return void
+	 */
+	protected static function removeLeadingAndTrailingEmptyTagsFromContainers(HTMLDocument $dom): void {
+		$containers = $dom->querySelectorAll(
+			'address, article, aside, blockquote, caption, dd, details, dialog, div, fieldset, '
+			. 'figcaption, figure, footer, form, header, li, main, nav, search, section, td, th'
+		);
+
+		foreach ($containers as $container) {
+			static::removeLeadingAndTrailingEmptyTagsFromNode($container);
+		}
+	}
+
+
+	/**
+	 * Removes leading and trailing empty child nodes from the given container.
+	 *
+	 * @param \Dom\Node $container
+	 * @return void
+	 */
+	protected static function removeLeadingAndTrailingEmptyTagsFromNode(Node $container): void {
+		while ($container->firstChild) {
+			if (!preg_match('/^([\s\n\r\t]|\xC2\xA0)*$/', $container->firstChild->textContent)) {
 				break;
 			}
 
-			if (static::containsRenderableContent($body->firstChild)) {
+			if (static::containsRenderableContent($container->firstChild)) {
 				break;
 			}
 
 			// If the first tag is a hr, break
-			if ($body->firstChild->nodeName === 'HR') {
+			if ($container->firstChild->nodeName === 'HR') {
 				break;
 			}
 
 			// If the first child has a link or an img tag inside
-			if (in_array($body->firstChild->firstChild?->nodeName, ['A', 'AWYISS-RESPONSIVE-IMAGE', 'IMG', 'WIDGET'])) {
+			if (in_array($container->firstChild->firstChild?->nodeName, ['A', 'AWYISS-RESPONSIVE-IMAGE', 'IMG', 'WIDGET'])) {
 				break;
 			}
 
-			$body->removeChild($body->firstChild);
+			$container->removeChild($container->firstChild);
 		}
 
-		while ($body->lastChild) {
-			if (!preg_match('/^([\s\n\r\t]|\xC2\xA0)*$/', $body->lastChild->textContent)) {
+		while ($container->lastChild) {
+			if (!preg_match('/^([\s\n\r\t]|\xC2\xA0)*$/', $container->lastChild->textContent)) {
 				break;
 			}
 
-			if (static::containsRenderableContent($body->lastChild)) {
+			if (static::containsRenderableContent($container->lastChild)) {
 				break;
 			}
 
 			// If the last tag is a hr, break
-			if ($body->lastChild->nodeName === 'HR') {
+			if ($container->lastChild->nodeName === 'HR') {
 				break;
 			}
 
 			// If the last child has a link or an img tag inside
-			if (in_array($body->lastChild->lastChild?->nodeName, ['A', 'AWYISS-RESPONSIVE-IMAGE', 'IMG', 'WIDGET'])) {
+			if (in_array($container->lastChild->lastChild?->nodeName, ['A', 'AWYISS-RESPONSIVE-IMAGE', 'IMG', 'WIDGET'])) {
 				break;
 			}
 
-			$body->removeChild($body->lastChild);
+			$container->removeChild($container->lastChild);
 		}
 	}
 
@@ -782,12 +815,14 @@ class HtmlCleaner {
 	protected static function containsRenderableContent(Node $node): bool {
 		$renderableNodes = ['IMG', 'AWYISS-RESPONSIVE-IMAGE', 'WIDGET'];
 
-		foreach ($node->childNodes as $childNode) {
-			if (in_array($childNode->nodeName, $renderableNodes, true)) {
-				return true;
-			}
+		// Check the node itself
+		if (in_array($node->nodeName, $renderableNodes, true)) {
+			return true;
+		}
 
-			if ($childNode->hasChildNodes() && static::containsRenderableContent($childNode)) {
+		// Check all descendants recursively
+		foreach ($node->childNodes as $childNode) {
+			if (static::containsRenderableContent($childNode)) {
 				return true;
 			}
 		}
