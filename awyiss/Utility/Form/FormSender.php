@@ -155,13 +155,8 @@ class FormSender {
 
 		$this->replacePlaceholdersInForm();
 
-		$eventManager = EventManager::instance();
-
-		// Dispatch a new event for the form beforeSend
-		$event = new Event('FormSender.beforeSend', $this->form);
-		$eventManager->dispatch($event);
-
-		if ($event->isStopped()) {
+		// Dispatch a new event for the form beforeSend. If stopped, do not send the email(s) or save the form entry.
+		if (!$this->sendEvent('FormSender.beforeSend')) {
 			DebugTimer::stop('FormSender::handle');
 
 			return false;
@@ -179,13 +174,32 @@ class FormSender {
 
 		// If either mail was sent and the other did not result in an error, return true.
 		if (
-			(!$this->form->sendEmail || $sentEmail) && (!$this->form->sendConfirmationEmail || $sentConfirmationEmail)
+			(
+				!$this->form->sendEmail
+				|| $sentEmail
+			)
+			&& (
+				!$this->form->sendConfirmationEmail
+				|| $sentConfirmationEmail
+			)
 		) {
 			$result = $this->saveFormEntry();
 			DebugTimer::stop('FormSender::handle');
 
+			$this->sendEvent('FormSender.afterSend', [
+				'sentEmail' => $sentEmail,
+				'sentConfirmationEmail' => $sentConfirmationEmail,
+				'savedFormEntry' => $result,
+			]);
+
 			return $result;
 		}
+
+		$this->sendEvent('FormSender.afterSend', [
+			'sentEmail' => $sentEmail,
+			'sentConfirmationEmail' => $sentConfirmationEmail,
+			'savedFormEntry' => false,
+		]);
 
 		DebugTimer::stop('FormSender::handle');
 
@@ -314,6 +328,13 @@ class FormSender {
 			'sent' => $sent,
 		]);
 
+		$this->sendEvent('FormSender.afterSendEmail', [
+			'bodyHtml' => $bodyHtml,
+			'bodyPlain' => $bodyPlain,
+			'mailer' => $mailer,
+			'sent' => $sent,
+		]);
+
 		DebugTimer::stop('FormSender::sendEmail');
 
 		return $sent;
@@ -413,6 +434,13 @@ class FormSender {
 
 		// Dispatch a new event for the form afterConfirmationEmailDeliver
 		$this->sendEvent('FormSender.afterConfirmationEmailDeliver', [
+			'bodyHtml' => $bodyHtml,
+			'bodyPlain' => $bodyPlain,
+			'mailer' => $mailer,
+			'sent' => $sent,
+		]);
+
+		$this->sendEvent('FormSender.afterSendConfirmationEmail', [
 			'bodyHtml' => $bodyHtml,
 			'bodyPlain' => $bodyPlain,
 			'mailer' => $mailer,
@@ -999,7 +1027,7 @@ class FormSender {
 	 * @param array $data
 	 * @return bool
 	 */
-	protected function sendEvent(string $eventName, array $data): bool {
+	protected function sendEvent(string $eventName, array $data = []): bool {
 		$eventManager = EventManager::instance();
 
 		// Dispatch a new event for the form beforeSendEmail
