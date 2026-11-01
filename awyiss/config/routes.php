@@ -4,6 +4,8 @@
 use Awyiss\Awyiss;
 use Awyiss\Core\App;
 use Cake\Core\Configure;
+use Cake\Http\Middleware\RateLimitMiddleware;
+use Cake\Http\ServerRequest;
 use Cake\Routing\RouteBuilder;
 
 
@@ -119,6 +121,73 @@ $routes->registerMiddleware(
 );
 
 $routes->scope('/', function (RouteBuilder $routeBuilder): void {
+	/**
+	 * Rate limits for the public endpoints, counted per IP address
+	 * Matched by controller and action.
+	 * Customers can override single profiles or disable one (`false`) via `Route.rateLimit`:
+	 *
+	 * ```
+	 *   'Route' => [
+	 *       'rateLimit' => [
+	 *           'enabled' => true,
+	 *           'cache' => 'rate_limit',
+	 *           'limits' => ['formPost' => ['limit' => 20], 'consent' => false],
+	 *       ],
+	 *   ],
+	 * ```
+	 */
+	$publicRateLimitConfig = Configure::read('Route.rateLimit') ?? [];
+
+	if (($publicRateLimitConfig['enabled'] ?? true) === true) {
+		$publicRateLimitProfiles = array_replace_recursive([
+			'formPost' => ['limit' => 10, 'window' => 3600],
+			'surveyStep' => ['limit' => 10, 'window' => 60],
+			'consent' => ['limit' => 10, 'window' => 600],
+			'routeSearch' => ['limit' => 10, 'window' => 3600],
+			'routeCalculation' => ['limit' => 10, 'window' => 3600],
+			'openGraphImage' => ['limit' => 30, 'window' => 600],
+			'openGraphTemplate' => ['limit' => 30, 'window' => 600],
+		], $publicRateLimitConfig['limits'] ?? []);
+
+		// Controller::action => profile and counted methods
+		$publicRateLimitTargets = [
+			'Form::antiSpam' => ['formPost', ['POST']],
+			'Survey::ajaxStep' => ['surveyStep', ['POST']],
+			'ThirdPartyConsents::track' => ['consent', ['POST']],
+			'Route::findCoordinates' => ['routeSearch', ['GET']],
+			'Route::route' => ['routeCalculation', ['GET']],
+			'OpenGraph::image' => ['openGraphImage', ['GET']],
+			'OpenGraph::template' => ['openGraphTemplate', ['GET']],
+		];
+
+		$findPublicRateLimitTarget = function (ServerRequest $request) use ($publicRateLimitTargets): ?array {
+			return $publicRateLimitTargets[ $request->getParam('controller') . '::' . $request->getParam('action') ] ?? null;
+		};
+
+		$routeBuilder->registerMiddleware('publicRateLimit', new RateLimitMiddleware([
+			'cache' => $publicRateLimitConfig['cache'] ?? 'rate_limit',
+			'identifierCallback' => function (ServerRequest $request): string {
+				return 'ip:' . $request->clientIp();
+			},
+			// Separate counters per profile, otherwise all profiles of an IP would share one key
+			'keyGenerator' => function (string $identifier, ServerRequest $request) use ($findPublicRateLimitTarget): string {
+				return ($findPublicRateLimitTarget($request)[0] ?? 'default') . '_' . $identifier;
+			},
+			'limiters' => $publicRateLimitProfiles,
+			'limiterResolver' => function (ServerRequest $request) use ($findPublicRateLimitTarget): string {
+				return $findPublicRateLimitTarget($request)[0] ?? 'default';
+			},
+			'skipCheck' => function (ServerRequest $request) use ($findPublicRateLimitTarget, $publicRateLimitProfiles): bool {
+				$target = $findPublicRateLimitTarget($request);
+
+				return $target === null
+					|| !isset($publicRateLimitProfiles[ $target[0] ])
+					|| !$request->is($target[1]);
+			},
+		]));
+		$routeBuilder->applyMiddleware('publicRateLimit');
+	}
+
 	/** @uses \Awyiss\Routing\Route\AwyissRoute */
 	$routeBuilder->setRouteClass(App::className('Awyiss', 'Routing/Route', 'Route'));
 

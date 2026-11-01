@@ -2,6 +2,7 @@
 
 
 use Awyiss\Awyiss;
+use Cake\Cache\Engine\ApcuEngine;
 use Cake\Cache\Engine\FileEngine;
 use Cake\Database\Connection;
 use Cake\Database\Driver\Mysql;
@@ -81,6 +82,12 @@ return [
 			'duration' => '+1 years',
 			'path' => CACHE . 'persistent' . DS,
 			'prefix' => 'persistent_',
+		],
+
+		'rate_limit' => [
+			'className' => ApcuEngine::class,
+			'duration' => '+6 hours',
+			'prefix' => 'rate_limit_',
 		],
 
 		'_cake_translations_' => [
@@ -441,7 +448,19 @@ return [
 					],
 				],
 			],
+			// Rate limit settings for Customer Center routes
+			/*'rateLimit' => [
+				'enabled' => true,
+				'cache' => 'rate_limit',
+				'limits' => [],
+			],*/
 		],
+		// Rate limit settings for specific Frontend routes (see routes.php for the actual route definitions)
+		/*'rateLimit' => [
+			'enabled' => true,
+			'cache' => 'rate_limit',
+			'limits' => [],
+		],*/
 	],
 
 
