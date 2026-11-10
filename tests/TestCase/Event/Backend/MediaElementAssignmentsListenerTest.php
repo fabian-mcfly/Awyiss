@@ -37,6 +37,17 @@ class MediaElementAssignmentsListenerTest extends TestCase {
 
 
 	/**
+	 * @inheritDoc
+	 */
+	protected function tearDown(): void {
+		$this->fetchTable('MediaAssignments')->deleteAll(['mediaElementId' => 890]);
+		$this->fetchTable('Contents')->deleteAll(['id IN' => [580, 590]]);
+
+		parent::tearDown();
+	}
+
+
+	/**
 	 * @return void
 	 * @see \Awyiss\Event\Backend\MediaElementAssignmentsListener::implementedEvents()
 	 */

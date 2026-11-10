@@ -200,7 +200,8 @@ class GlobalContentTest extends TestCase {
 	 * @see \Awyiss\Model\Entity\GlobalContent::_getColumn()
 	 */
 	public function testColumnVirtualProperty(): void {
-		$entity = new GlobalContent(['columnWidth' => '2/5', 'columnIndent' => '3/5']);
+		$table = FactoryLocator::get('Table')->get('GlobalContents');
+		$entity = $table->newDefaultEntity(['columnWidth' => '2/5', 'columnIndent' => '3/5']);
 
 		$column = $entity->column;
 
@@ -219,7 +220,11 @@ class GlobalContentTest extends TestCase {
 	 * @see \Awyiss\Model\Entity\GlobalContent::_getColumn()
 	 */
 	public function testColumnVirtualPropertyWithInvalidWidthAndIndent(): void {
-		$entity = new GlobalContent(['columnWidth' => 'invalid-width', 'columnIndent' => 'invalid-indent']);
+		$table = FactoryLocator::get('Table')->get('GlobalContents');
+		$entity = $table->newDefaultEntity([
+			'columnWidth' => 'invalid-width',
+			'columnIndent' => 'invalid-indent',
+		]);
 
 		$column = $entity->column;
 

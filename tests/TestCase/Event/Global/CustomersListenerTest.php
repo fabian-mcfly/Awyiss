@@ -316,11 +316,21 @@ class CustomersListenerTest extends TestCase {
 		]);
 		$customersTable->saveOrFail($customer2, ['audit' => ['skip' => true]]);
 
-		$initialCount = $customersTable->find()->where(['verified' => false])->count();
+		$testCustomerEmails = [
+			'no-expired-recent1@example.com',
+			'no-expired-recent2@example.com',
+		];
+		$initialCount = $customersTable->find()->where([
+			'verified' => false,
+			'email IN' => $testCustomerEmails,
+		])->count();
 
 		$this->listener->cleanupUnverifiedCustomers();
 
-		$finalCount = $customersTable->find()->where(['verified' => false])->count();
+		$finalCount = $customersTable->find()->where([
+			'verified' => false,
+			'email IN' => $testCustomerEmails,
+		])->count();
 
 		// No customers should be deleted
 		$this->assertSame($initialCount, $finalCount);

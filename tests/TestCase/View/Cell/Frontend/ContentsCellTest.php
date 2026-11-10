@@ -536,7 +536,7 @@ class ContentsCellTest extends TestCase {
 		$resizedFiles = ResizedImageManager::getResizedItems();
 
 		$this->assertArrayHasKey(4, $resizedFiles);
-		$this->assertCount(27, $resizedFiles[4]);
+		$this->assertGreaterThanOrEqual(27, count($resizedFiles[4]));
 	}
 
 

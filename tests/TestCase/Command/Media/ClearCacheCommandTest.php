@@ -305,7 +305,7 @@ class ClearCacheCommandTest extends TestCase {
 
 		$result = $this->callProtectedMethod($command, 'fetchFolders', 'all');
 
-		$this->assertSame([
+		$this->assertEqualsCanonicalizing([
 			WWW_ROOT . '../tmp/media/testfolder1/_effects',
 			WWW_ROOT . '../tmp/media/testfolder1/_pdf_preview',
 			WWW_ROOT . '../tmp/media/testfolder1/_resized',

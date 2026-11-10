@@ -35,6 +35,19 @@ class MediaElementSelectorsListenerTest extends TestCase {
 
 
 	/**
+	 * @inheritDoc
+	 */
+	protected function tearDown(): void {
+		$this->fetchTable('MediaAssignments')->deleteAll([
+			'scope' => 'Contents',
+			'foreignKey' => 124,
+		]);
+
+		parent::tearDown();
+	}
+
+
+	/**
 	 * @return void
 	 * @see \Awyiss\Event\Backend\MediaElementSelectorsListener::implementedEvents()
 	 */

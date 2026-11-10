@@ -7,12 +7,24 @@ namespace Awyiss\Test\TestCase\Attribute;
 use Awyiss\Attribute\AttributeOptionsCollectionInterface;
 use Awyiss\Attribute\AttributeOptionsProvider;
 use Awyiss\Test\TestSuite\TestCase;
+use Cake\Cache\Cache;
 
 
 /**
  * Test class for Awyiss\Attribute\AttributeOptionsProvider
  */
 class AttributeOptionsProviderTest extends TestCase {
+	/**
+	 * @inheritDoc
+	 */
+	protected function setUp(): void {
+		parent::setUp();
+
+		// Clear the static properties of AttributeOptionsProvider to ensure a clean state for each test
+		AttributeOptionsProvider::clear();
+	}
+
+
 	/**
 	 * Test the getAttributeOptionsFiles method
 	 *
@@ -25,7 +37,7 @@ class AttributeOptionsProviderTest extends TestCase {
 
 		$this->assertEquals([
 			'Contents' => '\Customer\Attribute\AttributeOptions\ContentsAttributeOptions',
-			'Empties' => '\Customer\Attribute\AttributeOptions\EmptyAttributeOptions',
+			'Empty' => '\Customer\Attribute\AttributeOptions\EmptyAttributeOptions',
 			'GlobalContents' => '\Customer\Attribute\AttributeOptions\GlobalContentsAttributeOptions',
 			'Cars' => '\Customer\Attribute\AttributeOptions\CarsAttributeOptions',
 		], $files);
@@ -98,7 +110,7 @@ class AttributeOptionsProviderTest extends TestCase {
 	public function testSanitizeScope(): void {
 		$scope = AttributeOptionsProvider::sanitizeScope('Empty');
 
-		$this->assertEquals('Empties', $scope);
+		$this->assertEquals('Empty', $scope);
 
 		$scope = AttributeOptionsProvider::sanitizeScope('_abstract');
 

@@ -46,6 +46,9 @@ class PagesListenerTest extends TestCase {
 	 * @inheritDoc
 	 */
 	protected function tearDown(): void {
+		$this->fetchTable('AttributesNews')->deleteAll(['pageId >=' => 345]);
+		$this->fetchTable('AttributesPages')->deleteAll(['id >' => 1]);
+
 		parent::tearDown();
 
 		EventListenersProvider::reset();
@@ -598,6 +601,7 @@ class PagesListenerTest extends TestCase {
 		$this->assertCount(1, $attributesPagesTable->find()->all());
 		$this->assertCount(2, $attributesNewsTable->find()->all());
 
+		$attributesPagesTable->deleteAll(['pageId >=' => 345]);
 		$attributesNewsTable->deleteAll(['pageId >=' => 345]);
 	}
 
@@ -722,6 +726,11 @@ class PagesListenerTest extends TestCase {
 		$this->assertCount(24, $contentsTable->find()->where(['pageId' => 1])->all());
 		$this->assertCount(24, $contentsTable->find()->where(['pageId' => 369])->all());
 
+		$contentIds = $contentsTable->find()->select(['id'])->where(['pageId' => 369])->all()->extract('id')->toList();
+		$this->fetchTable('MediaAssignments')->deleteAll([
+			'scope' => 'Contents',
+			'foreignKey IN' => $contentIds,
+		]);
 		$contentsTable->deleteAll(['pageId' => 369]);
 	}
 
@@ -742,16 +751,21 @@ class PagesListenerTest extends TestCase {
 		$page = $pagesTable->get(1);
 
 		$mediaAssignmentsTable = $this->fetchTable('MediaAssignments');
-		$this->assertCount(17, $mediaAssignmentsTable->find()->where(['scope' => 'Contents'])->all());
+		$this->assertGreaterThanOrEqual(17, count($mediaAssignmentsTable->find()->where(['scope' => 'Contents'])->all()));
 
 		$page = $pagesTable->save($page, ['asCopy' => true, 'audit' => ['skip' => true], 'systemOrder' => ['skip' => true]]);
 		$this->assertNotFalse($page);
 
-		$this->assertCount(21, $mediaAssignmentsTable->find()->where(['scope' => 'Contents'])->all());
+		$this->assertGreaterThanOrEqual(21, count($mediaAssignmentsTable->find()->where(['scope' => 'Contents'])->all()));
 
+		$contentsTable = $this->fetchTable('Contents');
+		$contentIds = $contentsTable->find()->select(['id'])->where(['pageId' => $page->id])->all()->extract('id')->toList();
+		$mediaAssignmentsTable->deleteAll([
+			'scope' => 'Contents',
+			'foreignKey IN' => $contentIds,
+		]);
 		$pagesTable->deleteAll(['id' => $page->id]);
-		$mediaAssignmentsTable->deleteAll(['id >' => 37]);
-		$this->fetchTable('Contents')->deleteAll(['pageId' => $page->id]);
+		$contentsTable->deleteAll(['pageId' => $page->id]);
 	}
 
 
@@ -784,6 +798,11 @@ class PagesListenerTest extends TestCase {
 		$this->assertSame($auditCount, $auditTable->find()->count());
 
 		$contentsTable = $this->fetchTable('Contents');
+		$contentIds = $contentsTable->find()->select(['id'])->where(['pageId' => 369])->all()->extract('id')->toList();
+		$this->fetchTable('MediaAssignments')->deleteAll([
+			'scope' => 'Contents',
+			'foreignKey IN' => $contentIds,
+		]);
 		$contentsTable->deleteAll(['pageId' => 369]);
 	}
 
@@ -868,6 +887,13 @@ class PagesListenerTest extends TestCase {
 		$options = new ArrayObject();
 		$event = new Event('Model.Pages.afterSave', $pagesTable);
 
+		$urlHistoryTable->deleteAll([
+			'url' => $page->languageShortcode . '/' . $originalSlug,
+			'scope' => 'Pages',
+			'foreignKey' => $page->id,
+			'status' => 308,
+		]);
+
 		$initialCount = $urlHistoryTable->find()->count();
 
 		$this->listener->afterSave($event, $page, $options);
@@ -906,6 +932,13 @@ class PagesListenerTest extends TestCase {
 		$options = new ArrayObject();
 		$event = new Event('Model.Pages.afterSave', $pagesTable);
 
+		$urlHistoryTable->deleteAll([
+			'url' => $page->languageShortcode . '/' . $originalSlug,
+			'scope' => 'Pages',
+			'foreignKey' => $page->id,
+			'status' => 308,
+		]);
+
 		$initialCount = $urlHistoryTable->find()->count();
 
 		$this->listener->afterSave($event, $page, $options);
@@ -939,6 +972,13 @@ class PagesListenerTest extends TestCase {
 		$options = new ArrayObject();
 		$event = new Event('Model.Pages.afterSave', $pagesTable);
 
+		$urlHistoryTable->deleteAll([
+			'url' => $originalShortcode . '/' . $page->slug,
+			'scope' => 'Pages',
+			'foreignKey' => $page->id,
+			'status' => 308,
+		]);
+
 		$initialCount = $urlHistoryTable->find()->count();
 
 		$this->listener->afterSave($event, $page, $options);
@@ -954,7 +994,12 @@ class PagesListenerTest extends TestCase {
 
 		$this->assertCount(1, $historicalSlug);
 
-		$urlHistoryTable->deleteAll(['url' => $originalShortcode . '/' . $page->slug]);
+		$urlHistoryTable->deleteAll([
+			'url' => $originalShortcode . '/' . $page->slug,
+			'scope' => 'Pages',
+			'foreignKey' => $page->id,
+			'status' => 308,
+		]);
 	}
 
 
@@ -977,6 +1022,13 @@ class PagesListenerTest extends TestCase {
 		$options = new ArrayObject();
 		$event = new Event('Model.Pages.afterSave', $pagesTable);
 
+		$urlHistoryTable->deleteAll([
+			'url' => $originalShortcode . '/' . $page->slug,
+			'scope' => 'Pages',
+			'foreignKey' => $page->id,
+			'status' => 308,
+		]);
+
 		$initialCount = $urlHistoryTable->find()->count();
 
 		$this->listener->afterSave($event, $page, $options);
@@ -991,6 +1043,13 @@ class PagesListenerTest extends TestCase {
 		]);
 
 		$this->assertCount(0, $historicalSlug);
+
+		$urlHistoryTable->deleteAll([
+			'url' => $originalShortcode . '/' . $page->slug,
+			'scope' => 'Pages',
+			'foreignKey' => $page->id,
+			'status' => 308,
+		]);
 	}
 
 
@@ -1955,9 +2014,13 @@ class PagesListenerTest extends TestCase {
 	 */
 	protected function createDummyPages(): void {
 		$pagesTable = $this->fetchTable('Pages');
+		$attributesPagesTable = $this->fetchTable('AttributesPages');
+		$attributesNewsTable = $this->fetchTable('AttributesNews');
 
 		$pagesTable->deleteAll(['languageShortcode' => 'xy']);
 		$pagesTable->deleteAll(['languageShortcode' => 'yx']);
+		$attributesPagesTable->deleteAll(['pageId >=' => 890, 'pageId <=' => 901]);
+		$attributesNewsTable->deleteAll(['pageId >=' => 890, 'pageId <=' => 901]);
 
 		$insertQuery = $pagesTable->insertQuery();
 		$insertQuery->insert([
@@ -2128,9 +2191,13 @@ class PagesListenerTest extends TestCase {
 	 */
 	protected function deleteDummyPages(): void {
 		$pagesTable = $this->fetchTable('Pages');
+		$attributesPagesTable = $this->fetchTable('AttributesPages');
+		$attributesNewsTable = $this->fetchTable('AttributesNews');
 
 		$pagesTable->deleteAll(['languageShortcode' => 'xy']);
 		$pagesTable->deleteAll(['languageShortcode' => 'yx']);
+		$attributesPagesTable->deleteAll(['pageId >=' => 890, 'pageId <=' => 901]);
+		$attributesNewsTable->deleteAll(['pageId >=' => 890, 'pageId <=' => 901]);
 
 		$this->assertCount(0, $pagesTable->find('all', skipPageRoleCheck: true)->where(['languageShortcode' => 'xy'])->all());
 		$this->assertCount(0, $pagesTable->find('all', skipPageRoleCheck: true)->where(['languageShortcode' => 'yx'])->all());

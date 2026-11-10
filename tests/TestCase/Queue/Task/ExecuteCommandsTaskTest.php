@@ -64,7 +64,6 @@ class ExecuteCommandsTaskTest extends TestCase {
 	 * @inheritDoc
 	 */
 	protected function tearDown(): void {
-		Configure::write('debug', true);
 		Configure::delete('Queue.executeAllowedCommands');
 		fclose($this->outStream);
 		fclose($this->errStream);

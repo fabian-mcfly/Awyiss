@@ -63,6 +63,11 @@ class MenuCellTest extends TestCase {
 
 		Router::setRequest($this->request);
 
+		$reflection = new ReflectionClass(BackendMenuItem::class);
+		$property = $reflection->getProperty('testUrl');
+		$property->setAccessible(true);
+		$property->setValue(null, null);
+
 		$this->response = $this->createStub(Response::class);
 	}
 
@@ -71,19 +76,19 @@ class MenuCellTest extends TestCase {
 	 * @return void
 	 */
 	public function tearDown(): void {
+		$this->fetchTable('BackendMenuEntries')->deleteAll(['title' => 'foobar']);
+
 		parent::tearDown();
 
 		$reflection = new ReflectionClass(BackendView::class);
 
 		$property = $reflection->getProperty('twig');
-		/** @noinspection PhpExpressionResultUnusedInspection */
 		$property->setAccessible(true);
 		$property->setValue(null, null);
 
 		$reflection = new ReflectionClass(BackendMenuItem::class);
 
 		$property = $reflection->getProperty('testUrl');
-		/** @noinspection PhpExpressionResultUnusedInspection */
 		$property->setAccessible(true);
 		$property->setValue(null, null);
 	}

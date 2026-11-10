@@ -81,7 +81,7 @@ class AttributeOptionsProvider {
 			return static::$loadedAttributeOptions[ $sanitizedScope ];
 		}
 
-		if (class_exists($scope)) {
+		if (class_exists($scope) && is_a($scope, AttributeOptionsCollectionInterface::class, true)) {
 			$sanitizedScope = static::extractScopeFromClassName($scope);
 			$attributeOptionsClass = $scope;
 
@@ -126,7 +126,7 @@ class AttributeOptionsProvider {
 		}
 
 		if ($returnLoaded) {
-			return static::$loadedAttributeOptions[ $scope ] ?? null;
+			return static::loadAttributeOptions($scope);
 		}
 
 		return static::$attributeOptions[ $scope ] ?? null;
@@ -202,5 +202,17 @@ class AttributeOptionsProvider {
 		$scope = substr($scope, 0, -$suffixLength);
 
 		return static::sanitizeScope($scope);
+	}
+
+
+	/**
+	 * Clear the static properties of the class. This is useful for testing purposes to ensure a clean state.
+	 *
+	 * @return void
+	 */
+	public static function clear(): void {
+		static::$attributeOptions = [];
+		static::$loadedAttributeOptions = [];
+		static::$foundAll = false;
 	}
 }

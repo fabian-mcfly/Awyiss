@@ -1151,7 +1151,7 @@ class AttributesBehaviorTest extends TestCase {
 		]);
 		$this->assertNotFalse($result);
 
-		$query = $attributesTable->find()->where(['id' => $car->get('id')]);
+		$query = $attributesTable->find()->where(['carId' => $car->get('id')]);
 		$result = $query->all();
 
 		$this->assertCount(1, $result);
@@ -1164,7 +1164,7 @@ class AttributesBehaviorTest extends TestCase {
 		/** @noinspection PhpMethodParametersCountMismatchInspection */
 		$this->behavior->afterSave($event, $car, $options);
 
-		$query = $attributesTable->find()->where(['id' => $car->get('id')]);
+		$query = $attributesTable->find()->where(['carId' => $car->get('id')]);
 		$result = $query->all();
 
 		$this->assertCount(0, $result);
@@ -1197,7 +1197,7 @@ class AttributesBehaviorTest extends TestCase {
 		]);
 		$this->assertNotFalse($result);
 
-		$query = $attributesTable->find()->where(['id' => $car->get('id')]);
+		$query = $attributesTable->find()->where(['carId' => $car->get('id')]);
 		$result = $query->all()->toList();
 
 		$this->assertCount(1, $result);
@@ -1210,7 +1210,7 @@ class AttributesBehaviorTest extends TestCase {
 		/** @noinspection PhpMethodParametersCountMismatchInspection */
 		$this->behavior->afterSave($event, $car, $options);
 
-		$query = $attributesTable->find()->where(['id' => $car->get('id')]);
+		$query = $attributesTable->find()->where(['carId' => $car->get('id')]);
 		$result = $query->all()->toList();
 
 		$this->assertCount(1, $result);

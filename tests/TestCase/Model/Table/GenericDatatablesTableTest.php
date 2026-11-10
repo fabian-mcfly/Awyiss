@@ -42,6 +42,16 @@ class GenericDatatablesTableTest extends TestCase {
 
 
 	/**
+	 * @inheritDoc
+	 */
+	protected function tearDown(): void {
+		parent::tearDown();
+
+		FactoryLocator::get('Table')->clear();
+	}
+
+
+	/**
 	 * @return void
 	 * @see \Awyiss\Model\Table\GenericDatatablesTable
 	 * @see \Customer\Model\Table\CarsTable

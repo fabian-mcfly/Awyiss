@@ -18,8 +18,8 @@ class BootstrapColumnSystemTest extends TestCase {
 	/**
 	 * @inheritDoc
 	 */
-	public static function tearDownAfterClass(): void {
-		parent::tearDownAfterClass();
+	protected function tearDown(): void {
+		parent::tearDown();
 
 		BootstrapColumnSystem::setMaxDenominator(12);
 	}

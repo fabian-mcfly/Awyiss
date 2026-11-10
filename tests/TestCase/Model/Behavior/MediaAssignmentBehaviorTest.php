@@ -21,6 +21,7 @@ use Cake\Core\Configure;
 use Cake\Event\Event;
 use Cake\Http\ServerRequest;
 use Cake\ORM\TableRegistry;
+use Symfony\Component\Process\Process;
 
 
 /**
@@ -55,6 +56,31 @@ class MediaAssignmentBehaviorTest extends TestCase {
 		$this->behavior = $this->table->getBehavior('MediaAssignment');
 
 		$this->mediaAssignmentsTable = TableRegistry::getTableLocator()->get('MediaAssignments');
+	}
+
+
+	/**
+	 * @inheritDoc
+	 */
+	protected function tearDown(): void {
+		Configure::delete('Awyiss.GlobalContents.Backend.mediaFolders.autoCreate');
+		$this->mediaAssignmentsTable->deleteAll([
+			'mediaElementId' => 1,
+			'mediaElementSelectorIdentifier' => 'hiddenFolder',
+			'foreignKey' => 23,
+			'scope' => 'GlobalContents',
+		]);
+
+		parent::tearDown();
+
+		$paths = glob(WWW_ROOT . 'media' . DS . '_deleted_testfolder1_*') ?: [];
+		$paths[] = WWW_ROOT . 'media' . DS . 'testfolder1';
+
+		foreach ($paths as $path) {
+			if (is_dir($path)) {
+				new Process(['rm', '-rf', $path])->run();
+			}
+		}
 	}
 
 

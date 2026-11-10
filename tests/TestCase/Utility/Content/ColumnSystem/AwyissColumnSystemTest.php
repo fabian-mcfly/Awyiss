@@ -19,6 +19,16 @@ class AwyissColumnSystemTest extends TestCase {
 	/**
 	 * @inheritDoc
 	 */
+	protected function setUp(): void {
+		parent::setUp();
+
+		AwyissColumnSystem::setMaxDenominator(5);
+	}
+
+
+	/**
+	 * @inheritDoc
+	 */
 	public static function tearDownAfterClass(): void {
 		parent::tearDownAfterClass();
 

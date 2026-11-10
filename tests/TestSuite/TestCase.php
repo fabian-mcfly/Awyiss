@@ -32,15 +32,23 @@ class TestCase extends BaseTestCase {
 	use EventDispatcherTrait;
 
 	/**
+	 * @var mixed
+	 */
+	protected mixed $oldDebug;
+
+	/**
 	 * @inheritDoc
 	 */
 	protected function setUp(): void {
+		$this->oldDebug = Configure::read('debug');
+
 		ResizedImageManager::clear();
 
 		parent::setUp();
 
 		EventManager::instance(new EventManager(true));
 		$this->_eventManager = new EventManager(true);
+		Awyiss::setRealm(Awyiss::REALM_BACKEND);
 
 		$request = new ServerRequest();
 		Router::setRequest($request);
@@ -61,6 +69,8 @@ class TestCase extends BaseTestCase {
 	 * @inheritDoc
 	 */
 	protected function tearDown(): void {
+		Configure::write('debug', $this->oldDebug);
+
 		parent::tearDown();
 
 		if (is_dir(TESTS . 'customer' . DS . 'config' . DS . CONFIG_ENV)) {

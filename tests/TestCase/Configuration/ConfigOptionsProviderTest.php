@@ -190,7 +190,7 @@ class ConfigOptionsProviderTest extends TestCase {
 	 */
 	public function testSanitizeScope(): void {
 		$scope = ConfigOptionsProvider::sanitizeScope('Empty');
-		$this->assertEquals('Empties', $scope);
+		$this->assertEquals('Empty', $scope);
 
 		$scope = ConfigOptionsProvider::sanitizeScope('_abstract');
 		$this->assertEquals('Abstracts', $scope);

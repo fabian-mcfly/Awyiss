@@ -42,6 +42,33 @@ class AssetHelperTest extends TestCase {
 
 
 	/**
+	 * @inheritDoc
+	 */
+	protected function tearDown(): void {
+		parent::tearDown();
+
+		$assetsPath = ROOT . DS . CUSTOM_DIR . DS . 'assets' . DS;
+		$dynamicAssetPatterns = [
+			$assetsPath . 'scss' . DS . '_dynamic' . DS . 'page_*.scss',
+			$assetsPath . 'css' . DS . '_dynamic' . DS . 'page_*.css',
+			$assetsPath . 'css' . DS . '_dynamic' . DS . 'page_*.css.map',
+		];
+
+		foreach ($dynamicAssetPatterns as $pattern) {
+			foreach (glob($pattern) ?: [] as $filePath) {
+				unlink($filePath);
+			}
+		}
+
+
+		$minifiedCssPath = $assetsPath . 'awyiss' . DS . 'css' . DS . 'dummy.min.css';
+		if (file_exists($minifiedCssPath)) {
+			unlink($minifiedCssPath);
+		}
+	}
+
+
+	/**
 	 * @return void
 	 * @see \Awyiss\View\Helper\AssetHelper::getAssets()
 	 * @throws \Exception

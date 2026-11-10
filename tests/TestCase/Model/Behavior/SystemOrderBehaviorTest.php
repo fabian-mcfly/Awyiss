@@ -53,10 +53,12 @@ class SystemOrderBehaviorTest extends TestCase {
 	 * @inheritDoc
 	 */
 	protected function tearDown(): void {
-		$this->table->deleteAll([]);
-
 		$attributesCarsTable = TableRegistry::getTableLocator()->get('AttributesCars');
 		$attributesCarsTable->deleteAll([]);
+		$carsTable = TableRegistry::getTableLocator()->get('Cars');
+		$carsTable->deleteAll([]);
+
+		$this->table->deleteAll([]);
 
 		$i18nTable = TableRegistry::getTableLocator()->get('I18n');
 		$i18nTable->deleteAll([

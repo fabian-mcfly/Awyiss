@@ -25,6 +25,10 @@ class CustomerGroupsTableTest extends TestCase {
 	 * @var \Awyiss\Model\Table\CustomerGroupsTable
 	 */
 	protected CustomerGroupsTable $customerGroupsTable;
+	/**
+	 * @var array<int>
+	 */
+	protected array $createdCustomerGroupIds = [];
 
 
 	/**
@@ -35,6 +39,19 @@ class CustomerGroupsTableTest extends TestCase {
 
 		/** @noinspection PhpFieldAssignmentTypeMismatchInspection */
 		$this->customerGroupsTable = FactoryLocator::get('Table')->get('CustomerGroups');
+	}
+
+
+	/**
+	 * @inheritDoc
+	 */
+	protected function tearDown(): void {
+		if (!empty($this->createdCustomerGroupIds)) {
+			$this->customerGroupsTable->deleteAll(['id IN' => $this->createdCustomerGroupIds]);
+			$this->createdCustomerGroupIds = [];
+		}
+
+		parent::tearDown();
 	}
 
 
@@ -285,6 +302,7 @@ class CustomerGroupsTableTest extends TestCase {
 		$entity1 = $this->customerGroupsTable->newDefaultEntity();
 		$this->customerGroupsTable->patchEntity($entity1, $data1);
 		$this->customerGroupsTable->saveOrFail($entity1, ['audit' => ['skip' => true]]);
+		$this->createdCustomerGroupIds[] = $entity1->id;
 
 		// Try to create another customer group with the same title
 		$data2 = [
@@ -322,6 +340,7 @@ class CustomerGroupsTableTest extends TestCase {
 		$entity = $this->customerGroupsTable->newDefaultEntity();
 		$this->customerGroupsTable->patchEntity($entity, $data);
 		$this->customerGroupsTable->saveOrFail($entity, ['audit' => ['skip' => true]]);
+		$this->createdCustomerGroupIds[] = $entity->id;
 
 		// Update with the same title should be allowed
 		$this->customerGroupsTable->patchEntity($entity, ['title' => 'Update Test Customer Group']);

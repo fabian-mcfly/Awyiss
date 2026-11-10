@@ -46,6 +46,16 @@ class FormHelperTest extends TestCase {
 
 
 	/**
+	 * @inheritDoc
+	 */
+	protected function tearDown(): void {
+		parent::tearDown();
+
+		$this->getTableLocator()->clear();
+	}
+
+
+	/**
 	 * @return void
 	 * @see \Awyiss\View\Helper\FormHelper::create()
 	 */

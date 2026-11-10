@@ -40,6 +40,21 @@ class UsersTableTest extends TestCase {
 
 
 	/**
+	 * @inheritDoc
+	 */
+	protected function tearDown(): void {
+		$this->usersTable->deleteAll([
+			'username IN' => [
+				'awyiss-failed-logins-in-last-10-minutes',
+				'awyiss-failed-logins-before-10-minutes',
+			],
+		]);
+
+		parent::tearDown();
+	}
+
+
+	/**
 	 * @return void
 	 * @see \Awyiss\Model\Table\UsergroupsUsersTable::ATTRIBUTABLE
 	 */

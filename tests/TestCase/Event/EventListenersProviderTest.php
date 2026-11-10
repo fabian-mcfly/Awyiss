@@ -240,7 +240,7 @@ class EventListenersProviderTest extends TestCase {
 	public function testGetListenersForBackend(): void {
 		$result = EventListenersProvider::getListeners('Backend');
 
-		$this->assertSame([
+		$this->assertEqualsCanonicalizing([
 			'Forms' => '\Customer\Event\Backend\FormsListener',
 			'Attributes' => '\Awyiss\Event\Backend\AttributesListener',
 			'Authentication' => '\Awyiss\Event\Backend\AuthenticationListener',

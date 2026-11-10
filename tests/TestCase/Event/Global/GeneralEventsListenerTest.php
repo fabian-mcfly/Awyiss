@@ -31,6 +31,8 @@ class GeneralEventsListenerTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
+		Cache::pool('persistent')->clear();
+
 		$this->listener = new GeneralEventsListener();
 	}
 

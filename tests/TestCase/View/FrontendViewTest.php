@@ -117,6 +117,16 @@ class FrontendViewTest extends TestCase {
 
 
 	/**
+	 * @inheritDoc
+	 */
+	protected function tearDown(): void {
+		parent::tearDown();
+
+		FrontendView::setRowClass('');
+	}
+
+
+	/**
 	 * @return void
 	 * @see \Awyiss\View\FrontendView::initialize()
 	 * @throws \Twig\Error\LoaderError

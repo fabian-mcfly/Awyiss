@@ -8,6 +8,7 @@ use Awyiss\Awyiss;
 use Awyiss\Test\TestSuite\Bake\BakeTestTrait;
 use Awyiss\Test\TestSuite\TestCase;
 use Cake\Console\TestSuite\ConsoleIntegrationTestTrait;
+use Cake\Datasource\FactoryLocator;
 
 
 /**
@@ -25,6 +26,14 @@ class SeedCommandTest extends TestCase {
 		$this->configApplication(Awyiss::class, []);
 
 		parent::setUp();
+
+		FactoryLocator::get('Table')->get('Users')->updateAll([
+			'lastLogin' => null,
+			'failedAttempts' => 0,
+			'changedOn' => '2002-02-22 22:22:22',
+		], [
+			'id IN' => [1, 2, 3, 4],
+		]);
 	}
 
 

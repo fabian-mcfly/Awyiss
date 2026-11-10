@@ -51,6 +51,31 @@ class DesignMiddlewareTest extends TestCase {
 	/**
 	 * @inheritDoc
 	 */
+	protected function tearDown(): void {
+		// Clean up compiled CSS files
+		$testCssPath = ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets' . DS . 'css' . DS . 'test.css';
+		if (file_exists($testCssPath)) {
+			unlink($testCssPath);
+		}
+		if (file_exists($testCssPath . '.map')) {
+			unlink($testCssPath . '.map');
+		}
+
+		$testCssPath = ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets' . DS . 'css' . DS . 'subfolder' . DS . 'test.css';
+		if (file_exists($testCssPath)) {
+			unlink($testCssPath);
+		}
+		if (file_exists($testCssPath . '.map')) {
+			unlink($testCssPath . '.map');
+		}
+
+		parent::tearDown();
+	}
+
+
+	/**
+	 * @inheritDoc
+	 */
 	public static function setUpBeforeClass(): void {
 		parent::setUpBeforeClass();
 
@@ -71,23 +96,6 @@ class DesignMiddlewareTest extends TestCase {
 
 		$tableLocator = FactoryLocator::get('Table');
 		$tableLocator->clear();
-
-		// Clean up compiled CSS files
-		$testCssPath = ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets' . DS . 'css' . DS . 'test.css';
-		if (file_exists($testCssPath)) {
-			unlink($testCssPath);
-		}
-		if (file_exists($testCssPath . '.map')) {
-			unlink($testCssPath . '.map');
-		}
-
-		$testCssPath = ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets' . DS . 'css' . DS . 'subfolder' . DS . 'test.css';
-		if (file_exists($testCssPath)) {
-			unlink($testCssPath);
-		}
-		if (file_exists($testCssPath . '.map')) {
-			unlink($testCssPath . '.map');
-		}
 
 		$filePath = ROOT . DS . CUSTOM_DIR . DS . 'assets' . DS . 'js' . DS . 'main.min.js';
 		if (file_exists($filePath)) {
@@ -574,13 +582,16 @@ class DesignMiddlewareTest extends TestCase {
 
 		ob_start();
 
-		$this->get('/compile-scss:true/');
-
-		if (file_exists($invalidScssFile)) {
-			unlink($invalidScssFile);
+		try {
+			$this->get('/compile-scss:true/');
 		}
+		finally {
+			if (file_exists($invalidScssFile)) {
+				unlink($invalidScssFile);
+			}
 
-		$output = ob_get_clean();
+			$output = ob_get_clean();
+		}
 
 		$this->assertStringContainsString('Cannot compile SCSS file', $output);
 
@@ -621,14 +632,16 @@ class DesignMiddlewareTest extends TestCase {
 		}
 
 		ob_start();
-
-		$this->get('/compile-scss:true/');
-
-		if (file_exists($invalidScssFile)) {
-			unlink($invalidScssFile);
+		try {
+			$this->get('/compile-scss:true/');
 		}
+		finally {
+			if (file_exists($invalidScssFile)) {
+				unlink($invalidScssFile);
+			}
 
-		$output = ob_get_clean();
+			$output = ob_get_clean();
+		}
 
 		$this->assertStringNotContainsString('Cannot compile SCSS file', $output);
 
@@ -789,13 +802,16 @@ class DesignMiddlewareTest extends TestCase {
 
 		ob_start();
 
-		$designMiddleware->compileScss(true);
-
-		if (file_exists($invalidScssFile)) {
-			unlink($invalidScssFile);
+		try {
+			$designMiddleware->compileScss(true);
 		}
+		finally {
+			if (file_exists($invalidScssFile)) {
+				unlink($invalidScssFile);
+			}
 
-		$output = ob_get_clean();
+			$output = ob_get_clean();
+		}
 
 		$this->assertStringNotContainsString('Cannot compile SCSS file', $output);
 
@@ -830,14 +846,16 @@ class DesignMiddlewareTest extends TestCase {
 		$designMiddleware = new DesignMiddleware();
 
 		ob_start();
-
-		$designMiddleware->compileScss(true, null, true);
-
-		if (file_exists($invalidScssFile)) {
-			unlink($invalidScssFile);
+		try {
+			$designMiddleware->compileScss(true, null, true);
 		}
+		finally {
+			if (file_exists($invalidScssFile)) {
+				unlink($invalidScssFile);
+			}
 
-		$output = ob_get_clean();
+			$output = ob_get_clean();
+		}
 
 		$this->assertStringContainsString('Cannot compile SCSS file', $output);
 
@@ -873,14 +891,16 @@ class DesignMiddlewareTest extends TestCase {
 		$designMiddleware = new DesignMiddleware();
 
 		ob_start();
-
-		$designMiddleware->compileScss(true);
-
-		if (file_exists($invalidScssFile)) {
-			unlink($invalidScssFile);
+		try {
+			$designMiddleware->compileScss(true);
 		}
+		finally {
+			if (file_exists($invalidScssFile)) {
+				unlink($invalidScssFile);
+			}
 
-		$output = ob_get_clean();
+			$output = ob_get_clean();
+		}
 
 		$this->assertStringNotContainsString('Cannot compile SCSS file', $output);
 
@@ -915,9 +935,20 @@ class DesignMiddlewareTest extends TestCase {
 		Awyiss::setRealm(Awyiss::REALM_FRONTEND);
 		$designMiddleware = new DesignMiddleware();
 
-		$this->expectException(Exception::class);
+		ob_start();
 
-		$designMiddleware->compileScss(true, null, true);
+		try {
+			$this->expectException(Exception::class);
+
+			$designMiddleware->compileScss(true, null, true);
+		}
+		finally {
+			if (file_exists($invalidScssFile)) {
+				unlink($invalidScssFile);
+			}
+
+			ob_end_clean();
+		}
 	}
 
 

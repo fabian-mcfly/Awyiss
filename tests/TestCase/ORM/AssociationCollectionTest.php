@@ -28,6 +28,10 @@ class AssociationCollectionTest extends TestCase {
 	 * @var \Cake\Datasource\Locator\LocatorInterface
 	 */
 	protected LocatorInterface $tableLocator;
+	/**
+	 * @var array<int, int>
+	 */
+	protected array $copiedContentIds = [];
 
 
 	/**
@@ -49,6 +53,15 @@ class AssociationCollectionTest extends TestCase {
 	 * @inheritDoc
 	 */
 	protected function tearDown(): void {
+		if ($this->copiedContentIds) {
+			$conditions = ['foreignKey IN' => $this->copiedContentIds];
+			$this->fetchTable('MediaAssignments')->deleteAll(['scope' => 'Contents'] + $conditions);
+			$this->fetchTable('MediaElementAssignments')->deleteAll(['scope' => 'Contents'] + $conditions);
+			$this->contentsTable->deleteAll(['id IN' => $this->copiedContentIds]);
+		}
+
+		parent::tearDown();
+
 		// Drop the custom TableLocator to avoid conflicts
 		FactoryLocator::drop('Table');
 		FactoryLocator::add('Table', $this->tableLocator);
@@ -89,8 +102,16 @@ class AssociationCollectionTest extends TestCase {
 		 */
 		$content = $this->contentsTable->findById(50)->find('translations')->find('mediaAssignments')->find('mediaElementAssignments')->first();
 		$content->systemOrder = 2;
+		$existingContentIds = $this->contentsTable->find()->all()->extract('id')->toList();
 
 		$result = $this->contentsTable->save($content, ['asCopy' => true]);
+		$this->copiedContentIds = $this->contentsTable
+			->find()
+			->select(['id'])
+			->all()
+			->extract('id')
+			->filter(fn(int $id): bool => !in_array($id, $existingContentIds, true))
+			->toList();
 
 		$this->assertNotFalse($result);
 	}

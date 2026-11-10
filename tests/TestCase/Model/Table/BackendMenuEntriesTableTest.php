@@ -433,6 +433,7 @@ class BackendMenuEntriesTableTest extends TestCase {
 		$mockEntity = $this->backendMenuEntriesTable->newEntity([
 			'title' => 'Test Widget',
 		]);
+		$highestId = $this->backendMenuEntriesTable->find()->orderByDesc('id')->first()->id;
 
 		// Test creating entries
 		/** @noinspection PhpRedundantOptionalArgumentInspection */
@@ -442,7 +443,7 @@ class BackendMenuEntriesTableTest extends TestCase {
 		$entries = $this->backendMenuEntriesTable->find()->where(['title' => 'Test Widget'])->contain(['ChildBackendMenuEntries'])->first();
 
 		$this->backendMenuEntriesTable->deleteAll([
-			'id >' => 5,
+			'id >' => $highestId,
 		]);
 
 		$this->assertNotNull($entries);

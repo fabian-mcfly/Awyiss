@@ -35,6 +35,11 @@ class ScssCompilerTest extends TestCase {
 			unlink($testCssPath . '.map');
 		}
 
+		$testMinifiedCssPath = ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets' . DS . 'css' . DS . 'test.min.css';
+		if (file_exists($testMinifiedCssPath)) {
+			unlink($testMinifiedCssPath);
+		}
+
 		$testCssPath = ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets' . DS . 'css' . DS . 'subfolder' . DS . 'test.css';
 		if (file_exists($testCssPath)) {
 			unlink($testCssPath);

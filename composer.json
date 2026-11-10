@@ -66,7 +66,8 @@
 		"cs-check": "phpcs --colors -p ./awyiss/ ./tests/",
 		"cs-fix": "phpcbf --colors -p ./awyiss/ ./tests/",
 		"stan": "phpstan analyse",
-		"test": "phpunit --colors=always"
+		"test": "phpunit --colors=always",
+		"test-random": "phpunit --colors=always --order=random"
 	},
 	"prefer-stable": true,
 	"config": {

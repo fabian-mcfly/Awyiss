@@ -941,6 +941,10 @@ class ConfigurationListenerTest extends TestCase {
 		$files = glob($pattern);
 		$this->assertCount(0, $files);
 
+		$queueTable = $this->createStub(QueuedJobsTable::class);
+		FactoryLocator::get('Table')->remove('Queue.QueuedJobs');
+		FactoryLocator::get('Table')->set('Queue.QueuedJobs', $queueTable);
+
 		$event = new Event('Model.Configuration.afterSaveCommit');
 		$options = new ArrayObject([]);
 
@@ -1462,6 +1466,11 @@ class ConfigurationListenerTest extends TestCase {
 
 		$files = glob($pattern);
 		$this->assertCount(0, $files);
+
+		$queueTable = $this->createStub(QueuedJobsTable::class);
+		$tableLocator = FactoryLocator::get('Table');
+		$tableLocator->remove('Queue.QueuedJobs');
+		$tableLocator->set('Queue.QueuedJobs', $queueTable);
 
 		$event = new Event('Model.Configuration.afterDeleteCommit');
 		$options = new ArrayObject([]);

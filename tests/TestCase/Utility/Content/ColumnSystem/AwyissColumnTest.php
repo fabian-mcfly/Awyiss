@@ -6,6 +6,7 @@ namespace Awyiss\Test\TestCase\Utility\Content\ColumnSystem;
 
 use Awyiss\Test\TestSuite\TestCase;
 use Awyiss\Utility\Content\ColumnSystem\AwyissColumn;
+use Awyiss\Utility\Content\ColumnSystem\AwyissColumnSystem;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\TestWith;
 
@@ -16,6 +17,15 @@ use PHPUnit\Framework\Attributes\TestWith;
  * @see \Awyiss\Utility\Content\ColumnSystem\AwyissColumn
  */
 class AwyissColumnTest extends TestCase {
+	/**
+	 * @inheritDoc
+	 */
+	protected function tearDown(): void {
+		parent::tearDown();
+
+		AwyissColumnSystem::setMaxDenominator(5);
+	}
+
 	/**
 	 * @return void
 	 * @see \Awyiss\Utility\Content\ColumnSystem\AwyissColumn::getLabel()

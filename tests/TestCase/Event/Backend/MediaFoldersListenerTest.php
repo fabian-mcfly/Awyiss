@@ -41,6 +41,8 @@ class MediaFoldersListenerTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
+		$this->fetchTable('Media')->deleteAll(['mediaFolderId IN' => [890, 896]]);
+
 		$this->listener = new MediaFoldersListener();
 	}
 
@@ -461,7 +463,7 @@ class MediaFoldersListenerTest extends TestCase {
 
 		$this->deleteDummyFolders();
 
-		$mediaTable->deleteAll(['mediaFolderId' => 890]);
+		$mediaTable->deleteAll(['mediaFolderId IN' => [890, 896]]);
 	}
 
 

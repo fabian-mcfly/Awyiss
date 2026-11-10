@@ -35,8 +35,6 @@ class CompileCommandTest extends TestCase {
 	 * @inheritDoc
 	 */
 	protected function tearDown(): void {
-		parent::tearDown();
-
 		// Clean up compiled CSS files
 		$testCssPath = ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets' . DS . 'css' . DS . 'test.css';
 		if (file_exists($testCssPath)) {
@@ -53,6 +51,8 @@ class CompileCommandTest extends TestCase {
 		if (file_exists($testCssPath . '.map')) {
 			unlink($testCssPath . '.map');
 		}
+
+		parent::tearDown();
 	}
 
 

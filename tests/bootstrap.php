@@ -17,6 +17,7 @@
 
 use Awyiss\Model\Table;
 use Awyiss\ORM\Locator\TableLocator;
+use Awyiss\Utility\Inflector;
 use Cake\Cache\Cache;
 use Cake\Chronos\Chronos;
 use Cake\Core\Configure;
@@ -121,5 +122,7 @@ ini_set('intl.default_locale', 'en_AG');
 
 Cache::pool('classes')->clear();
 Cache::pool('persistent')->clear();
+
+Inflector::rules('uninflected', ['empty']);
 
 Text::setTransliteratorId('de-ASCII; Any-Latin; Latin-ASCII; [\u0080-\u7fff] remove');

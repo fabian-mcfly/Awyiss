@@ -80,6 +80,17 @@ class CategoriesBehaviorTest extends TestCase {
 
 
 	/**
+	 * @inheritDoc
+	 */
+	protected function tearDown(): void {
+		parent::tearDown();
+
+		$this->getTableLocator()->remove('News');
+		$this->getTableLocator()->remove('Newscategories');
+	}
+
+
+	/**
 	 * @return void
 	 * @see \Awyiss\Model\Behavior\CategoriesBehavior::initialize()
 	 */

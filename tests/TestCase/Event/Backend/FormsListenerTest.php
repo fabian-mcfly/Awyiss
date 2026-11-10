@@ -94,6 +94,17 @@ class FormsListenerTest extends TestCase {
 		$this->assertCount(19, $formElementsTable->find()->where(['formId' => 1])->all());
 		$this->assertCount(19, $formElementsTable->find()->where(['formId' => 369])->all());
 
+		$formElementIds = $formElementsTable
+			->find()
+			->select(['id'])
+			->where(['formId' => 369])
+			->all()
+			->extract('id')
+			->toList();
+		$this->fetchTable('MediaAssignments')->deleteAll([
+			'scope' => 'FormElements',
+			'foreignKey IN' => $formElementIds,
+		]);
 		$formElementsTable->deleteAll(['formId' => 369]);
 		$formsTable->deleteAll(['id' => 369]);
 	}
@@ -163,9 +174,21 @@ class FormsListenerTest extends TestCase {
 
 		$this->assertCount(2, $i18nTable->find()->where(['model' => 'FormElements'])->all());
 
+		$formElementsTable = $this->fetchTable('FormElements');
+		$formElementIds = $formElementsTable
+			->find()
+			->select(['id'])
+			->where(['formId' => $form->id])
+			->all()
+			->extract('id')
+			->toList();
+		$this->fetchTable('MediaAssignments')->deleteAll([
+			'scope' => 'FormElements',
+			'foreignKey IN' => $formElementIds,
+		]);
 		$formsTable->deleteAll(['id' => $form->id]);
 		$i18nTable->deleteAll(['id >' => 3]);
-		$this->fetchTable('FormElements')->deleteAll(['formId' => $form->id]);
+		$formElementsTable->deleteAll(['id IN' => $formElementIds]);
 	}
 
 
