@@ -107,7 +107,7 @@ new Migrator()->runMany([
 	['source' => 'Migrations'],
 	['source' => '..' . DS . '..' . DS . 'tests' . DS . 'customer' . DS . 'config' . DS . 'Migrations'],
 	['plugin' => 'Queue']
-]);
+], false);
 
 // Seed the database
 new Migrations(['connection' => 'test'])->seed();
