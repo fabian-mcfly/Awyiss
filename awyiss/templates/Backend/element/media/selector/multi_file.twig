@@ -55,7 +55,7 @@
 		<span class="MediaSelector-MediaSelect">{{ __d('Media', 'add_files') }}</span>
 	</div>
 
-	<template>
+	<template class="MediaSelector-Template">
 		<button class="Button Button-Delete Button-Small MediaSelector-Remove" type="button">{{ __d('Media', 'remove_file') }}</button>
 
 		{{ FormHelper.hidden('mediaAssignments.' ~ element.id ~ '.' ~ elementSelector.identifier ~ '[]', {

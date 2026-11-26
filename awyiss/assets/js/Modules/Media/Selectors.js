@@ -120,11 +120,11 @@ export default class Selectors {
 	}
 
 	/**
-	 * @param {HTMLElement} element
-	 * @param {HTMLElement} media
+	 * @param {HTMLElement} element - The multi-file media selector.
+	 * @param {HTMLElement} media - The selected media element.
 	 */
 	addMedia(element, media) {
-		const template = document.querySelector('template');
+		const template = element.querySelector('.MediaSelector-Template');
 
 		// Clone the media item
 		// noinspection DuplicatedCode
