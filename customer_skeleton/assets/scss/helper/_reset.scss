@@ -104,12 +104,12 @@
 				$isSelector:join($isSelector, unquote('h#{$j}'), comma);
 			}
 
-			$combinedSelectorNoMargin:join($combinedSelectorNoMargin, unquote('h#{$i} + :is(#{$isSelector})'), comma);
+			$combinedSelectorNoMargin:join($combinedSelectorNoMargin, unquote('h#{$i}:has( + :is(#{$isSelector}))'), comma);
 		}
 	}
 
 	#{$combinedSelectorNoMargin} {
-		margin-top:calc(var(--lineHeightMain) * -1);
+		margin-bottom:0;
 	}
 
 	#{$combinedSelector} {
