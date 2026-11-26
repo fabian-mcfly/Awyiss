@@ -456,15 +456,15 @@ class FormHelper extends BaseFormHelper {
 		if ($this->context() instanceof EntityContext) {
 			/** @noinspection PhpPossiblePolymorphicInvocationInspection */
 			$entity = $this->context()->entity();
-			$source = $entity->getSource();
+			$source = strtolower($entity->getSource());
 
-			if (str_starts_with($name, $source . '-')) {
+			if (str_starts_with(strtolower($name), $source . '-')) {
 				$name = substr($name, strlen($source) + 1);
 			}
 			else {
-				$source = Inflector::singularize($entity->getSource());
+				$source = Inflector::singularize($source);
 
-				if (str_starts_with($name, $source . '-')) {
+				if (str_starts_with(strtolower($name), $source . '-')) {
 					$name = substr($name, strlen($source) + 1);
 				}
 			}
