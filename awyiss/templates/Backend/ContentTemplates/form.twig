@@ -278,17 +278,20 @@
 
 								{% block fieldsetContentFieldsetInner %}
 									<ul class="List ContentElements-List SortableList" data-fieldset="{{ key }}">
+										{% set renderedFieldsetElements = [] %}
 										{% for contentTemplateElement in contentTemplate.contentTemplateElements %}
 											{% if fieldsetElements[key][ contentTemplateElement.identifier ] is defined %}
 												{{ fieldsetElements[key][ contentTemplateElement.identifier ]|raw }}
-											{% endif %}
-										{% else %}
-											{% if fieldsetElements[key] is defined %}
-												{% for identifier, contentElement in fieldsetElements[key] %}
-													{{ contentElement|raw }}
-												{% endfor %}
+												{% set renderedFieldsetElements = renderedFieldsetElements|merge([contentTemplateElement.identifier]) %}
 											{% endif %}
 										{% endfor %}
+										{% if fieldsetElements[key] is defined %}
+											{% for identifier, contentElement in fieldsetElements[key] %}
+												{% if identifier not in renderedFieldsetElements %}
+													{{ contentElement|raw }}
+												{% endif %}
+											{% endfor %}
+										{% endif %}
 									</ul>
 								{% endblock %}
 							</fieldset>

@@ -42,7 +42,6 @@ class ContentTemplatesTable extends Table {
 	protected array $availableContentElements = [
 		'active' => false,
 		'contentTemplateId' => false,
-		'languageShortcode' => false,
 		'pageId' => false,
 		'contentAreaId' => false,
 		'parentId' => true,
@@ -300,9 +299,12 @@ class ContentTemplatesTable extends Table {
 
 		$rules->add(function (ContentTemplate $entity): bool {
 			$valid = true;
+			$assignedElementIdentifiers = [];
 
 			$availableAttributes = array_column($this->getAvailableContentAttributes(), 'identifier');
 			foreach (($entity->contentTemplateElements ?? []) as $assignedContentElement) {
+				$assignedElementIdentifiers[] = $assignedContentElement->identifier;
+
 				if (str_starts_with($assignedContentElement->identifier, 'attributes.')) {
 					$identifier = substr($assignedContentElement->identifier, 11);
 
@@ -315,6 +317,13 @@ class ContentTemplatesTable extends Table {
 				}
 
 				if (!in_array($assignedContentElement->identifier, array_keys($this->availableContentElements))) {
+					$valid = false;
+					break;
+				}
+			}
+
+			foreach ($this->availableContentElements as $identifier => $optional) {
+				if (!$optional && !in_array($identifier, $assignedElementIdentifiers, true)) {
 					$valid = false;
 					break;
 				}

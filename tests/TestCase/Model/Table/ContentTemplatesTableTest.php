@@ -203,13 +203,12 @@ class ContentTemplatesTableTest extends TestCase {
 		$elements = $this->contentTemplatesTable->getAvailableContentElements();
 
 		$this->assertIsArray($elements);
-		$this->assertCount(21, $elements);
+		$this->assertCount(20, $elements);
 
 		// Test required elements
 		$requiredElements = [
 			'active',
 			'contentTemplateId',
-			'languageShortcode',
 			'pageId',
 			'contentAreaId',
 			'systemOrder',
@@ -516,6 +515,13 @@ class ContentTemplatesTableTest extends TestCase {
 		$data = [
 			'title' => 'Test Template',
 			'fileName' => 'unique_test_template',
+			'contentTemplateElements' => [
+				['identifier' => 'active'],
+				['identifier' => 'contentTemplateId'],
+				['identifier' => 'pageId'],
+				['identifier' => 'contentAreaId'],
+				['identifier' => 'systemOrder'],
+			],
 		];
 
 		$entity = $this->contentTemplatesTable->newEntity($data);
@@ -555,6 +561,21 @@ class ContentTemplatesTableTest extends TestCase {
 			'title' => 'Test Template',
 			'fileName' => 'test_valid_elements',
 			'contentTemplateElements' => [
+				[
+					'identifier' => 'active',
+				],
+				[
+					'identifier' => 'contentTemplateId',
+				],
+				[
+					'identifier' => 'pageId',
+				],
+				[
+					'identifier' => 'contentAreaId',
+				],
+				[
+					'identifier' => 'systemOrder',
+				],
 				[
 					'identifier' => 'title',
 				],
