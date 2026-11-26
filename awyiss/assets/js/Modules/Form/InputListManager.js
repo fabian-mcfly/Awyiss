@@ -211,6 +211,13 @@ export default class InputListManager {
 				const event = new InputEvent('change', {bubbles: true, target: input});
 				input.dispatchEvent(event);
 			}
+			else if (input.type === 'checkbox') {
+				input.checked = false;
+
+				// Trigger a change event
+				const event = new InputEvent('change', {bubbles: true, target: input});
+				input.dispatchEvent(event);
+			}
 			else if (input.type !== 'hidden') {
 				input.value = '';
 
