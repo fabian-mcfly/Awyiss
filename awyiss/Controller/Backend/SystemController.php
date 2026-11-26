@@ -118,11 +118,23 @@ class SystemController extends Controller {
 
 
 	/**
+	 * Clears the APCu cache in the current web process and queues the remaining cache clear commands.
+	 *
 	 * @return void
 	 * @throws \Exception
 	 */
 	public function clearCache(): void {
 		$this->Authorization->ensure(['overview', 'analyze']);
+		$type = $this->request->getParam('type');
+
+		if (
+			(!$type || $type === 'full')
+			&& extension_loaded('apcu')
+			&& filter_var(ini_get('apc.enabled'), FILTER_VALIDATE_BOOL)
+		) {
+			/** @noinspection PhpUndefinedFunctionInspection */
+			apcu_clear_cache();
+		}
 
 		/** @var \Queue\Model\Table\QueuedJobsTable $queuedJobsTable */
 		$queuedJobsTable = $this->fetchTable('Queue.QueuedJobs');
@@ -140,7 +152,6 @@ class SystemController extends Controller {
 			}
 		}
 
-		$type = $this->request->getParam('type');
 		$commands = [];
 
 		if (!$type || $type === 'full') {
