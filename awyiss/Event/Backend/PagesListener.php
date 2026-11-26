@@ -159,6 +159,21 @@ class PagesListener implements EventListenerInterface {
 		$field = $pagesTable->getSchema()->getColumn('slug');
 		$length = $field ? $field['length'] : 0;
 
+		/**
+		 * @TODO If the languageShortcode changes, the configuration needs to be read from the target language, not the original one.
+		 *  This only happens when pages are copied to a different language.
+		 */
+		$categoriesEnabled = Configure::read('Awyiss.' . $pagesTable->getAlias() . '.Backend.categories.enabled', false);
+		// If categories are not enabled, but a forced root page is configured, make sure the page is assigned to the forced root page
+		if (!$categoriesEnabled) {
+			$forcedRootPageId = Configure::read('Awyiss.' . $pagesTable->getAlias() . '.Frontend.categories.forcedRootPageId');
+			if ($forcedRootPageId && $entity->parentId !== $forcedRootPageId) {
+				$entity->parentId = $forcedRootPageId;
+				// Mark slug as dirty so that it will be regenerated based on the new parent page
+				$entity->setDirty('slug');
+			}
+		}
+
 		if (empty($entity->slug)) {
 			//Make sure the slug is set. Use the title if it's empty.
 			$entity->set('slug', str_replace('/', '-', $entity->title));
@@ -724,6 +739,7 @@ class PagesListener implements EventListenerInterface {
 
 				$subQuery = $slugChanged ? clone $query : null;
 
+				/** @var \Awyiss\Model\Entity\Page $subPage */
 				foreach ($subPages as $subPage) {
 					($subQuery ?? $query)->where(function (QueryExpression $expression/*, Query $query*/) use ($subPage) {
 						return $expression->notLike('slug', $subPage->slug . '/%');
