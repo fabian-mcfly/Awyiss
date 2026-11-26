@@ -655,6 +655,21 @@ class FrontendController extends AppController {
 
 
 	/**
+	 * Returns the query parameters from the original request URI.
+	 *
+	 * The routing middleware exposes key:value route parts as query parameters for controller compatibility. They must not be
+	 * included in normalized URLs as actual query parameters.
+	 *
+	 * @return array
+	 */
+	protected function getOriginalQueryParams(): array {
+		parse_str($this->getRequest()->getUri()->getQuery(), $queryParams);
+
+		return $queryParams;
+	}
+
+
+	/**
 	 * Redirects to a normalized URL if the current URL does not match the normalized URL,
 	 * when the configuration option "includeLanguageShortcode" is set to true.
 	 *
@@ -678,7 +693,8 @@ class FrontendController extends AppController {
 
 		$languageShortcode = $this->getRequest()->getParam('lang');
 		$slug = $this->getRequest()->getParam('slug');
-		$params = $this->getRequest()->getQueryParams();
+		$params = $this->getRequest()->getParam('parts') ?? [];
+		$queryParams = $this->getOriginalQueryParams();
 
 		if ($params && $slug) {
 			$slug = rtrim($slug, '/') . '/';
@@ -693,8 +709,8 @@ class FrontendController extends AppController {
 				if ($languageShortcode === LocaleMiddleware::getDefaultLanguage()->shortcode) {
 					$url = Router::url([
 						'_name' => 'FrontendRoot',
-						...$this->getRequest()->getQueryParams(),
-						'?' => $this->getRequest()->getQueryParams(),
+						...$params,
+						'?' => $queryParams,
 					], true);
 
 					throw new RedirectException($url, 301);
@@ -704,8 +720,8 @@ class FrontendController extends AppController {
 					$url = Router::url([
 						'_name' => 'FrontendLanguageRoot',
 						'lang' => $languageShortcode,
-						'?' => $this->getRequest()->getQueryParams(),
-						...$this->getRequest()->getQueryParams(),
+						'?' => $queryParams,
+						...$params,
 					], true);
 
 					throw new RedirectException($url, 301);
@@ -728,15 +744,15 @@ class FrontendController extends AppController {
 					$redirectUrl = [
 						'_name' => 'FrontendLanguageRoot',
 						'lang' => $languageShortcode,
-						'?' => $this->getRequest()->getQueryParams(),
-						...$this->getRequest()->getQueryParams(),
+						'?' => $queryParams,
+						...$params,
 					];
 
 					// For the default language, the language is not included in the URL
 					if ($languageShortcode === LocaleMiddleware::getDefaultLanguage()->shortcode) {
 						$redirectUrl = [
-							'?' => $this->getRequest()->getQueryParams(),
-							...$this->getRequest()->getQueryParams(),
+							'?' => $queryParams,
+							...$params,
 							'_name' => 'FrontendRoot',
 						];
 					}
@@ -759,8 +775,8 @@ class FrontendController extends AppController {
 		) {
 			if (!trim($currentUrl, '/')) {
 				$realUrl = Router::url([
-					'?' => $this->getRequest()->getQueryParams(),
-					...$this->getRequest()->getQueryParams(),
+					'?' => $queryParams,
+					...$params,
 					'_name' => 'FrontendRoot',
 				]);
 			}
@@ -768,8 +784,8 @@ class FrontendController extends AppController {
 				$realUrl = Router::url([
 					'lang' => Configure::read('Route.includeLanguageShortcode') ? $page->languageShortcode : null,
 					'slug' => $page->slug,
-					'?' => $this->getRequest()->getQueryParams(),
-					...$this->getRequest()->getQueryParams(),
+					'?' => $queryParams,
+					...$params,
 				]);
 			}
 
@@ -801,7 +817,8 @@ class FrontendController extends AppController {
 		DebugTimer::start('FrontendController::redirectIfNotNormalizedNoLanguage');
 
 		$slug = $this->getRequest()->getParam('slug');
-		$params = $this->getRequest()->getQueryParams();
+		$params = $this->getRequest()->getParam('parts') ?? [];
+		$queryParams = $this->getOriginalQueryParams();
 
 		if ($params && $slug) {
 			$slug = rtrim($slug, '/') . '/';
@@ -811,8 +828,8 @@ class FrontendController extends AppController {
 			if (!str_ends_with($this->getRequest()->getPath(), '/')) {
 				$url = Router::url([
 					'_name' => 'FrontendRoot',
-					...$this->getRequest()->getQueryParams(),
-					'?' => $this->getRequest()->getQueryParams(),
+					...$params,
+					'?' => $queryParams,
 				], true);
 
 				throw new RedirectException($url, 301);
@@ -827,8 +844,8 @@ class FrontendController extends AppController {
 
 		if (static::$firstPage->id === $page->id) {
 			$redirectUrl = [
-				'?' => $this->getRequest()->getQueryParams(),
-				...$this->getRequest()->getQueryParams(),
+				'?' => $queryParams,
+				...$params,
 				'_name' => 'FrontendRoot',
 			];
 

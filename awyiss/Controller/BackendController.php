@@ -122,6 +122,7 @@ abstract class BackendController extends AppController {
 		$request = Router::getRequest();
 		if ($request) {
 			$path = $request->getUri()->getPath();
+			parse_str($request->getUri()->getQuery(), $queryParams);
 
 			$languageShortcode = LocaleMiddleware::getLanguage()->shortcode;
 
@@ -152,7 +153,7 @@ abstract class BackendController extends AppController {
 						[
 							'_name' => $parts['_name'],
 							'_base' => false,
-							'?' => $request->getQueryParams(),
+							'?' => $queryParams,
 						] + $request->getParam('parts') + ['lang' => $languageShortcode]
 					),
 					301
