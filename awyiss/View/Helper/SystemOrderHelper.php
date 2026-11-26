@@ -139,6 +139,7 @@ class SystemOrderHelper extends Helper {
 	 */
 	protected function buildSystemOrderOptions(?iterable $options, array $attributes, Entity $entity): array {
 		$systemOrderOptions = [];
+		$options ??= [];
 		$isNew = $entity->isNew();
 		$dirtyRelatedColumns = array_intersect($entity->getDirty(), $attributes['relatedColumns'] ?? []);
 
