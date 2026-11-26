@@ -139,7 +139,12 @@ export default class IdentifierAutofill {
 			this.inputs.push({
 				allowedChars: element.dataset.allowedCharacters || '',
 				boundHandleBlur: this.handleBlur.bind(this),
-				camelize: element.dataset.camelize === 'true' || element.dataset.camelize === '1',
+				identifierCase: [
+					'underscore',
+					'underscored',
+					'CamelCase',
+					'variableCase'
+				].includes(element.dataset.case) ? element.dataset.case : 'underscore',
 				identifierInput: element,
 				input: input,
 				isLocked: element.value !== '',
@@ -171,7 +176,7 @@ export default class IdentifierAutofill {
 			}
 
 			// Sanitize the identifier input
-			target.value = this.sanitizeIdentifier(target.value, inputDataObject.replacementChar, inputDataObject.allowedChars, inputDataObject.camelize, false);
+			target.value = this.sanitizeIdentifier(target.value, inputDataObject.replacementChar, inputDataObject.allowedChars, inputDataObject.identifierCase, false);
 
 			// If the user input was an accented character, the cursor position will be moved forward by the length of the replacement
 			// noinspection JSUnresolvedReference
@@ -200,7 +205,7 @@ export default class IdentifierAutofill {
 		}
 
 		// Update the identifier field
-		inputDataObject.identifierInput.value = this.sanitizeIdentifier(target.value, inputDataObject.replacementChar, inputDataObject.allowedChars, inputDataObject.camelize);
+		inputDataObject.identifierInput.value = this.sanitizeIdentifier(target.value, inputDataObject.replacementChar, inputDataObject.allowedChars, inputDataObject.identifierCase);
 	}
 
 	/**
@@ -214,7 +219,7 @@ export default class IdentifierAutofill {
 		const inputDataObject = this.inputs.find(input => input.identifierInput === event.target);
 
 		// Sanitize the identifier input
-		event.target.value = this.sanitizeIdentifier(event.target.value, inputDataObject.replacementChar, inputDataObject.allowedChars, inputDataObject.camelize);
+		event.target.value = this.sanitizeIdentifier(event.target.value, inputDataObject.replacementChar, inputDataObject.allowedChars, inputDataObject.identifierCase);
 		this.eventHandler.remove('blur', inputDataObject.boundHandleBlur, event.target);
 		inputDataObject.blurListenerAdded = false;
 	}
@@ -225,11 +230,11 @@ export default class IdentifierAutofill {
 	 * @param {string} input - The input string
 	 * @param {string} replacementChar - The character to replace underscores with
 	 * @param {string} allowedChars - String of allowed characters
-	 * @param {boolean} camelize - Whether to camelize the identifier
+	 * @param {string} identifierCase - The identifier case: underscored, CamelCase, or variableCase
 	 * @param {boolean} removeTrailing - Whether to remove trailing underscores
 	 * @return {string} - The sanitized identifier
 	 */
-	sanitizeIdentifier(input, replacementChar = '_', allowedChars = '', camelize = false, removeTrailing = true) {
+	sanitizeIdentifier(input, replacementChar = '_', allowedChars = '', identifierCase = 'underscore', removeTrailing = true) {
 		// Replace accented characters and remove any characters that are not letters, numbers, underscores, or allowed characters
 		let identifier = this.replaceAccents(input).replace(new RegExp(`[^a-zA-Z0-9_${allowedChars}]`, 'g'), '_');
 
@@ -250,13 +255,20 @@ export default class IdentifierAutofill {
 			identifier = identifier.replace(/_/g, replacementChar);
 		}
 
-		// If camelize is true, convert characters after underscores to uppercase
-		if (camelize) {
+		// Convert characters after separators to uppercase for the camel case modes
+		if (identifierCase === 'CamelCase' || identifierCase === 'variableCase') {
 			identifier = identifier.replace(/([a-z])([A-Z])/g, (match, p1, p2) => `${p1}${replacementChar}${p2}`);
 			identifier = identifier.replace(new RegExp(`\\${replacementChar}(\\w)`, 'g'), (match, p1) => p1.toUpperCase());
+
+			if (identifierCase === 'CamelCase') {
+				identifier = identifier.charAt(0).toUpperCase() + identifier.slice(1);
+			}
+			else {
+				identifier = identifier.charAt(0).toLowerCase() + identifier.slice(1);
+			}
 		}
 		else {
-			// Convert to lowercase if not camelizing
+			// Convert to lowercase for underscored identifiers
 			identifier = identifier.toLowerCase();
 		}
 

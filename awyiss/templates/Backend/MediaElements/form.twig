@@ -38,7 +38,7 @@
 				{% endblock %}
 
 				{% block formControlIdentifier %}
-					{{ FormHelper.control('identifier', {'data-autofill-from': 'title', 'data-camelize': 'true'}) }}
+					{{ FormHelper.control('identifier', {'data-autofill-from': 'title', 'data-case': 'variableCase'}) }}
 				{% endblock %}
 
 				{% block fieldsetGeneralAttributes %}
@@ -83,7 +83,7 @@
 								{{ FormHelper.control('mediaElementSelectors.' ~ counter ~ '.identifier', {
 									required: true,
 									'data-autofill-from': 'title',
-									'data-camelize': 'true',
+									'data-case': 'variableCase',
 								}) }}
 
 								{{ FormHelper.control('mediaElementSelectors.' ~ counter ~ '.columnSpan', {
@@ -166,7 +166,7 @@
 
 								{{ FormHelper.control('mediaElementAssignments.' ~ counter ~ '.foreignKey', {
 									disabled: entities[ mediaElementAssignment.scope ]|length == 0,
-									options: entities[ mediaElementAssignment.scope ],
+									options: entities[ mediaElementAssignment.scope ] ?: [],
 									required: false,
 								}) }}
 							</div>

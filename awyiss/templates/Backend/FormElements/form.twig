@@ -41,7 +41,7 @@
 				{% if 'identifier' not in blocklistedElements %}
 					{{ FormHelper.control('identifier', {
 						'data-autofill-from': 'title',
-						'data-camelize': 'true'
+						'data-case': 'variableCase'
 					}) }}
 				{% endif %}
 			{% endblock %}
