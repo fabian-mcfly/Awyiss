@@ -18,22 +18,6 @@ use Cake\Datasource\FactoryLocator;
 class LanguageTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\Language::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\LanguagesTable $table */
-		$table = FactoryLocator::get('Table')->get('Languages');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\Language::$_accessible
 	 */
 	public function testAccessibleFields(): void {

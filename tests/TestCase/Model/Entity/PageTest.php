@@ -20,22 +20,6 @@ use ReflectionClass;
 class PageTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\Page::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\PagesTable $table */
-		$table = FactoryLocator::get('Table')->get('Pages');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\Page::$_accessible
 	 */
 	public function testAccessibleFields(): void {

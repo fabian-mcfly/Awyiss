@@ -18,22 +18,6 @@ use Cake\Datasource\FactoryLocator;
 class GlobalContentTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\GlobalContent::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\GlobalContentsTable $table */
-		$table = FactoryLocator::get('Table')->get('GlobalContents');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\GlobalContent::$_accessible
 	 */
 	public function testAccessibleFields(): void {

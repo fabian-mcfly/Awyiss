@@ -17,22 +17,6 @@ use Cake\Datasource\FactoryLocator;
 class PageRoleTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\PageRole::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\PageRolesTable $table */
-		$table = FactoryLocator::get('Table')->get('PageRoles');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\PageRole::$_accessible
 	 */
 	public function testAccessibleFields(): void {

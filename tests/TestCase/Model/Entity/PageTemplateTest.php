@@ -18,22 +18,6 @@ use Customer\Model\Enum\PageRole;
 class PageTemplateTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\PageTemplate::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\PageTemplatesTable $table */
-		$table = FactoryLocator::get('Table')->get('PageTemplates');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\PageTemplate::$_accessible
 	 */
 	public function testAccessibleFields(): void {

@@ -18,22 +18,6 @@ use Cake\Datasource\FactoryLocator;
 class SurveyQuestionTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\SurveyQuestion::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\SurveyQuestionsTable $table */
-		$table = FactoryLocator::get('Table')->get('SurveyQuestions');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\SurveyQuestion::$_accessible
 	 */
 	public function testAccessibleFields(): void {

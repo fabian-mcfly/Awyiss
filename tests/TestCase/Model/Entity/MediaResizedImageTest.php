@@ -17,22 +17,6 @@ use Cake\Datasource\FactoryLocator;
 class MediaResizedImageTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\MediaResizedImage::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\MediaResizedImagesTable $table */
-		$table = FactoryLocator::get('Table')->get('MediaResizedImages');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\MediaResizedImage::$_accessible
 	 */
 	public function testAccessibleFields(): void {

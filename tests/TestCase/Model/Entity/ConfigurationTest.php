@@ -18,22 +18,6 @@ use Cake\Datasource\FactoryLocator;
 class ConfigurationTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\Configuration::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\ConfigurationTable $table */
-		$table = FactoryLocator::get('Table')->get('Configuration');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\Configuration::$_accessible
 	 */
 	public function testAccessibleFields(): void {

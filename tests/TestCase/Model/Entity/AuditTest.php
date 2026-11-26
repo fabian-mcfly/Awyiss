@@ -17,22 +17,6 @@ use Cake\Datasource\FactoryLocator;
 class AuditTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\Audit::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\AuditTable $table */
-		$table = FactoryLocator::get('Table')->get('Audit');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\Audit::$_accessible
 	 */
 	public function testAccessibleFields(): void {

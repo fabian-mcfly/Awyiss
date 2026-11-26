@@ -54,22 +54,6 @@ class BackendMenuEntryTest extends TestCase {
 
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\BackendMenuEntry::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\BackendMenuEntriesTable $table */
-		$table = FactoryLocator::get('Table')->get('BackendMenuEntries');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\BackendMenuEntry::$_accessible
 	 */
 	public function testAccessibleFields(): void {

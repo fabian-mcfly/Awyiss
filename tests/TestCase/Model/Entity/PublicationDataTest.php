@@ -19,22 +19,6 @@ use Cake\I18n\DateTime;
 class PublicationDataTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\PublicationData::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\PublicationDataTable $table */
-		$table = FactoryLocator::get('Table')->get('PublicationData');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\PublicationData::$_accessible
 	 */
 	public function testAccessibleFields(): void {

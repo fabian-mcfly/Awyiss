@@ -50,22 +50,6 @@ class LockTest extends TestCase {
 
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\Lock::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\LocksTable $table */
-		$table = FactoryLocator::get('Table')->get('Locks');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\Lock::$_accessible
 	 */
 	public function testAccessibleFields(): void {

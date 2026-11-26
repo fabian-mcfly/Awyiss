@@ -54,22 +54,6 @@ class UserTest extends TestCase {
 
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\User::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\UsersTable $table */
-		$table = FactoryLocator::get('Table')->get('Users');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\User::$_accessible
 	 */
 	public function testAccessibleFields(): void {

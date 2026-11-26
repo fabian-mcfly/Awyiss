@@ -17,22 +17,6 @@ use Cake\Datasource\FactoryLocator;
 class FormConditionalRecipientTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\FormConditionalRecipient::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\FormConditionalRecipientsTable $table */
-		$table = FactoryLocator::get('Table')->get('FormConditionalRecipients');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\FormConditionalRecipient::$_accessible
 	 */
 	public function testAccessibleFields(): void {

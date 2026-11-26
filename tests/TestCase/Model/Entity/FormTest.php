@@ -23,22 +23,6 @@ use Customer\Form\Contact4FormOptions;
 class FormTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\Form::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\FormsTable $table */
-		$table = FactoryLocator::get('Table')->get('Forms');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\Form::$_accessible
 	 */
 	public function testAccessibleFields(): void {

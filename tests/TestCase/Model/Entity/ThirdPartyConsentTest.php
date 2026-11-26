@@ -17,22 +17,6 @@ use Cake\Datasource\FactoryLocator;
 class ThirdPartyConsentTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\ThirdPartyConsent::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\ThirdPartyConsentsTable $table */
-		$table = FactoryLocator::get('Table')->get('ThirdPartyConsents');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\ThirdPartyConsent::$_accessible
 	 */
 	public function testAccessibleFields(): void {

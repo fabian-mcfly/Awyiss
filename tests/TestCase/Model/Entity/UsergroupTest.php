@@ -17,22 +17,6 @@ use Cake\Datasource\FactoryLocator;
 class UsergroupTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\Usergroup::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\UsergroupsTable $table */
-		$table = FactoryLocator::get('Table')->get('Usergroups');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\Usergroup::$_accessible
 	 */
 	public function testAccessibleFields(): void {

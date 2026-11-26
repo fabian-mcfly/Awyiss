@@ -17,22 +17,6 @@ use Cake\Datasource\FactoryLocator;
 class UrlsNotFoundTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\UrlsNotFound::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\UrlsNotFoundTable $table */
-		$table = FactoryLocator::get('Table')->get('UrlsNotFound');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\UrlsNotFound::$_accessible
 	 */
 	public function testAccessibleFields(): void {

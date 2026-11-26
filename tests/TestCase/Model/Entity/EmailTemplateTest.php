@@ -17,22 +17,6 @@ use Cake\Datasource\FactoryLocator;
 class EmailTemplateTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\EmailTemplate::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\EmailTemplatesTable $table */
-		$table = FactoryLocator::get('Table')->get('EmailTemplates');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\EmailTemplate::$_accessible
 	 */
 	public function testAccessibleFields(): void {

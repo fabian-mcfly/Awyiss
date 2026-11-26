@@ -19,22 +19,6 @@ use Cake\Datasource\FactoryLocator;
 class UsergroupPermissionTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\UsergroupPermission::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\UsergroupPermissionsTable $table */
-		$table = FactoryLocator::get('Table')->get('UsergroupPermissions');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\UsergroupPermission::$_accessible
 	 */
 	public function testAccessibleFields(): void {

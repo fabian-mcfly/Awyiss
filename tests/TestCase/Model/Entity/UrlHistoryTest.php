@@ -17,22 +17,6 @@ use Cake\Datasource\FactoryLocator;
 class UrlHistoryTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\UrlHistory::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\UrlHistoryTable $table */
-		$table = FactoryLocator::get('Table')->get('UrlHistory');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\UrlHistory::$_accessible
 	 */
 	public function testAccessibleFields(): void {

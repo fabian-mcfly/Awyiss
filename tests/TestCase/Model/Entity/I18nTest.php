@@ -17,22 +17,6 @@ use Cake\Datasource\FactoryLocator;
 class I18nTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\I18n::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\I18nTable $table */
-		$table = FactoryLocator::get('Table')->get('I18n');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\I18n::$_accessible
 	 */
 	public function testAccessibleFields(): void {

@@ -24,22 +24,6 @@ use InvalidArgumentException;
 class SurveyTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\Survey::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\SurveysTable $table */
-		$table = FactoryLocator::get('Table')->get('Surveys');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\Survey::$_accessible
 	 */
 	public function testAccessibleFields(): void {

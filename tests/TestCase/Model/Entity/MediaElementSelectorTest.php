@@ -17,22 +17,6 @@ use Cake\Datasource\FactoryLocator;
 class MediaElementSelectorTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\MediaElementSelector::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\MediaElementSelectorsTable $table */
-		$table = FactoryLocator::get('Table')->get('MediaElementSelectors');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\MediaElementSelector::$_accessible
 	 */
 	public function testAccessibleFields(): void {

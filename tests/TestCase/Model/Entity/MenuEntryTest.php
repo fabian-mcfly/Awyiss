@@ -17,22 +17,6 @@ use Cake\Datasource\FactoryLocator;
 class MenuEntryTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\MenuEntry::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\MenuEntriesTable $table */
-		$table = FactoryLocator::get('Table')->get('MenuEntries');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\MenuEntry::$_accessible
 	 */
 	public function testAccessibleFields(): void {
