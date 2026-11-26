@@ -14,6 +14,16 @@ export default class ButtonHandler {
 	 */
 	boundClick;
 	/**
+	 * The bound dialog cancel event handler.
+	 * @type {function}
+	 */
+	boundDialogCancel = this.handleDialogCancel.bind(this);
+	/**
+	 * The bound dialog close event handler.
+	 * @type {function}
+	 */
+	boundDialogClose = this.cleanupConfirmHandler.bind(this);
+	/**
 	 * The elements array containing all elements that have a hover element.
 	 * @type {[]}
 	 */
@@ -211,9 +221,29 @@ export default class ButtonHandler {
 			// Close the dialog
 			this.dialog.close();
 
-			// Remove the event listener from the "Yes" button
-			this.eventHandler.remove('click', this.boundClick, this.dialog.confirmYes);
+			this.cleanupConfirmHandler();
 		}, this.dialog.confirmNo);
+		this.eventHandler.add('cancel', this.boundDialogCancel, this.dialog);
+		this.eventHandler.add('close', this.boundDialogClose, this.dialog);
+	}
+
+	/**
+	 * Handles cancellation of the confirmation dialog with Escape.
+	 */
+	handleDialogCancel() {
+		this.cleanupConfirmHandler();
+	}
+
+	/**
+	 * Removes the active confirmation handler and clears the confirmation state.
+	 */
+	cleanupConfirmHandler() {
+		if (this.boundClick) {
+			this.eventHandler.remove('click', this.boundClick, this.dialog.confirmYes);
+			this.boundClick = undefined;
+		}
+
+		this.target = undefined;
 	}
 
 	/**
@@ -279,6 +309,7 @@ export default class ButtonHandler {
 			}
 		}
 
+		this.cleanupConfirmHandler();
 		this.boundClick = this.handleConfirm.bind(this, event);
 		this.eventHandler.add('click', this.boundClick, this.dialog.confirmYes);
 
@@ -295,7 +326,7 @@ export default class ButtonHandler {
 	 * @param {Event} originalEvent - The original click event.
 	 */
 	handleConfirm(originalEvent) {
-		this.eventHandler.remove('click', this.boundClick, this.dialog.confirmYes);
+		this.cleanupConfirmHandler();
 
 		// Close the dialog
 		this.dialog.close();
