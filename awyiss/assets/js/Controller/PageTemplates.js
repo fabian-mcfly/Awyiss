@@ -34,7 +34,11 @@ export default class PageTemplatesController {
 	 * Initialize the nested list handler
 	 * @param {HTMLElement} form The form element
 	 */
-	initializeNestedListHandler(form) {
+	initializeNestedListHandler(form = document.querySelector('.PageTemplates.Form')) {
+		if (!form) {
+			return;
+		}
+
 		window.nestedListHandler.setParentIdentifierAttribute('data-page-role-id');
 
 		window.nestedListHandler.getOrder = function () {
@@ -112,6 +116,11 @@ export default class PageTemplatesController {
 						const checkbox = target.querySelector('input[type="checkbox"]');
 						checkbox.checked = list.classList.contains('ContentAreas-List-Assigned');
 					}, 50);
+
+
+					if (window.formLeaveConfirmation) {
+						window.formLeaveConfirmation.formChanged();
+					}
 				}
 			});
 		});
