@@ -32,6 +32,7 @@ use Cake\Validation\Validator;
  * @property \Awyiss\Model\Table\PagesTable&\Awyiss\ORM\Association\HasMany $ChildPages
  * @property \Awyiss\Model\Table\ContentsTable&\Awyiss\ORM\Association\HasMany $Contents
  * @property \Awyiss\Model\Table\FormsTable&\Awyiss\ORM\Association\BelongsTo $Forms
+ * @property \Awyiss\Model\Table\NewsletterContentsTable&\Awyiss\ORM\Association\HasMany $NewsletterContents
  * @property \Awyiss\Model\Table\SurveysTable&\Awyiss\ORM\Association\BelongsTo $Surveys
  * @property \Awyiss\Model\Table\PagesTable&\Awyiss\ORM\Association\HasMany $UrlHistory
  * @method \Awyiss\Model\Entity\Page newDefaultEntity(array $additionalData = [], array $options = [])
@@ -124,6 +125,13 @@ class PagesTable extends Table {
 			'bindingKey' => 'shortcode',
 			'conditions' => ['realm' => Awyiss::REALM_FRONTEND],
 			'foreignKey' => 'languageShortcode',
+		]);
+
+		$this->hasMany('NewsletterContents', [
+			'cascadeCallbacks' => true,
+			'className' => 'Contents',
+			'dependent' => true,
+			'foreignKey' => 'pageId',
 		]);
 
 		$this->belongsTo('PageRoles', [

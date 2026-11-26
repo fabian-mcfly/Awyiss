@@ -17,7 +17,8 @@ enum PageRole: int implements EnumLabelInterface, PageRoleEnumInterface {
 
 
 	case Page = 1;
-	case Newscategory = 2;
-	case News = 3;
-	case Product = 4;
+	case Newsletter = 2;
+	case Newscategory = 3;
+	case News = 4;
+	case Product = 5;
 }

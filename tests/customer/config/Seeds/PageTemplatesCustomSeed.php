@@ -15,7 +15,7 @@ class PageTemplatesCustomSeed extends BaseSeed {
 		$data = [
 			[
 				'id' => 3,
-				'pageRoleId' => 3,
+				'pageRoleId' => 4,
 				'title' => 'Standard',
 				'fileName' => 'news',
 				'systemOrder' => 1,
@@ -42,6 +42,28 @@ class PageTemplatesCustomSeed extends BaseSeed {
 				'changedOn' => null,
 				'deletedBy' => null,
 				'deletedOn' => null,
+			],
+			[
+				'id' => 5,
+				'pageRoleId' => 2,
+				'title' => 'Newsletter',
+				'fileName' => 'newsletter',
+				'systemOrder' => 3,
+				'active' => 1,
+				'deleted' => 0,
+				'createdBy' => 1,
+				'createdOn' => (new \Cake\I18n\DateTime('now'))->format('Y-m-d H:i:s'),
+			],
+			[
+				'id' => 6,
+				'pageRoleId' => 2,
+				'title' => 'Newsletter without content area',
+				'fileName' => 'newsletter_without_content_area',
+				'systemOrder' => 4,
+				'active' => 1,
+				'deleted' => 0,
+				'createdBy' => 1,
+				'createdOn' => (new \Cake\I18n\DateTime('now'))->format('Y-m-d H:i:s'),
 			],
 		];
 

@@ -116,6 +116,7 @@ class PagesController extends Controller {
 			->find('mediaAssignments')
 			->contain([
 				'PageTemplates.ContentAreas.ContentTemplates',
+				'PageTemplates.ContentAreas.NewsletterContentTemplates',
 			])
 		;
 
@@ -149,6 +150,7 @@ class PagesController extends Controller {
 			'pages' => $pages,
 			//'localConfig' => LocalConfig::read(),
 			'contentsEnabled' => LocalConfig::read('contents.enabled'),
+			'newsletterContentsEnabled' => LocalConfig::read('newsletterContents.enabled'),
 			'paginated' => $paginated,
 			'nestable' => $this->nestable,
 			'sortable' => $this->sortable,
@@ -676,7 +678,7 @@ class PagesController extends Controller {
 	#[NoDirectAccess]
 	public function asPageRole(PageRoleEnumInterface $pageRole, string $identifier): static {
 		$this->pageRole = $pageRole;
-		$this->pageRoleName = $identifier;
+		$this->pageRoleName = Inflector::camelize($identifier);
 
 		$this->Pages = $this->{$identifier} = $this->fetchTable($identifier);
 
@@ -846,6 +848,7 @@ class PagesController extends Controller {
 			'page' => $page,
 			'pageTemplates' => $pageTemplates,
 			'contentsEnabled' => LocalConfig::read('contents.enabled'),
+			'newsletterContentsEnabled' => LocalConfig::read('newsletterContents.enabled'),
 			'threadedPages' => $threadedPages,
 			'possibleParentPages' => $possibleParentPages,
 			'languageRealm' => Awyiss::REALM_FRONTEND,

@@ -6,6 +6,7 @@ namespace Awyiss\Controller\Frontend;
 
 use Awyiss\Awyiss;
 use Awyiss\Controller\AppController;
+use Awyiss\Core\App;
 use Awyiss\Middleware\LocaleMiddleware;
 use Awyiss\Model\Entity\Page;
 use Awyiss\Routing\Router;
@@ -42,6 +43,13 @@ class SitemapController extends AppController {
 				'Contents' => fn(SelectQuery $query) => $query->find('latestForPages'),
 			])
 		;
+
+		/** @var class-string<\Awyiss\Model\Enum\PageRoleEnumInterface> $pageRoleEnum */
+		$pageRoleEnum = App::className('PageRole', 'Model/Enum');
+		$newsletterPageRole = $pageRoleEnum::tryFromName('newsletter');
+		if ($newsletterPageRole !== null) {
+			$query->where(['pageRoleId !=' => $newsletterPageRole]);
+		}
 
 		$pages = $query->all();
 

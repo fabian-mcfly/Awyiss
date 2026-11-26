@@ -87,7 +87,7 @@ class PageTemplatesTableTest extends TestCase {
 	 * @see \Awyiss\Model\Table\PageTemplatesTable::initializeAssociations()
 	 */
 	public function testInitializeAssociations(): void {
-		$this->assertCount(11, $this->pageTemplatesTable->associations()->keys());
+		$this->assertCount(13, $this->pageTemplatesTable->associations()->keys());
 
 		// Test ContentAreas association (BelongsToMany)
 		$this->assertTrue($this->pageTemplatesTable->hasAssociation('ContentAreas'));
@@ -104,6 +104,15 @@ class PageTemplatesTableTest extends TestCase {
 		$this->assertFalse($contentTemplateContentAreasAssociation->getCascadeCallbacks());
 		$this->assertFalse($contentTemplateContentAreasAssociation->getDependent());
 		$this->assertEquals('replace', $contentTemplateContentAreasAssociation->getSaveStrategy());
+
+		// Test NewsletterContentTemplateContentAreas association (HasMany)
+		$this->assertTrue($this->pageTemplatesTable->hasAssociation('NewsletterContentTemplateContentAreas'));
+		/** @noinspection PhpVariableNamingConventionInspection */
+		$newsletterContentTemplateContentAreasAssoc = $this->pageTemplatesTable->getAssociation('NewsletterContentTemplateContentAreas');
+		$this->assertInstanceOf(HasMany::class, $newsletterContentTemplateContentAreasAssoc);
+		$this->assertFalse($newsletterContentTemplateContentAreasAssoc->getCascadeCallbacks());
+		$this->assertFalse($newsletterContentTemplateContentAreasAssoc->getDependent());
+		$this->assertEquals('replace', $newsletterContentTemplateContentAreasAssoc->getSaveStrategy());
 
 		// Test PageRoles association (BelongsTo)
 		$this->assertTrue($this->pageTemplatesTable->hasAssociation('PageRoles'));
@@ -571,7 +580,7 @@ class PageTemplatesTableTest extends TestCase {
 	 */
 	public function testNewDefaultEntityWithData(): void {
 		$additionalData = [
-			'pageRoleId' => 2,
+			'pageRoleId' => 3,
 			'title' => 'Custom Page Template',
 			'fileName' => 'custom_page_template',
 			'systemOrder' => 5,

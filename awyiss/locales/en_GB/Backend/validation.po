@@ -3,9 +3,9 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: 0.1.1\n"
+"Project-Id-Version: 0.4.0\n"
 "POT-Creation-Date: 2024-05-11 19:35+0000\n"
-"PO-Revision-Date: 2025-08-28 14:21+0000\n"
+"PO-Revision-Date: 2026-11-19 00:00+0000\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -86,6 +86,9 @@ msgstr "This Content is duplicated by another Content"
 msgid "error_content_template_exists"
 msgstr "This Content Template does not exist"
 
+msgid "error_newsletter_content_template_exists"
+msgstr "This Newsletter Content Template does not exist"
+
 msgid "error_content_area_exists"
 msgstr "This Content Area does not exist"
 
@@ -95,11 +98,20 @@ msgstr "This Page Template does not exist"
 msgid "error_page_template_content_area_exists"
 msgstr "This Content Area does not exist"
 
+msgid "error_page_template_is_newsletter_template"
+msgstr "Cannot assign Content Templates to a Newsletter Page Template."
+
+msgid "error_page_template_is_not_newsletter_template"
+msgstr "Cannot assign Newsletter Content Templates to a regular Page Template."
+
 msgid "error_file_name_unique"
 msgstr "This filename is already in use"
 
 msgid "error_valid_content_elements"
-msgstr "Invalid Content Elements"
+msgstr "Invalid or incomplete Content Elements"
+
+msgid "error_valid_newsletter_content_elements"
+msgstr "Invalid or incomplete Newsletter Content Elements"
 
 msgid "error_linked_contents"
 msgstr "There are still Contents that use this element"

@@ -835,12 +835,18 @@ class ContentsTable extends Table {
 	 * @param bool $initializePages
 	 * @return void
 	 * @throws \Exception
+	 * @throws \RuntimeException
 	 */
 	public function forPageRole(PageRole|PageRoleEnumInterface $pageRole, bool $initializePages = true): void {
+		/** @var class-string<\Awyiss\Model\Enum\PageRoleEnumInterface> $pageRoleEnum */
+		$pageRoleEnum = App::className('PageRole', 'Model/Enum');
+
 		if ($pageRole instanceof PageRole) {
-			/** @var class-string<\Awyiss\Model\Enum\PageRoleEnumInterface> $pageRoleEnum */
-			$pageRoleEnum = App::className('PageRole', 'Model/Enum');
 			$pageRole = $pageRoleEnum::tryFromName($pageRole->identifier);
+		}
+
+		if ($pageRole === $pageRoleEnum::tryFromName('newsletter')) {
+			throw new RuntimeException('Regular Contents cannot be used for Newsletter');
 		}
 
 		if ($initializePages) {

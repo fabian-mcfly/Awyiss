@@ -1,0 +1,158 @@
+{#
+@var newsletterContents array
+@var contentAreas array
+@var unknownContentAreas array
+@var newsletter \Awyiss\Model\Entity\Newsletter
+@var newsletterContentTemplates array
+@var currentPageRole string
+@var _view \Awyiss\View\BackendView
+@var AssetHelper \Awyiss\View\Helper\AssetHelper
+@var AttributesHelper \Awyiss\View\Helper\AttributesHelper
+@var AuditHelper \Awyiss\View\Helper\AuditHelper
+@var AuthorizationHelper \Awyiss\View\Helper\AuthorizationHelper
+@var CategoriesHelper \Awyiss\View\Helper\CategoriesHelper
+@var FlashHelper \Awyiss\View\Helper\FlashHelper
+@var FormHelper \Awyiss\View\Helper\FormHelper
+@var HtmlHelper \Awyiss\View\Helper\HtmlHelper
+@var LocaleHelper \Awyiss\View\Helper\LocaleHelper
+@var MediaHelper \Awyiss\View\Helper\MediaHelper
+@var PaginatorHelper \Awyiss\View\Helper\PaginatorHelper
+@var SystemOrderHelper \Awyiss\View\Helper\SystemOrderHelper
+@var TimeHelper \Cake\View\Helper\TimeHelper
+@var UrlHelper \Awyiss\View\Helper\UrlHelper
+#}
+
+{% do AuthorizationHelper.setScope(currentPageRole) %}
+<div class="NewsletterContents Overview">
+	{% block headlinesOverview %}
+		<div class="Headlines">
+			{% if AuthorizationHelper.isAccessible('read') %}
+				{{ HtmlHelper.link(__('back_to_overview'), {controller: 'Newsletters', action: 'overview'}, {class: 'BackToOverview'}) }}
+			{% endif %}
+
+			{% block headlineOverview %}
+				<h1>{{ __('headline_overview') }}</h1>
+			{% endblock %}
+
+			{% block subheadlineOverview %}
+				<h2>
+					<div class="Buttons">
+						{% block buttonPreview %}
+							{{ HtmlHelper.link(__('preview'), {controller: 'Newsletters', action: 'preview', id: newsletter.id}, {class: 'Button Button-Preview Button-Small Button-Subtle'}) }}
+						{% endblock %}
+
+						{% block buttonEdit %}
+							{% if AuthorizationHelper.isAccessible('update') %}
+								{{ HtmlHelper.link(__('edit'), {controller: 'Newsletters', action: 'edit', id: newsletter.id}, {class: 'Button Button-Edit Button-Small Button-Subtle'}) }}
+							{% endif %}
+						{% endblock %}
+					</div>
+
+					{{ newsletter.title }}
+				</h2>
+			{% endblock %}
+		</div>
+	{% endblock %}
+
+	{% block buttonAreaToggle %}
+		{{ FormHelper.button(__('button_area_toggle'), {class: 'Button Button-Menu', id: 'ButtonArea-Toggle', name: 'button', type: 'button'}) }}
+	{% endblock %}
+
+	{% block buttonArea %}
+		<div class="ButtonArea">
+			{% block categoriesFilterOverview %}
+				{{ CategoriesHelper.filter('page') }}
+			{% endblock %}
+
+			{% block overviewButtons %}
+				{% block overviewButtonSaveSystemOrder %}
+					<button class="Button Button-SaveSystemOrder" disabled>{{ __d('System', 'save_system_order') }}</button>
+				{% endblock %}
+
+				{% block overviewButtonAdd %}
+					{% if AuthorizationHelper.isAccessible('create') %}
+						{{ HtmlHelper.link(__('create'), {action: 'add', pageId: newsletter.id}, {class: 'Button Button-Add'}) }}
+					{% endif %}
+				{% endblock %}
+
+				{% block overviewButtonFilter %}
+					{{ element('search/filter_button', {scope: 'NewsletterContents'}) }}
+				{% endblock %}
+
+				{% block listControlOverviewListWithColumns %}
+					{{ HtmlHelper.link(__('overview_list_with_columns'), {
+						action: 'userConfiguration',
+						identifier: 'overview.columnView.enabled',
+						value: 'true'
+					}, {
+						class: 'Button Button-Small Button-ColumnView Button-ColumnView-Enable',
+						disabled: localConfig.overview.columnView.enabled == true,
+					}) }}
+				{% endblock %}
+
+				{% block listControlOverviewListLinear %}
+					{{ HtmlHelper.link(__('overview_list_linear'), {
+						action: 'userConfiguration',
+						identifier: 'overview.columnView.enabled',
+						value: 'false'
+					}, {
+						class: 'Button Button-Small Button-ColumnView Button-ColumnView-Disable',
+						disabled: localConfig.overview.columnView.enabled == false,
+					}) }}
+				{% endblock %}
+			{% endblock %}
+		</div>
+	{% endblock %}
+
+	{% block fieldsetsOverview %}
+		{% for contentAreaId, contentArea in contentAreas %}
+			{% block fieldsetOverview %}
+				<fieldset class="Overview-Fieldset{% if contentArea is null %} Overview-Fieldset-Unknown{% endif %}" data-content-area-id="{{ contentAreaId }}">
+					{% if contentArea is null %}
+						<legend>{{ __('unknown_content_area') }}</legend>
+					{% else %}
+						<legend>{{ contentArea }}</legend>
+					{% endif %}
+
+					{% block fieldsetOverviewInner %}
+						{% block listOverview %}
+							{% from '@Backend/macro/nested_list.twig' import nestedList %}
+							{{ nestedList(newsletterContents[contentAreaId], _context|merge({
+								class: localConfig.overview.columnView.enabled == true ? 'NestedList-Compact ColumnSystem-' ~ newsletterColumnSystemName : null,
+								newsletterContentTemplates: newsletterContentTemplates,
+								data: {
+									'content-area': contentAreaId,
+									receivable: contentArea is null ? false : true,
+									sortable: _filter['newsletterContents']['active'] == false,
+								},
+								displayedFields: localConfig.overview.displayedFields,
+								identifier: 'NewsletterContents',
+								template: '@Backend/NewsletterContents/overview_nested_list_item.twig',
+							})) }}
+						{% endblock %}
+					{% endblock %}
+				</fieldset>
+			{% endblock %}
+		{% endfor %}
+	{% endblock %}
+
+	{% block buttonAreaBottom %}
+		<div class="ButtonArea ButtonArea-Bottom">
+			{{ block('categoriesFilterOverview') }}
+
+			{{ block('overviewButtons') }}
+		</div>
+	{% endblock %}
+
+	{% block listFilter %}
+		{{ element('search/filter', {scope: 'NewsletterContents'}) }}
+	{% endblock %}
+</div>
+
+{% block scriptColumnSystemVars %}
+	<script nonce="{{ AssetHelper.getScriptNonce() }}">
+		const columnWidths = {{ columnWidths|values|jsonEncode|raw }};
+		const columnIndents = {{ columnIndents|values|jsonEncode|raw }};
+		const columnSystemName = '{{ newsletterColumnSystemName }}';
+	</script>
+{% endblock %}

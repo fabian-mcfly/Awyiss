@@ -1,0 +1,16 @@
+.NewsletterContents.Form {
+	&.EditFrontendEditor {
+		&:not(.ExpertMode) {
+			:is(
+				.FormInputName-NewsletterContentTemplateId,
+				.FormInputName-PageId,
+				.FormInputName-ContentAreaId
+			) {
+				display:none;
+			}
+		}
+	}
+
+	@extend %ContentFormElements;
+}
+

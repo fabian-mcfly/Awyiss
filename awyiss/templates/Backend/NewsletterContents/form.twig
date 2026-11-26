@@ -1,0 +1,192 @@
+{#
+@var newsletterContent \Awyiss\Model\Entity\NewsletterContent
+@var newsletterContentTemplates \Cake\Collection\CollectionInterface
+@var possibleParentContents \Cake\Collection\CollectionInterface
+@var linkTargets \Cake\Collection\CollectionInterface
+@var newsletter \Awyiss\Model\Entity\Newsletter
+@var contentElementsByFieldset array
+@var assignedAttributes array
+@var contentAreas array
+@var columnWidths array
+@var columnIndents array
+@var currentPageRole string
+@var languageRealm string
+@var languageShortcode string
+@var isOverlayForm bool|null
+@var _view \Awyiss\View\BackendView
+@var AssetHelper \Awyiss\View\Helper\AssetHelper
+@var AttributesHelper \Awyiss\View\Helper\AttributesHelper
+@var AuditHelper \Awyiss\View\Helper\AuditHelper
+@var AuthorizationHelper \Awyiss\View\Helper\AuthorizationHelper
+@var CategoriesHelper \Awyiss\View\Helper\CategoriesHelper
+@var FlashHelper \Awyiss\View\Helper\FlashHelper
+@var FormHelper \Awyiss\View\Helper\FormHelper
+@var HtmlHelper \Awyiss\View\Helper\HtmlHelper
+@var LocaleHelper \Awyiss\View\Helper\LocaleHelper
+@var MediaHelper \Awyiss\View\Helper\MediaHelper
+@var PaginatorHelper \Awyiss\View\Helper\PaginatorHelper
+@var SystemOrderHelper \Awyiss\View\Helper\SystemOrderHelper
+@var TimeHelper \Cake\View\Helper\TimeHelper
+@var UrlHelper \Awyiss\View\Helper\UrlHelper
+#}
+
+{% do AuthorizationHelper.setScope(currentPageRole) %}
+
+{% use '@Backend/NewsletterContents/blocks.twig' %}
+
+{% set assignedContentTemplateElements = {} %}
+{% for fieldsetElements in contentElementsByFieldset %}
+	{% for element in fieldsetElements %}
+		{% set assignedContentTemplateElements = assignedContentTemplateElements|merge({(element.identifier): element}) %}
+	{% endfor %}
+{% endfor %}
+
+{% set macroSettings = _context|merge({}) %}
+
+{% macro renderFormControls(assignedContentTemplateElements = [], settings) %}
+	{% for contentTemplateElement in assignedContentTemplateElements %}
+		{% if contentTemplateElement.identifier starts with 'attributes.' %}
+			{{ AttributesHelper.control(contentTemplateElement.identifier|slice(11), {
+				columnSpan: contentTemplateElement.column.span.numerator,
+				required: contentTemplateElement.required,
+				label: contentTemplateElement.title,
+			}) }}
+		{% else %}
+			{{ block('formControl' ~ contentTemplateElement.identifier|camelize) }}
+		{% endif %}
+	{% endfor %}
+{% endmacro %}
+
+{{ FormHelper.create(newsletterContent, {method: 'post', id: 'NewsletterContentForm', idPrefix: 'newsletterContent'}) }}
+<input type="hidden" name="attributes" value="">
+
+{% set fieldsetGeneral %}
+	{% block fieldsetGeneral %}
+		<fieldset class="Fieldset-General">
+			<legend>{{ __('fieldset_general') }}</legend>
+
+			{% block fieldsetGeneralInner %}
+				{{ _self.renderFormControls(contentElementsByFieldset.general|default([]), macroSettings) }}
+			{% endblock %}
+		</fieldset>
+	{% endblock %}
+{% endset %}
+
+{% set fieldsetContent %}
+	{% block fieldsetContent %}
+		<fieldset class="Fieldset-Content">
+			<legend>{{ __('fieldset_content') }}</legend>
+
+			{% block fieldsetContentInner %}
+				{{ _self.renderFormControls(contentElementsByFieldset.content|default([]), macroSettings) }}
+			{% endblock %}
+		</fieldset>
+	{% endblock %}
+{% endset %}
+
+{% set fieldsetMedia %}
+	{% block fieldsetMedia %}
+		<fieldset class="Fieldset-Media">
+			<legend>{{ __('fieldset_media') }}</legend>
+
+			{% block fieldsetMediaInner %}
+				{{ cell('Backend/MediaElements', [newsletterContent]) }}
+				{{ _self.renderFormControls(contentElementsByFieldset.media|default([]), macroSettings) }}
+			{% endblock %}
+		</fieldset>
+	{% endblock %}
+{% endset %}
+
+{% set fieldsetMediaElementAssignments %}
+	{% block fieldsetMediaElementAssignments %}
+		{{ cell('Backend/MediaElements::elementAssignments', [newsletterContent]) }}
+	{% endblock %}
+{% endset %}
+
+{% set fieldsetPresentation %}
+	{% block fieldsetPresentation %}
+		<fieldset class="Fieldset-Presentation">
+			<legend>{{ __('fieldset_presentation') }}</legend>
+
+			{% block fieldsetPresentationInner %}
+				{{ _self.renderFormControls(contentElementsByFieldset.presentation|default([]), macroSettings) }}
+			{% endblock %}
+		</fieldset>
+	{% endblock %}
+{% endset %}
+
+{% set fieldsetConditions %}
+	{% block fieldsetConditions %}
+		<fieldset class="Fieldset-Conditions">
+			<legend>{{ __('fieldset_conditions') }}</legend>
+
+			{% block fieldsetConditionsInner %}
+				{{ _self.renderFormControls(contentElementsByFieldset.conditions|default([]), macroSettings) }}
+			{% endblock %}
+		</fieldset>
+	{% endblock %}
+{% endset %}
+
+{% set fieldsetAttributes %}
+	{% block fieldsetAttributes %}
+		<fieldset class="Fieldset-Attributes">
+			<legend>{{ __('fieldset_attributes') }}</legend>
+
+			{% block fieldsetAttributesInner %}
+				{{ _self.renderFormControls(contentElementsByFieldset.attributes|default([]), macroSettings) }}
+			{% endblock %}
+		</fieldset>
+	{% endblock %}
+{% endset %}
+
+{% block sidebarToggle %}
+	{% if config.Awyiss.System.Backend.interface.sidebarMode == true and isOverlayForm != true %}
+		{{ FormHelper.button(__('sidebar_toggle'), {class: 'Button Button-Configure', id: 'Sidebar-Toggle', name: 'button', type: 'button'}) }}
+	{% endif %}
+{% endblock %}
+
+{% block fieldsets %}
+	<div class="Fieldsets">
+		{% if config.Awyiss.System.Backend.interface.sidebarMode != true or isOverlayForm == true %}
+			{{ fieldsetPresentation }}
+			{{ fieldsetConditions }}
+			{{ fieldsetGeneral }}
+			{{ fieldsetContent }}
+			{{ fieldsetMedia }}
+			{{ fieldsetMediaElementAssignments }}
+			{{ fieldsetAttributes }}
+		{% endif %}
+
+		{% block mainFieldsets %}
+			{% if config.Awyiss.System.Backend.interface.sidebarMode == true and isOverlayForm != true %}
+				<div class="Main-Fieldsets">
+					{{ fieldsetGeneral }}
+					{{ fieldsetContent }}
+					{{ fieldsetMedia }}
+					{{ fieldsetMediaElementAssignments }}
+				</div>
+			{% endif %}
+		{% endblock %}
+
+		{% block sidebarFieldsets %}
+			{% if config.Awyiss.System.Backend.interface.sidebarMode == true and isOverlayForm != true %}
+				<div class="Sidebar-Fieldsets">
+					{{ fieldsetPresentation }}
+					{{ fieldsetConditions }}
+					{{ fieldsetAttributes }}
+				</div>
+			{% endif %}
+		{% endblock %}
+
+		{% block formInputReloadForm %}
+			{{ FormHelper.hidden('reloadForm', {val: 0}) }}
+		{% endblock %}
+
+		{% include '@Backend/element/css_dialog.twig' %}
+	</div>
+{% endblock %}
+
+{% block lockDialog %}
+	{{ element('lock_dialog', {entity: newsletterContent}) }}
+{% endblock %}
+{{ FormHelper.end() }}

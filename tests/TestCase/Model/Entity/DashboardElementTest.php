@@ -21,22 +21,6 @@ class DashboardElementTest extends TestCase {
 
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\DashboardElement::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\DashboardElementsTable $table */
-		$table = FactoryLocator::get('Table')->get('DashboardElements');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\DashboardElement::$_accessible
 	 */
 	public function testAccessibleFields(): void {

@@ -17,6 +17,7 @@ use Awyiss\Model\Entity\Audit;
 use Awyiss\Model\Entity\Content;
 use Awyiss\Model\Entity\Language;
 use Awyiss\Model\Entity\MediaElement;
+use Awyiss\Model\Entity\NewsletterContent;
 use Awyiss\Model\Entity\PageRole;
 use Awyiss\Model\Table;
 use Awyiss\Model\Table\MediaAssignmentsTable;
@@ -36,6 +37,7 @@ use Cake\Http\Exception\RedirectException;
 use Cake\ORM\Association;
 use Cake\ORM\Query\SelectQuery;
 use Cake\Utility\Hash;
+use InvalidArgumentException;
 use RuntimeException;
 
 
@@ -339,11 +341,35 @@ class AuditController extends Controller {
 	 * Ensure that the user has access to the `content`-permission
 	 * of the page-role of the content's page
 	 *
-	 * @param \Awyiss\Model\Entity\Content $entity
+	 * @param \Awyiss\Model\Entity\Content|\Awyiss\Model\Entity\NewsletterContent $entity
 	 * @return void
 	 * @throws \Exception
 	 */
-	protected function ensurePageRoleAccess(Content $entity): void {
+	protected function ensurePageRoleAccess(Content|NewsletterContent $entity): void {
+		if ($entity instanceof NewsletterContent) {
+			/** @var \Awyiss\Model\Table\NewsletterContentsTable $table */
+			$table = $this->fetchTable('NewsletterContents');
+
+			try {
+				$page = $table->Newsletters->get($entity->pageId, contain: ['PageTemplates']);
+			}
+			catch (RecordNotFoundException | InvalidPrimaryKeyException) {
+				if ($this->request->is('ajax')) {
+					$this->response = $this->recordNotFoundResponse(__('error_record_not_found'));
+
+					return;
+				}
+
+				$this->Flash->error(__('error_record_not_found'));
+				throw new RedirectException(Router::url(['controller' => 'Dashboard', 'action' => 'overview']));
+			}
+
+			$this->Authorization->scopeIsAccessible('Newsletters', [], 'newsletterContents');
+			$entity->page = $page;
+
+			return;
+		}
+
 		/** @var \Awyiss\Model\Table\ContentsTable $table */
 		$table = $this->fetchTable('Contents');
 
@@ -1305,7 +1331,7 @@ class AuditController extends Controller {
 	 * @throws \Exception
 	 */
 	protected function ensureAccess(string $scope, EntityInterface $entity): void {
-		if ($scope === 'Contents') {
+		if (in_array($scope, ['Contents', 'NewsletterContents'], true)) {
 			// Ensure that the user has access to the `content`-permission of the page-role of the content's page.
 			/** @noinspection PhpParamsInspection */
 			$this->ensurePageRoleAccess($entity);

@@ -144,9 +144,10 @@ class PageRolesTableTest extends TestCase {
 
 		$this->assertSame([
 			1 => 'page',
-			2 => 'newscategory',
-			3 => 'news',
-			4 => 'product',
+			2 => 'newsletter',
+			3 => 'newscategory',
+			4 => 'news',
+			5 => 'product',
 		], $pageRoles);
 
 		// Test that subsequent calls return the same cached result
@@ -451,7 +452,7 @@ class PageRolesTableTest extends TestCase {
 	public function testBuildDeleteRulesNoLinkedPageTemplates(): void {
 		// Test that page role with linked page templates cannot be deleted
 		/** @var \Awyiss\Model\Entity\PageRole $pageRole */
-		$pageRole = $this->pageRolesTable->get(3); // This should have linked page templates
+		$pageRole = $this->pageRolesTable->get(4); // This should have linked page templates
 
 		$result = $this->pageRolesTable->checkRules($pageRole, RulesChecker::DELETE);
 		$this->assertFalse($result);
@@ -469,7 +470,7 @@ class PageRolesTableTest extends TestCase {
 	 */
 	public function testBuildDeleteRulesSuccessForValidPageRole(): void {
 		/** @var \Awyiss\Model\Entity\PageRole $pageRole */
-		$pageRole = $this->pageRolesTable->get(4);
+		$pageRole = $this->pageRolesTable->get(5);
 
 		// Test deletion rules for this new entity
 		$result = $this->pageRolesTable->checkRules($pageRole, RulesChecker::DELETE);

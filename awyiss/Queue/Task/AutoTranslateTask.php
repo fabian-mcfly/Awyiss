@@ -49,8 +49,8 @@ class AutoTranslateTask extends Task {
 			);
 		}
 
-		if ($data['type'] === 'content') {
-			$this->translateContents($data['sourceLanguage'], $data['targetLanguage'], $data['ids']);
+		if (in_array($data['type'], ['content', 'newsletterContent'], true)) {
+			$this->translateContents($data['sourceLanguage'], $data['targetLanguage'], $data['ids'], $data['type']);
 
 			return;
 		}
@@ -73,7 +73,7 @@ class AutoTranslateTask extends Task {
 	 * @return void
 	 * @throws \Exception
 	 */
-	protected function translateContents(string $sourceLanguage, string $targetLanguage, array $ids): void {
+	protected function translateContents(string $sourceLanguage, string $targetLanguage, array $ids, string $type = 'content'): void {
 		/** @var class-string<\Awyiss\Utility\Translation\TranslationServiceInterface>|null $translationServiceClass */
 		$translationService = $this->getTranslationService($sourceLanguage, $targetLanguage);
 
@@ -86,7 +86,7 @@ class AutoTranslateTask extends Task {
 				'sourceLanguage' => $sourceLanguage,
 				'targetLanguage' => $targetLanguage,
 				'ids' => $remainingContentIds,
-				'type' => 'content',
+				'type' => $type,
 			], [
 				'group' => 'general',
 				'priority' => 1,
@@ -95,8 +95,8 @@ class AutoTranslateTask extends Task {
 		}
 
 		$contentIds = array_slice($ids, 0, $batchSize);
-		$contentsTable = $this->fetchTable('Contents');
-		$this->translateEntities($contentsTable, $contentIds, $translationService, $targetLanguage, $sourceLanguage, 'content');
+		$contentsTable = $this->fetchTable($type === 'newsletterContent' ? 'NewsletterContents' : 'Contents');
+		$this->translateEntities($contentsTable, $contentIds, $translationService, $targetLanguage, $sourceLanguage, $type);
 	}
 
 

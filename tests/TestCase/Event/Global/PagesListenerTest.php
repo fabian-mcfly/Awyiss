@@ -39,6 +39,7 @@ class PagesListenerTest extends TestCase {
 
 		$this->assertSame([
 			'Model.Pages.beforeFind' => 'beforeFind',
+			'Model.Newsletters.beforeFind' => 'beforeFind',
 			'Model.Newscategories.beforeFind' => 'beforeFind',
 			'Model.News.beforeFind' => 'beforeFind',
 			'Model.Products.beforeFind' => 'beforeFind',
@@ -70,7 +71,7 @@ class PagesListenerTest extends TestCase {
 
 		$result = $pagesTable->find('all', skipPageRoleCheck: true)->all();
 
-		$this->assertCount(43, $result);
+		$this->assertCount(46, $result);
 	}
 
 
@@ -119,6 +120,9 @@ class PagesListenerTest extends TestCase {
 			31 => 'Datenschutzrichtlinien',
 			32 => 'Fehler 404',
 			33 => 'Fehler 410',
+			60 => 'Newsletter',
+			61 => 'Newsletter EN',
+			62 => 'Newsletter DE 2',
 			36 => 'Branchennews',
 			59 => 'Jobnews',
 			34 => 'Fachartikel',

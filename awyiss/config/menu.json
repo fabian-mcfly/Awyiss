@@ -556,6 +556,69 @@
 					}
 				}
 			},
+			"newsletters": {
+				"title": {
+					"translate": ["Newsletters", "menu_title"]
+				},
+				"link": {
+					"url": {
+						"controller": "Newsletters",
+						"action": "overview"
+					}
+				},
+				"access": {
+					"scope": "Newsletters",
+					"identifier": "read"
+				},
+				"children": {
+					"newslettersOverview": {
+						"title": {
+							"translate": ["Newsletters", "menu_overview"]
+						},
+						"link": {
+							"url": {
+								"controller": "Newsletters",
+								"action": "overview"
+							}
+						},
+						"access": {
+							"scope": "Newsletters",
+							"identifier": "read"
+						}
+					},
+					"newslettersAdd": {
+						"title": {
+							"translate": ["Newsletters", "menu_add"]
+						},
+						"link": {
+							"url": {
+								"controller": "Newsletters",
+								"action": "add"
+							}
+						},
+						"access": {
+							"scope": "Newsletters",
+							"identifier": "create"
+						}
+					},
+					"newslettersConfigure": {
+						"title": {
+							"translate": ["Newsletters", "menu_configure"]
+						},
+						"link": {
+							"url": {
+								"controller": "Configuration",
+								"action": "overview",
+								"scope": "newsletters"
+							}
+						},
+						"access": {
+							"scope": "Newsletters",
+							"identifier": "configure"
+						}
+					}
+				}
+			},
 			"surveys": {
 				"title": {
 					"translate": ["Surveys", "menu_title"]

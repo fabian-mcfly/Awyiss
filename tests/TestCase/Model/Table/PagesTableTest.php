@@ -113,7 +113,7 @@ class PagesTableTest extends TestCase {
 	 * @see \Awyiss\Model\Table\PagesTable::initializeAssociations()
 	 */
 	public function testInitializeAssociations(): void {
-		$this->assertCount(18, $this->pagesTable->associations()->keys());
+		$this->assertCount(19, $this->pagesTable->associations()->keys());
 
 		$this->assertTrue($this->pagesTable->hasAssociation('AttributesPages'));
 		$attributesPagesAssociation = $this->pagesTable->getAssociation('AttributesPages');
@@ -164,6 +164,13 @@ class PagesTableTest extends TestCase {
 		$this->assertFalse($languagesAssociation->getDependent());
 		$this->assertEquals('shortcode', $languagesAssociation->getBindingKey());
 		$this->assertEquals('languageShortcode', $languagesAssociation->getForeignKey());
+
+		// Test NewsletterContents association (HasMany)
+		$this->assertTrue($this->pagesTable->hasAssociation('NewsletterContents'));
+		$newsletterContentsAssociation = $this->pagesTable->getAssociation('NewsletterContents');
+		$this->assertInstanceOf(HasMany::class, $newsletterContentsAssociation);
+		$this->assertTrue($newsletterContentsAssociation->getCascadeCallbacks());
+		$this->assertTrue($newsletterContentsAssociation->getDependent());
 
 		// Test PageRoles association (BelongsTo)
 		$this->assertTrue($this->pagesTable->hasAssociation('PageRoles'));
@@ -667,7 +674,7 @@ class PagesTableTest extends TestCase {
 			'languageShortcode' => 'de',
 			'slug' => 'test-page',
 			'title' => 'Test Page',
-			'pageRoleId' => 2, // Different role
+			'pageRoleId' => 3, // Different role
 			'pageTemplateId' => 1, // Template for role 1
 		];
 
@@ -870,7 +877,7 @@ class PagesTableTest extends TestCase {
 			'languageShortcode' => 'de',
 			'slug' => 'test-page',
 			'title' => 'Test Page',
-			'pageRoleId' => 2,
+			'pageRoleId' => 3,
 			'pageTemplateId' => 1,
 			'duplicateOf' => 1,
 		];

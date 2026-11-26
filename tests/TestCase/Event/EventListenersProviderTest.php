@@ -260,6 +260,8 @@ class EventListenersProviderTest extends TestCase {
 			'MediaFolders' => '\Awyiss\Event\Backend\MediaFoldersListener',
 			'Media' => '\Awyiss\Event\Backend\MediaListener',
 			'Menus' => '\Awyiss\Event\Backend\MenusListener',
+			'NewsletterContents' => '\Awyiss\Event\Backend\NewsletterContentsListener',
+			'NewsletterContentTemplates' => '\Awyiss\Event\Backend\NewsletterContentTemplatesListener',
 			'PageRoles' => '\Awyiss\Event\Backend\PageRolesListener',
 			'PageTemplates' => '\Awyiss\Event\Backend\PageTemplatesListener',
 			'Pages' => '\Awyiss\Event\Backend\PagesListener',

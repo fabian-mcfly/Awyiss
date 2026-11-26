@@ -289,7 +289,7 @@ class PageRolesListenerTest extends TestCase {
 								'bake',
 								'enum',
 								'PageRole',
-								'page:1,newscategory:2,news:3,product:4',
+								'page:1,newsletter:2,newscategory:3,news:4,product:5',
 								'-i',
 								'--namespace',
 								CUSTOM_NAMESPACE,
@@ -392,7 +392,7 @@ class PageRolesListenerTest extends TestCase {
 							'bake',
 							'enum',
 							'PageRole',
-							'page:1,newscategory:2,news:3,product:4',
+							'page:1,newsletter:2,newscategory:3,news:4,product:5',
 							'-i',
 							'--namespace',
 							CUSTOM_NAMESPACE,
@@ -555,19 +555,62 @@ class PageRolesListenerTest extends TestCase {
 
 				if ($callCounter === 1) {
 					return $data === [
-						'command' => 'bin' . DS . 'cake',
-						'params' => ['bake', 'enum', 'PageRole', 'page:1,newscategory:2,news:3,product:4', '-i', '--namespace', CUSTOM_NAMESPACE, '--is-pagerole', '--force'],
-						'log' => true,
-					];
+							'command' => 'bin' . DS . 'cake',
+							'params' => [
+								'bake',
+								'enum',
+								'PageRole',
+								'page:1,newsletter:2,newscategory:3,news:4,product:5',
+								'-i',
+								'--namespace',
+								CUSTOM_NAMESPACE,
+								'--is-pagerole',
+								'--force',
+							],
+							'log' => true,
+						];
 				}
 
 				return $data === [
-					'commands' => [
-						['command' => 'bin' . DS . 'cake', 'params' => ['bake', 'model', 'TestRoles', '--namespace', CUSTOM_NAMESPACE, '--force', '--is-pagerole', '--no-associations', '--no-fixture', '--no-hidden', '--no-rules', '--no-test', '--no-validation', '--skip-relation-check', '--table', 'pages', '--update']],
-						['command' => 'bin' . DS . 'cake', 'params' => ['bake', 'seed', '--data', 'PageRoles', '--folder', CUSTOM_DIR . DS . 'config' . DS . 'Seeds', '--force', '--truncate']],
-					],
-					'log' => true,
-				];
+						'commands' => [
+							[
+								'command' => 'bin' . DS . 'cake',
+								'params' => [
+									'bake',
+									'model',
+									'TestRoles',
+									'--namespace',
+									CUSTOM_NAMESPACE,
+									'--force',
+									'--is-pagerole',
+									'--no-associations',
+									'--no-fixture',
+									'--no-hidden',
+									'--no-rules',
+									'--no-test',
+									'--no-validation',
+									'--skip-relation-check',
+									'--table',
+									'pages',
+									'--update',
+								],
+							],
+							[
+								'command' => 'bin' . DS . 'cake',
+								'params' => [
+									'bake',
+									'seed',
+									'--data',
+									'PageRoles',
+									'--folder',
+									CUSTOM_DIR . DS . 'config' . DS . 'Seeds',
+									'--force',
+									'--truncate',
+								],
+							],
+						],
+						'log' => true,
+					];
 			}),
 			$this->callback(function ($data) use (&$callCounter) {
 				if ($callCounter === 1) {
@@ -628,7 +671,7 @@ class PageRolesListenerTest extends TestCase {
 								'bake',
 								'enum',
 								'PageRole',
-								'page:1,newscategory:2,news:3,product:4',
+								'page:1,newsletter:2,newscategory:3,news:4,product:5',
 								'-i',
 								'--namespace',
 								CUSTOM_NAMESPACE,
@@ -790,7 +833,7 @@ class PageRolesListenerTest extends TestCase {
 							'bake',
 							'enum',
 							'PageRole',
-							'page:1,newscategory:2,news:3,product:4',
+							'page:1,newsletter:2,newscategory:3,news:4,product:5',
 							'-i',
 							'--namespace',
 							CUSTOM_NAMESPACE,

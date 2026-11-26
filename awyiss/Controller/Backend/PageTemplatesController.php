@@ -6,8 +6,10 @@ namespace Awyiss\Controller\Backend;
 
 use Awyiss\Annotation\NoDirectAccess;
 use Awyiss\Controller\BackendController as Controller;
+use Awyiss\Core\App;
 use Awyiss\Model\Entity\PageTemplate;
 use Awyiss\Routing\Router;
+use BackedEnum;
 use Cake\Collection\CollectionInterface;
 use Cake\Http\Exception\RedirectException;
 use Cake\Http\Response;
@@ -193,6 +195,9 @@ class PageTemplatesController extends Controller {
 		}
 
 		$requestData = $this->request->getData();
+		$isNewsletterPageTemplate = $this->isNewsletterPageTemplate($pageTemplate, $requestData);
+		$templateAssignmentField = $isNewsletterPageTemplate ? 'newsletterContentTemplateContentAreas' : 'contentTemplateContentAreas';
+		$otherTemplateAssignmentField = $isNewsletterPageTemplate ? 'contentTemplateContentAreas' : 'newsletterContentTemplateContentAreas';
 
 		if (!empty($requestData['contentAreas'])) {
 			$requestData['contentAreas'] = array_values(array_filter($requestData['contentAreas'], function (array $element) {
@@ -206,19 +211,21 @@ class PageTemplatesController extends Controller {
 			});
 		}
 
-		if (!empty($requestData['contentTemplateContentAreas'])) {
-			if (empty($requestData['contentAreas'])) {
-				unset($requestData['contentTemplateContentAreas']);
-			}
-			else {
-				$contentAreaIds = array_column($requestData['contentAreas'], 'id');
-				$requestData['contentTemplateContentAreas'] = array_merge(...$requestData['contentTemplateContentAreas']);
-				$requestData['contentTemplateContentAreas'] = array_filter(
-					$requestData['contentTemplateContentAreas'],
-					fn(array $element) => !empty($element['contentTemplateId']) && in_array($element['contentAreaId'], $contentAreaIds)
-				);
-			}
+		$templateAssignments = $requestData[ $templateAssignmentField ] ?? [];
+		$contentAreaIds = array_column($requestData['contentAreas'] ?? [], 'id');
+		if ($templateAssignments && $contentAreaIds) {
+			$templateAssignments = array_merge(...$templateAssignments);
+			$templateIdField = $isNewsletterPageTemplate ? 'newsletterContentTemplateId' : 'contentTemplateId';
+			$templateAssignments = array_filter(
+				$templateAssignments,
+				fn(array $element) => !empty($element[ $templateIdField ]) && in_array($element['contentAreaId'], $contentAreaIds)
+			);
 		}
+		else {
+			$templateAssignments = [];
+		}
+		$requestData[ $templateAssignmentField ] = $templateAssignments;
+		$requestData[ $otherTemplateAssignmentField ] = [];
 
 		$this->PageTemplates->patchEntity($pageTemplate, $requestData, [
 			'associated' => array_merge($associated, [
@@ -231,9 +238,13 @@ class PageTemplatesController extends Controller {
 				'ContentTemplateContentAreas' => [
 					'fields' => ['contentTemplateId', 'contentAreaId'],
 				],
+				'NewsletterContentTemplateContentAreas' => [
+					'fields' => ['newsletterContentTemplateId', 'contentAreaId'],
+				],
 			]),
 			'validate' => !$this->request->getData('reloadForm'),
 		]);
+
 
 		if (!$this->request->getData('reloadForm')) { //reloadForm is set when we need to reload options based on current values
 			$saveAsCopy = (bool)$this->request->getData('saveAsCopy');
@@ -271,7 +282,11 @@ class PageTemplatesController extends Controller {
 	 * @return void
 	 */
 	protected function setViewVars(PageTemplate $pageTemplate): void {
+		$isNewsletterPageTemplate = $this->isNewsletterPageTemplate($pageTemplate);
 		$query = $this->PageTemplates->ContentAreas->find();
+		$templateAssociation = $isNewsletterPageTemplate ? 'NewsletterContentTemplates' : 'ContentTemplates';
+		$templateThroughTable = $isNewsletterPageTemplate ? 'NewsletterContentTemplateContentAreas' : 'ContentTemplateContentAreas';
+		$templateProperty = lcfirst($templateAssociation);
 
 		if ($pageTemplate->contentAreas && !$pageTemplate->isNew()) {
 			$query
@@ -289,18 +304,18 @@ class PageTemplatesController extends Controller {
 
 			$query
 				->contain([
-					'ContentTemplates' => function (SelectQuery $query) use ($pageTemplate) {
-						return $query->where(['ContentTemplateContentAreas.pageTemplateId' => $pageTemplate->id]);
+					$templateAssociation => function (SelectQuery $query) use ($pageTemplate, $templateThroughTable) {
+						return $query->where([$templateThroughTable . '.pageTemplateId' => $pageTemplate->id]);
 					},
 				])
-				->formatResults(function (CollectionInterface $collection): CollectionInterface {
-					return $collection->map(function ($row) {
+				->formatResults(function (CollectionInterface $collection) use ($templateProperty): CollectionInterface {
+					return $collection->map(function ($row) use ($templateProperty) {
 						/** @var \Awyiss\Model\Entity\ContentArea $row */
-						if (!is_array($row->contentTemplates)) {
+						if (!is_array($row->{$templateProperty})) {
 							return $row;
 						}
 
-						$row->contentTemplates = collection($row->contentTemplates)->indexBy('id')->toArray();
+						$row->{$templateProperty} = collection($row->{$templateProperty})->indexBy('id')->toArray();
 
 						return $row;
 					});
@@ -316,11 +331,39 @@ class PageTemplatesController extends Controller {
 			->all()
 			->toArray()
 		;
+		$newsletterContentTemplates = $this->PageTemplates->ContentAreas->NewsletterContentTemplates
+			->find('translations')
+			->all()
+			->toArray()
+		;
 
 		$this->set([
 			'pageTemplate' => $pageTemplate,
 			'contentAreas' => $contentAreas,
 			'contentTemplates' => $contentTemplates,
+			'isNewsletterPageTemplate' => $isNewsletterPageTemplate,
+			'newsletterContentTemplates' => $newsletterContentTemplates,
 		]);
+	}
+
+
+	/**
+	 * Returns whether the page template uses the newsletter page role.
+	 *
+	 * @param \Awyiss\Model\Entity\PageTemplate $pageTemplate
+	 * @param array $requestData
+	 * @return bool
+	 */
+	protected function isNewsletterPageTemplate(PageTemplate $pageTemplate, array $requestData = []): bool {
+		$pageRoleId = $requestData['pageRoleId'] ?? $pageTemplate->pageRoleId;
+		if ($pageRoleId instanceof BackedEnum) {
+			$pageRoleId = $pageRoleId->value;
+		}
+
+		/** @var class-string<\Awyiss\Model\Enum\PageRoleEnumInterface> $pageRoleEnum */
+		$pageRoleEnum = App::className('PageRole', 'Model/Enum');
+		$newsletterPageRole = $pageRoleEnum::tryFromName('newsletter');
+
+		return $newsletterPageRole !== null && (int)$pageRoleId === $newsletterPageRole->value;
 	}
 }

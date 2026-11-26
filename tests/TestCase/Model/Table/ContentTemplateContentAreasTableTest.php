@@ -340,6 +340,33 @@ class ContentTemplateContentAreasTableTest extends TestCase {
 	 * @return void
 	 * @see \Awyiss\Model\Table\ContentTemplateContentAreasTable::buildRules()
 	 */
+	public function testBuildRulesPageTemplateIsNotNewsletterTemplateInvalid(): void {
+		// Regular content templates cannot be assigned to newsletter page templates
+		$invalidData = [
+			'contentTemplateId' => 1,
+			'contentAreaId' => 1,
+			'pageTemplateId' => 5,
+		];
+
+		$invalidEntity = $this->contentTemplateContentAreasTable->newEntity($invalidData);
+		$invalidResult = $this->contentTemplateContentAreasTable->checkRules($invalidEntity);
+
+		$this->assertFalse($invalidResult);
+
+		$errors = $invalidEntity->getErrors();
+		$this->assertArrayHasKey('_general', $errors);
+		$this->assertArrayHasKey('pageTemplateIsNotNewsletterTemplate', $errors['_general']);
+		$this->assertEquals(
+			'ContentTemplateContentAreas::error_page_template_is_not_newsletter_template',
+			$errors['_general']['pageTemplateIsNotNewsletterTemplate']
+		);
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Model\Table\ContentTemplateContentAreasTable::buildRules()
+	 */
 	public function testBuildRulesPageTemplateExistsInvalid(): void {
 		// Test with non-existing page template
 		$invalidData = [

@@ -1,0 +1,260 @@
+{#
+@var newsletterContent \Awyiss\Model\Entity\NewsletterContent
+@var newsletterContentTemplates \Cake\Collection\CollectionInterface
+@var possibleParentContents \Cake\Collection\CollectionInterface
+@var linkTargets \Cake\Collection\CollectionInterface
+@var newsletter \Awyiss\Model\Entity\Newsletter
+@var assignedContentTemplateElements array
+@var contentAreas array
+@var columnWidths array
+@var columnIndents array
+@var currentPageRole string
+@var languageRealm string
+@var languageShortcode string
+@var _view \Awyiss\View\BackendView
+@var AssetHelper \Awyiss\View\Helper\AssetHelper
+@var AttributesHelper \Awyiss\View\Helper\AttributesHelper
+@var AuditHelper \Awyiss\View\Helper\AuditHelper
+@var AuthorizationHelper \Awyiss\View\Helper\AuthorizationHelper
+@var CategoriesHelper \Awyiss\View\Helper\CategoriesHelper
+@var FlashHelper \Awyiss\View\Helper\FlashHelper
+@var FormHelper \Awyiss\View\Helper\FormHelper
+@var HtmlHelper \Awyiss\View\Helper\HtmlHelper
+@var LocaleHelper \Awyiss\View\Helper\LocaleHelper
+@var MediaHelper \Awyiss\View\Helper\MediaHelper
+@var PaginatorHelper \Awyiss\View\Helper\PaginatorHelper
+@var SystemOrderHelper \Awyiss\View\Helper\SystemOrderHelper
+@var TimeHelper \Cake\View\Helper\TimeHelper
+@var UrlHelper \Awyiss\View\Helper\UrlHelper
+#}
+
+{% block formControlActive %}
+	{{ FormHelper.control('active', {
+		columnSpan: contentTemplateElement.column.span.numerator,
+		label: contentTemplateElement.title,
+	}) }}
+{% endblock %}
+
+
+{% block formControlNewsletterContentTemplateId %}
+	{% set contentTemplateAddButton %}
+		{% if AuthorizationHelper.scopeIsAccessible('NewsletterContentTemplates', [], 'create') %}
+			{{ HtmlHelper.link(__d('NewsletterContentTemplates', 'create'), {controller: 'NewsletterContentTemplates', action: 'add'}, {class: 'Button Button-Add InFieldButton OverlayForm'}) }}
+		{% endif %}
+	{% endset %}
+
+	{% set contentTemplateEditButton %}
+		{% if AuthorizationHelper.scopeIsAccessible('NewsletterContentTemplates', [], 'update') %}
+			{{ HtmlHelper.link(__('edit'), {controller: 'NewsletterContentTemplates', action: 'edit', id: settings.newsletterContent.newsletterContentTemplateId}, {class: 'Button Button-Edit InFieldButton OverlayForm'}) }}
+		{% endif %}
+	{% endset %}
+
+	{{ FormHelper.control('newsletterContentTemplateId', {
+		columnSpan: contentTemplateElement.column.span.numerator,
+		empty: false,
+		label: contentTemplateElement.title,
+		options: settings.newsletterContentTemplates.combine('id', 'title'),
+		templateVars: {
+			additionalContent: contentTemplateAddButton ~ contentTemplateEditButton
+		},
+		'data-form-updater': true,
+	}) }}
+{% endblock %}
+
+
+{% block formControlLanguageShortcode %}
+	{{ LocaleHelper.control('languageShortcode', {
+		columnSpan: contentTemplateElement.column.span.numerator,
+		label: contentTemplateElement.title,
+		languageRealm: settings.languageRealm,
+		val: settings.languageShortcode,
+		'data-form-updater': true,
+	}) }}
+{% endblock %}
+
+
+{% block formControlSystemOrder %}
+	{{ SystemOrderHelper.control('systemOrder', {
+		columnSpan: contentTemplateElement.column.span.numerator,
+		entity: settings.newsletterContent,
+		label: contentTemplateElement.title,
+	}) }}
+{% endblock %}
+
+
+{% block formControlPageId %}
+	{{ CategoriesHelper.control('page', {
+		columnSpan: contentTemplateElement.column.span.numerator,
+		label: contentTemplateElement.title,
+		'data-form-updater': true,
+	}) }}
+{% endblock %}
+
+
+{% block formControlContentAreaId %}
+	{{ FormHelper.control('contentAreaId', {
+		columnSpan: contentTemplateElement.column.span.numerator,
+		disabled: settings.contentAreas.unavailable|column('id'),
+		empty: false,
+		label: contentTemplateElement.title,
+		options: combine(settings.contentAreas.all|column('id'), settings.contentAreas.all|column('label')),
+		'data-form-updater': true,
+	}) }}
+{% endblock %}
+
+
+{% block formControlColumnWidth %}
+	{{ FormHelper.control('columnWidth', {
+		columnSpan: contentTemplateElement.column.span.numerator,
+		empty: false,
+		label: contentTemplateElement.title,
+		options: settings.columnWidths,
+		required: contentTemplateElement.required,
+		type: 'select'}
+	) }}
+{% endblock %}
+
+
+{% block formControlColumnIndent %}
+	{{ FormHelper.control('columnIndent', {
+		columnSpan: contentTemplateElement.column.span.numerator,
+		label: contentTemplateElement.title,
+		options: settings.columnIndents,
+		required: contentTemplateElement.required,
+		type: 'select'}) }}
+{% endblock %}
+
+
+{% block formControlColumnLast %}
+	{{ FormHelper.control('columnLast', {
+		columnSpan: contentTemplateElement.column.span.numerator,
+		label: contentTemplateElement.title,
+		required: contentTemplateElement.required,
+	}) }}
+{% endblock %}
+
+
+{% block formControlParentId %}
+	{{ FormHelper.control('parentId', {
+		columnSpan: contentTemplateElement.column.span.numerator,
+		label: contentTemplateElement.title,
+		options: hashPrinter(settings.possibleParentContents, 'label', 'id', '- '),
+		required: contentTemplateElement.required,
+		'data-form-updater': true,
+	}) }}
+{% endblock %}
+
+
+{% block formControlTitle %}
+	{% set titleTag = '' %}
+	{% if assignedContentTemplateElements.titleTag is defined %}
+		{% set titleTag %}
+			{{ FormHelper.control('titleTag', {
+				options: {
+					'h1': 'h1',
+					'h2': 'h2',
+					'h3': 'h3',
+					'h4': 'h4',
+					'h5': 'h5',
+					'h6': 'h6',
+					'p': 'p',
+				},
+			}) }}
+		{% endset %}
+	{% endif %}
+
+	{{ FormHelper.control('title', {
+		columnSpan: contentTemplateElement.column.span.numerator,
+		label: contentTemplateElement.title,
+		required: contentTemplateElement.required,
+		templateVars: {
+			additionalContent: titleTag,
+		}
+	}) }}
+{% endblock %}
+
+
+{% block formControlTitleTag %}{% endblock %}
+
+
+{% block formControlSubtitle %}
+	{% set subtitleTag = '' %}
+	{% if assignedContentTemplateElements.subtitleTag is defined %}
+		{% set subtitleTag %}
+			{{ FormHelper.control('subtitleTag', {
+				options: {
+					'h1': 'h1',
+					'h2': 'h2',
+					'h3': 'h3',
+					'h4': 'h4',
+					'h5': 'h5',
+					'h6': 'h6',
+					'p': 'p',
+				},
+			}) }}
+		{% endset %}
+	{% endif %}
+
+	{{ FormHelper.control('subtitle', {
+		columnSpan: contentTemplateElement.column.span.numerator,
+		label: contentTemplateElement.title,
+		required: contentTemplateElement.required,
+		templateVars: {
+			additionalContent: subtitleTag,
+		}
+	}) }}
+{% endblock %}
+
+
+{% block formControlSubtitleTag %}{% endblock %}
+
+
+{% block formControlText %}
+	{{ FormHelper.control('text', {
+		columnSpan: contentTemplateElement.column.span.numerator,
+		label: contentTemplateElement.title,
+		required: contentTemplateElement.required,
+		'data-editor': true,
+	}) }}
+{% endblock %}
+
+
+{% block formControlLink %}
+	{% set helperFormControl %}
+		{{ FormHelper.select('linkHelperOptions', settings.linkTargets.printer('label', 'link', '- ') ?? [], {
+			'data-options-for': 'NewsletterContent-Link',
+		}) }}
+	{% endset %}
+
+	{{ FormHelper.control('link', {
+		columnSpan: contentTemplateElement.column.span.numerator,
+		label: contentTemplateElement.title,
+		required: contentTemplateElement.required,
+		templateVars: {
+			additionalContent: helperFormControl
+		},
+	}) }}
+{% endblock %}
+
+
+{% block formControlCssClass %}
+	{% set cssDialogButton %}
+		{{ FormHelper.button(__('edit_css'), {
+			class: 'Button Button-Style ShowDialog InFieldButton' ~ (
+				settings.newsletterContent.error('cssClass') ? ' Button-Error' :
+				(settings.newsletterContent.cssClass|length ? ' Button-Success' : '')
+			),
+			type: 'button',
+			'data-dialog': 'CssDialog',
+		}) }}
+	{% endset %}
+
+	{{ FormHelper.control('cssClass', {
+		columnSpan: contentTemplateElement.column.span.numerator,
+		label: contentTemplateElement.title,
+		required: contentTemplateElement.required,
+		templateVars: {
+			additionalContent: cssDialogButton,
+		}
+	}) }}
+{% endblock %}

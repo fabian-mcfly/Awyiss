@@ -28,6 +28,9 @@ use Cake\Utility\Text;
  * @property \Awyiss\Model\Entity\PageRole $pageRole
  * @property \Awyiss\Model\Entity\ContentArea[] $contentAreas
  * @property \Awyiss\Model\Entity\ContentTemplateContentArea[] $contentTemplateContentAreas
+ * @property \Awyiss\Model\Entity\ContentTemplate[] $contentTemplates
+ * @property \Awyiss\Model\Entity\NewsletterContentTemplateContentArea[] $newsletterContentTemplateContentAreas
+ * @property \Awyiss\Model\Entity\NewsletterContentTemplate[] $newsletterContentTemplates
  * @property \Awyiss\Model\Entity\PageTemplateContentArea[] $_joinData
  */
 class PageTemplate extends Entity {
@@ -42,6 +45,7 @@ class PageTemplate extends Entity {
 		'active' => true,
 		'contentAreas' => true,
 		'contentTemplateContentAreas' => true,
+		'newsletterContentTemplateContentAreas' => true,
 	];
 
 

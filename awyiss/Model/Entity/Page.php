@@ -255,13 +255,17 @@ class Page extends Entity {
 
 	/**
 	 * Check if the page has a content template that is usable
-	 * in the current page template
+	 * in the current page template. Newsletter entities use their dedicated template association.
 	 *
 	 * @return bool|null
 	 */
 	public function hasContentTemplate(): ?bool {
 		if (!$this->pageTemplate?->contentAreas) {
 			return null;
+		}
+
+		if ($this instanceof Newsletter) {
+			return array_any($this->pageTemplate->contentAreas, fn(ContentArea $contentArea) => $contentArea->newsletterContentTemplates);
 		}
 
 		return array_any($this->pageTemplate->contentAreas, fn(ContentArea $contentArea) => $contentArea->contentTemplates);

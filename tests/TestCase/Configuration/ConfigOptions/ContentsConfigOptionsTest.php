@@ -54,6 +54,7 @@ class ContentsConfigOptionsTest extends TestCase {
 		$this->assertSame([
 			'\Awyiss\Utility\Content\ColumnSystem\AwyissColumnSystem' => 'Awyiss',
 			'\Awyiss\Utility\Content\ColumnSystem\BootstrapColumnSystem' => 'Bootstrap',
+			'\Awyiss\Utility\Content\ColumnSystem\TableColumnSystem' => 'Table',
 		], $configOptions['Backend.columnSystem.className']->getValues(true));
 
 		$this->assertArrayHasKey('Backend.columnSystem.maxColumns', $configOptions);

@@ -59,6 +59,12 @@ class FrontendView extends AppView {
 	 */
 	protected string $contentCache = 'default';
 	/**
+	 * The Cache configuration View will use to store cached newsletter contents.
+	 *
+	 * @var string
+	 */
+	protected string $newsletterContentCache = 'default';
+	/**
 	 * The Cache configuration View will use to store cached global_contents. Changing this will change
 	 * the default configuration global_contents are stored under. You can also choose a cache config
 	 * per element.
@@ -227,6 +233,82 @@ class FrontendView extends AppView {
 		[$plugin, $contentName] = $this->pluginSplit($name, $pluginCheck);
 		$paths = iterator_to_array($this->getContentPaths($plugin));
 		throw new MissingContentException([$name . $this->_ext, $contentName . $this->_ext], $paths);
+	}
+
+
+	/**
+	 * Renders a newsletter content template from the customer newsletter_content directory.
+	 *
+	 * @param string $name Content file name
+	 * @param array $data Data to render
+	 * @param array $options Content options
+	 * @return string
+	 * @throws \Awyiss\View\Exception\MissingContentException
+	 */
+	public function newsletterContent(string $name, array $data = [], array $options = []): string {
+		$options += ['callbacks' => false, 'cache' => null, 'ignoreMissing' => false];
+		if (isset($options['cache'])) {
+			$options['cache'] = $this->_newsletterContentCache(
+				$name,
+				$data,
+				array_diff_key($options, ['callbacks' => false, 'ignoreMissing' => false])
+			);
+		}
+		$templatePath = rtrim((string)Configure::read('App.paths.templates.customer'), DS)
+			. DS . 'Frontend' . DS . 'newsletter_content' . DS . $name . '.twig';
+
+		if (!file_exists($templatePath)) {
+			if ($options['ignoreMissing']) {
+				return '';
+			}
+
+			throw new MissingContentException([$name . $this->_ext], [$templatePath]);
+		}
+
+		if ($options['cache']) {
+			return $this->cache(function () use ($templatePath, $data, $options): void {
+				echo $this->_renderContent($templatePath, $data, $options);
+			}, $options['cache']);
+		}
+
+		return $this->_renderContent($templatePath, $data, $options);
+	}
+
+
+	/**
+	 * Generate the cache configuration for a newsletter content template.
+	 *
+	 * @param string $name Content file name
+	 * @param array $data Data
+	 * @param array<string, mixed> $options Content options
+	 * @return array{config: string, key: string}
+	 */
+	protected function _newsletterContentCache(string $name, array $data, array $options): array {
+		if (isset($options['cache']['key'], $options['cache']['config'])) {
+			/** @var array{config: string, key: string} $cache */
+			$cache = $options['cache'];
+			$cache['key'] = 'newsletter_content_' . $cache['key'];
+
+			return $cache;
+		}
+
+		$cache = $options['cache'];
+		unset($options['cache']);
+		$keys = array_merge(
+			[$name],
+			array_keys($options),
+			array_keys($data)
+		);
+		$config = [
+			'config' => $this->newsletterContentCache,
+			'key' => implode('_', $keys),
+		];
+		if (is_array($cache)) {
+			$config = $cache + $config;
+		}
+		$config['key'] = 'newsletter_content_' . $config['key'];
+
+		return $config;
 	}
 
 

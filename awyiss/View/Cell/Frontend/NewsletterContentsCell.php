@@ -1,0 +1,318 @@
+<?php declare(strict_types=1);
+
+
+namespace Awyiss\View\Cell\Frontend;
+
+
+use Awyiss\Model\Entity;
+use Awyiss\Model\Entity\NewsletterContent;
+use Awyiss\Model\Entity\Page;
+use Awyiss\Utility\DebugTimer;
+use Awyiss\View\Cell\Frontend\Trait\ContentElementTrait;
+use Awyiss\View\Cell\Frontend\Trait\PreviewTrait;
+use Awyiss\View\Cell\Frontend\Trait\RedirectAwareTrait;
+use Awyiss\View\Cell\Frontend\Trait\RenderTrimmedTrait;
+use Cake\Collection\Collection;
+use Cake\Collection\CollectionInterface;
+use Cake\Core\Configure;
+use Cake\Event\EventManagerInterface;
+use Cake\Http\Response;
+use Cake\Http\ServerRequest;
+use Cake\ORM\Query\SelectQuery;
+use Cake\View\Cell;
+use LogicException;
+
+
+/**
+ * Newsletter contents cell.
+ *
+ * Outputs newsletter contents for a specific page and content area.
+ */
+class NewsletterContentsCell extends Cell {
+	use ContentElementTrait;
+	use PreviewTrait;
+	use RedirectAwareTrait;
+	use RenderTrimmedTrait;
+
+
+	/**
+	 * @var array The options passed to the cell constructor
+	 */
+	protected array $options = [];
+	/**
+	 * @var \Cake\Collection\CollectionInterface
+	 */
+	protected CollectionInterface $threadedContents;
+
+
+	/**
+	 * @inheritDoc
+	 */
+	public function __construct(
+		ServerRequest $request,
+		Response $response,
+		?EventManagerInterface $eventManager = null,
+		array $cellOptions = []
+	) {
+		$this->options = $cellOptions['args'] ?? [];
+
+		parent::__construct($request, $response, $eventManager, $cellOptions);
+	}
+
+
+	/**
+	 * @inheritDoc
+	 */
+	public function initialize(): void {
+		DebugTimer::start('NewsletterContentsCell::initialize', 'NewsletterContentsCell::initialize: Initializing NewsletterContentsCell');
+
+		$contentArea = $this->args['contentArea'] ?? null;
+		$page = $this->args['page'] ?? null;
+		$this->options['options'] ??= [];
+		$this->View = $this->args['view'];
+		$options = $this->initCellOptions($this->options['options']);
+		unset($this->args['view']);
+
+		if ($options['pageId'] ?? null) {
+			/** @var \Awyiss\Model\Entity\Page $page */
+			$page = $this
+				->fetchTable('Pages')
+				->find($this->isPreview() ? 'all' : 'active')
+				->where(['id' => $options['pageId']])
+				->firstOrFail()
+			;
+		}
+
+		$this->threadedContents = $page && $contentArea
+			? $this->fetchThreadedContents($page, $contentArea, $this->isPreview())
+			: new Collection([]);
+
+		$this->cacheAssignedMediaItems($this->threadedContents, 'newsletterContents');
+
+		$this->prepareEntities($this->threadedContents, (float)$options['columnWidth']);
+
+		$this->setViewVars($options);
+
+		$this->args['page'] = $page;
+		$this->args['contents'] = $this->threadedContents;
+		$this->args['options'] = $options;
+
+		DebugTimer::stop('NewsletterContentsCell::initialize');
+	}
+
+
+	/**
+	 * @param string $contentArea
+	 * @param \Awyiss\Model\Entity\Page $page
+	 * @param \Cake\Collection\CollectionInterface $contents
+	 * @param array $options
+	 * @return void
+	 * @throws \ReflectionException
+	 */
+	public function display(string $contentArea, Page $page, CollectionInterface $contents, array $options = []): void {
+		DebugTimer::start(
+			'NewsletterContentsCell::display',
+			sprintf('NewsletterContentsCell::display: Rendering content area "%s" on page %d', $contentArea, $page->id)
+		);
+
+		$renderedContents = $this->buildContents($contents->toArray(), false, $options['autoSection'] ?? true);
+
+		$currentRoute = $this->request->getRequestTarget();
+		if ($renderedContents && $currentRoute !== '/') {
+			// Replace all `href="#anchor"` with `href="<currentRoute>#anchor"`
+			$renderedContents = preg_replace(
+				'/href=[\'"](#[^\'"]+)[\'"]/',
+				'href="' . trim($currentRoute, '/') . '/$1"',
+				$renderedContents
+			);
+		}
+
+		// Set the view variables
+		$this->set([
+			'threadedContents' => $contents,
+			'renderedContents' => $renderedContents,
+			'fullWidth' => $options['fullWidth'],
+			'identifier' => $contentArea,
+			'includeWrapper' => $options['includeWrapper'],
+			'page' => $page,
+			'singleColumnBreakpoint' => $options['singleColumnBreakpoint'],
+			...$options['viewVars'],
+		]);
+
+		// Set the template for the view
+		$this->viewBuilder()->setTemplatePath('Frontend/cell/NewsletterContents');
+
+		DebugTimer::stop('NewsletterContentsCell::display');
+	}
+
+
+	/**
+	 * @return \Cake\Collection\CollectionInterface
+	 */
+	public function getThreadedContents(): CollectionInterface {
+		return $this->threadedContents;
+	}
+
+
+	/**
+	 * @param \Awyiss\Model\Entity\NewsletterContent $content
+	 * @return string
+	 * @throws \ReflectionException
+	 * @noinspection PhpUnused
+	 */
+	public function renderContent(NewsletterContent $content): string {
+		return $this->renderElement($content);
+	}
+
+
+	/**
+	 * @inheritDoc
+	 * @param \Awyiss\Model\Entity $entity
+	 * @param string $children
+	 * @return string
+	 * @throws \ReflectionException
+	 * @throws \Exception
+	 */
+	protected function renderElement(Entity $entity, string $children = ''): string {
+		if (!$entity instanceof NewsletterContent) {
+			throw new LogicException('NewsletterContentsCell expects a NewsletterContent entity.');
+		}
+
+		DebugTimer::start(
+			'NewsletterContentsCell::renderElement' . $entity->id,
+			sprintf(
+				'NewsletterContentsCell::renderElement: Rendering newsletter content #%d with template "%s"',
+				$entity->id,
+				$entity->newsletterContentTemplate->fileName
+			)
+		);
+
+		/** @var \Awyiss\Utility\Media\MediaRenderOptions $mediaRenderOptions */
+		$mediaRenderOptions = $this
+			->getView()
+			->helpers()
+			->get('Media')
+			->mediaRenderOptions(
+				baseWidth: $this->getView()->get('fullWidth', 1920),
+				breakpoints: Configure::read('Awyiss.Media.Frontend.defaultBreakpoints', []),
+				columnWidth: $entity->realColumnWidth,
+				selector: '#NewsletterContent' . $entity->id,
+				singleColumnBreakpoint: $this->getView()->get('singleColumnBreakpoint'),
+			)
+		;
+
+		// Parse the Awyiss image tags
+		$this->parseAwyissImageTags($entity, $mediaRenderOptions);
+
+		// Parse the widgets
+		$this->parseWidgets($entity, $mediaRenderOptions);
+
+		$fullWidthMissingWarning = '';
+		if (!$this->getView()->get('fullWidth')) {
+			$fullWidthMissingWarning = '<!-- Full width is missing. Please add the `fullWidth`-option to the newsletter contents cell. -->';
+		}
+
+		/** @var \Awyiss\View\FrontendView $view */
+		$view = $this->getView();
+
+		$result = $fullWidthMissingWarning . $view->newsletterContent($entity->newsletterContentTemplate->fileName, [
+			'newsletterContent' => $entity,
+			'children' => $children,
+			'mediaRenderOptions' => $mediaRenderOptions,
+		]);
+
+		DebugTimer::stop('NewsletterContentsCell::renderElement' . $entity->id);
+
+		return $result;
+	}
+
+
+	/**
+	 * @param \Awyiss\Model\Entity\Page $page
+	 * @param string $contentArea
+	 * @param bool $isPreview
+	 * @return \Cake\Collection\CollectionInterface
+	 */
+	protected function fetchThreadedContents(Page $page, string $contentArea, bool $isPreview = false): CollectionInterface {
+		DebugTimer::start(
+			'NewsletterContentsCell::getThreadedContents',
+			sprintf(
+				'NewsletterContentsCell::getThreadedContents: Fetching threaded contents for content area "%s" on page %d',
+				$contentArea,
+				$page->id
+			)
+		);
+
+		$query = $this->getContentsQuery($isPreview);
+
+		/**
+		 * @uses \Awyiss\Model\Behavior\CustomerGroupAccessSettingBehavior::findAccessible()
+		 * @TODO: allow access control for newsletter contents in the future
+		 */
+		//$query = $query->find('accessible');
+
+		$query->where([
+			'NewsletterContents.pageId' => $page->duplicateOf ?? $page->id,
+			'ContentAreas.identifier' => $contentArea,
+		]);
+
+		if (!$isPreview) {
+			$query->where([
+				'ContentAreas.active' => true,
+			]);
+		}
+
+		$contents = $query
+			->all()
+			->filter(fn(NewsletterContent $content) => $content->parentId === null)
+			->compile()
+		;
+
+		DebugTimer::stop('NewsletterContentsCell::getThreadedContents');
+
+		return $contents;
+	}
+
+
+	/**
+	 * @param bool $isPreview
+	 * @return \Cake\ORM\Query\SelectQuery
+	 */
+	protected function getContentsQuery(bool $isPreview = false): SelectQuery {
+		/** @var \Awyiss\Model\Table\NewsletterContentsTable $contentsTable */
+		$contentsTable = $this->fetchTable('NewsletterContents');
+
+		if ($isPreview) {
+			$query = $contentsTable->find('all');
+		}
+		else {
+			/**
+			 * @uses \Awyiss\Model\Table::findActive()
+			 * @uses \Awyiss\Model\Behavior\PublicationDataBehavior::findPublished()
+			 */
+			$query = $contentsTable->find('active')->find('published');
+		}
+
+		$query->find('threaded')->find('mediaAssignments', includeElementSelector: true, useMediaEntity: true);
+
+		// Contain ContentAreas and NewsletterContentTemplates
+		$query->contain([
+			'ContentAreas' => [
+				'finder' => [
+					'active' => [
+						'translate' => ['skip' => true],
+					],
+				],
+			],
+			'NewsletterContentTemplates' => [
+				'finder' => [
+					'active' => [
+						'translate' => ['skip' => true],
+					],
+				],
+			],
+		]);
+
+		return $query;
+	}
+}

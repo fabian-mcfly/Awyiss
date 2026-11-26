@@ -21,6 +21,7 @@ use Cake\Datasource\Locator\LocatorInterface;
 use Cake\Datasource\RulesChecker;
 use Cake\ORM\Query\SelectQuery;
 use Customer\Model\Enum\PageRole;
+use RuntimeException;
 
 
 /**
@@ -359,6 +360,18 @@ class ContentsTableTest extends TestCase {
 		/** @var \Awyiss\Model\Table\ContentsTable $parentContentsAssociation */
 		$parentContentsAssociation = $forNewsTable->getAssociation('ParentContents');
 		$this->assertEquals('news', $parentContentsAssociation->getForScope());
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Model\Table\ContentsTable::forPageRole()
+	 */
+	public function testForPageRoleRejectsNewsletter(): void {
+		$this->expectException(RuntimeException::class);
+		$this->expectExceptionMessageIsOrContains('Regular Contents cannot be used for Newsletter');
+
+		$this->contentsTable->forPageRole(PageRole::Newsletter);
 	}
 
 

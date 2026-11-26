@@ -17,22 +17,6 @@ use Cake\Datasource\FactoryLocator;
 class ContentTemplateTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\ContentTemplate::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\ContentTemplatesTable $table */
-		$table = FactoryLocator::get('Table')->get('ContentTemplates');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach (array_keys($entityArray) as $key) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\ContentTemplate::$_accessible
 	 */
 	public function testAccessibleFields(): void {

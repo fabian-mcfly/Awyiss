@@ -50,7 +50,7 @@ class PageRoleTest extends TestCase {
 	 */
 	public function testEnumFromMethodThrowsExceptionForInvalidValue(): void {
 		$this->expectException(ValueError::class);
-		$this->expectExceptionMessage('123 is not a valid backing value for enum Awyiss\Model\Enum\PageRole');
+		$this->expectExceptionMessageIsOrContains('123 is not a valid backing value for enum Awyiss\Model\Enum\PageRole');
 
 		/** @noinspection PhpExpressionResultUnusedInspection, PhpCaseWithValueNotFoundInEnumInspection */
 		PageRole::from(123);
@@ -64,7 +64,7 @@ class PageRoleTest extends TestCase {
 	 */
 	public function testEnumTryFromMethodInvalid(): void {
 		$this->assertNull(PageRole::tryFrom(0));
-		$this->assertNull(PageRole::tryFrom(2));
+		$this->assertNull(PageRole::tryFrom(3));
 		$this->assertNull(PageRole::tryFrom(999));
 	}
 

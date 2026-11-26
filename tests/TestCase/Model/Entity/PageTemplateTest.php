@@ -31,6 +31,7 @@ class PageTemplateTest extends TestCase {
 			'active' => true,
 			'contentAreas' => true,
 			'contentTemplateContentAreas' => true,
+			'newsletterContentTemplateContentAreas' => true,
 			'_translations' => true,
 			'_publicationData' => true,
 			'customerGroupAccessSettings' => true,

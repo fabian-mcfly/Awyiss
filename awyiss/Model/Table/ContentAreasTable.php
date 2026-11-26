@@ -14,6 +14,7 @@ use Cake\Validation\Validator;
  * ContentAreas Model
  *
  * @property \Awyiss\Model\Table\ContentTemplatesTable&\Awyiss\ORM\Association\BelongsToMany $ContentTemplates
+ * @property \Awyiss\Model\Table\NewsletterContentTemplatesTable&\Awyiss\ORM\Association\BelongsToMany $NewsletterContentTemplates
  * @property \Awyiss\Model\Table\PageTemplatesTable&\Awyiss\ORM\Association\BelongsToMany $PageTemplates
  * @method \Awyiss\Model\Entity\ContentArea newDefaultEntity(array $additionalData = [], array $options = [])
  * @noinspection PhpFullyQualifiedNameUsageInspection
@@ -47,6 +48,14 @@ class ContentAreasTable extends Table {
 			'saveStrategy' => 'replace',
 			'targetForeignKey' => 'contentTemplateId',
 			'through' => 'ContentTemplateContentAreas',
+		]);
+
+		$this->belongsToMany('NewsletterContentTemplates', [
+			'foreignKey' => 'contentAreaId',
+			'propertyName' => 'newsletterContentTemplates',
+			'saveStrategy' => 'replace',
+			'targetForeignKey' => 'newsletterContentTemplateId',
+			'through' => 'NewsletterContentTemplateContentAreas',
 		]);
 
 		$this->belongsToMany('PageTemplates', [

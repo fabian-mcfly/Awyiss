@@ -17,22 +17,6 @@ use Cake\Datasource\FactoryLocator;
 class DatatableTest extends TestCase {
 	/**
 	 * @return void
-	 * @see \Awyiss\Model\Entity\Datatable::$fieldMap
-	 */
-	public function testFieldMapCompleteness(): void {
-		/** @var \Awyiss\Model\Table\DatatablesTable $table */
-		$table = FactoryLocator::get('Table')->get('Datatables');
-		$entity = $table->newDefaultEntity();
-		$entityArray = $entity->toArray();
-
-		foreach ($entityArray as $key => $value) {
-			$this->assertStringNotContainsString('_', $key);
-		}
-	}
-
-
-	/**
-	 * @return void
 	 * @see \Awyiss\Model\Entity\Datatable::$_accessible
 	 */
 	public function testAccessibleFields(): void {

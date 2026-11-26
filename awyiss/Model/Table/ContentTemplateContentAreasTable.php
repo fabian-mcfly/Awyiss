@@ -4,6 +4,7 @@
 namespace Awyiss\Model\Table;
 
 
+use Awyiss\Core\App;
 use Awyiss\Model\Entity\ContentTemplateContentArea;
 use Awyiss\Model\Table;
 use Awyiss\ORM\RulesChecker;
@@ -139,10 +140,38 @@ class ContentTemplateContentAreasTable extends Table {
 		]);
 
 
+		/**
+		 * Validates that the page template is a not a newsletter template.
+		 * Regular page templates cannot be assigned to newsletter content templates.
+		 */
+		$rules->add(function (ContentTemplateContentArea $entity/*, array $options*/): bool {
+			$pageTemplatesTable = FactoryLocator::get('Table')->get('PageTemplates');
+			/** @var \Awyiss\Model\Entity\PageTemplate $pageTemplate */
+			$pageTemplate = $pageTemplatesTable->findById($entity->pageTemplateId)->first();
+
+			// If no page template is found, we cannot validate the role, so we return true to avoid blocking the save operation.
+			if (!$pageTemplate) {
+				return true;
+			}
+
+			/** @var class-string<\Awyiss\Model\Enum\PageRoleEnumInterface> $pageRoleEnum */
+			$pageRoleEnum = App::className('PageRole', 'Model/Enum');
+			$newsletterPageRole = $pageRoleEnum::tryFromName('newsletter');
+
+			if (!$newsletterPageRole) {
+				return true;
+			}
+
+			return $pageTemplate->pageRoleId !== $newsletterPageRole;
+		}, 'pageTemplateIsNotNewsletterTemplate', [
+			'errorField' => '_general',
+			'message' => __df($this->getI18nDomain(), 'Validation', 'error_page_template_is_not_newsletter_template'),
+		]);
+
+
 		$rules->add(function (ContentTemplateContentArea $entity/*, array $options*/): bool {
 			/** @var \Awyiss\Model\Table\PageTemplateContentAreasTable $pageTemplateContentAreasTable */
 			$pageTemplateContentAreasTable = FactoryLocator::get('Table')->get('PageTemplateContentAreas');
-
 
 			return (bool)$pageTemplateContentAreasTable
 				->find()

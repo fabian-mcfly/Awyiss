@@ -61,7 +61,7 @@ class ContentAreasTableTest extends TestCase {
 	 * @see \Awyiss\Model\Table\ContentAreasTable::initializeAssociations()
 	 */
 	public function testInitializeAssociations(): void {
-		$this->assertCount(8, $this->contentAreasTable->associations()->keys());
+		$this->assertCount(9, $this->contentAreasTable->associations()->keys());
 
 		// Test ContentTemplates association (BelongsToMany)
 		$this->assertTrue($this->contentAreasTable->hasAssociation('ContentTemplates'));
@@ -69,6 +69,13 @@ class ContentAreasTableTest extends TestCase {
 		$this->assertInstanceOf(BelongsToMany::class, $contentTemplatesAssociation);
 		$this->assertSame('ContentTemplateContentAreas', $contentTemplatesAssociation->getThrough());
 		$this->assertSame('replace', $contentTemplatesAssociation->getSaveStrategy());
+
+		// Test NewsletterContentTemplates association (BelongsToMany)
+		$this->assertTrue($this->contentAreasTable->hasAssociation('NewsletterContentTemplates'));
+		$newsletterContentTemplatesAssociation = $this->contentAreasTable->getAssociation('NewsletterContentTemplates');
+		$this->assertInstanceOf(BelongsToMany::class, $newsletterContentTemplatesAssociation);
+		$this->assertSame('NewsletterContentTemplateContentAreas', $newsletterContentTemplatesAssociation->getThrough());
+		$this->assertSame('replace', $newsletterContentTemplatesAssociation->getSaveStrategy());
 
 		// Test PageTemplates association (BelongsToMany)
 		$this->assertTrue($this->contentAreasTable->hasAssociation('PageTemplates'));

@@ -58,6 +58,10 @@ trait ForcedTitleTrait {
 			$fields[] = 'globalContentTemplateId';
 			$defaultTitle = 'GlobalContent';
 		}
+		elseif ($this->_registryAlias === 'NewsletterContents') {
+			$fields[] = 'newsletterContentTemplateId';
+			$defaultTitle = 'NewsletterContent';
+		}
 		elseif ($this->_registryAlias === 'FormElements') {
 			$defaultTitle = 'FormElement';
 		}
@@ -75,7 +79,7 @@ trait ForcedTitleTrait {
 
 		$inactive = '';
 		if (key_exists('active', $this->_fields) && empty($this->active)) {
-			$inactive = __d($this->getSource() !== 'GlobalContents' ? 'Contents' : 'GlobalContents', 'inactive') . ' ';
+			$inactive = __df($this->getSource(), 'System', 'inactive') . ' ';
 		}
 
 		$this->forcedTitle = $inactive . ($title ?: $defaultTitle);

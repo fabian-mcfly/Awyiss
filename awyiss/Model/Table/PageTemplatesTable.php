@@ -20,7 +20,9 @@ use Cake\Validation\Validator;
  * PageTemplates Model
  *
  * @property \Awyiss\Model\Table\ContentAreasTable&\Awyiss\ORM\Association\BelongsToMany $ContentAreas
- * @property \Awyiss\Model\Table\ContentTemplateContentAreasTable&\Awyiss\ORM\Association\HasMany $ContentTemplateContentAreas
+	 * @property \Awyiss\Model\Table\ContentTemplateContentAreasTable&\Awyiss\ORM\Association\HasMany $ContentTemplateContentAreas
+	 * @property \Awyiss\Model\Table\NewsletterContentTemplateContentAreasTable&\Awyiss\ORM\Association\HasMany $NewsletterContentTemplateContentAreas
+	 * @property \Awyiss\Model\Table\NewsletterContentTemplatesTable&\Awyiss\ORM\Association\BelongsToMany $NewsletterContentTemplates
  * @property \Awyiss\Model\Table\PageRolesTable&\Awyiss\ORM\Association\BelongsTo $PageRoles
  * @property \Awyiss\Model\Table\PagesTable&\Awyiss\ORM\Association\HasMany $Pages
  * @method \Awyiss\Model\Entity\PageTemplate newDefaultEntity(array $additionalData = [], array $options = [])
@@ -74,6 +76,19 @@ class PageTemplatesTable extends Table {
 			'propertyName' => 'contentTemplateContentAreas',
 			'foreignKey' => 'pageTemplateId',
 			'saveStrategy' => 'replace',
+		]);
+
+		$this->hasMany('NewsletterContentTemplateContentAreas', [
+			'foreignKey' => 'pageTemplateId',
+			'propertyName' => 'newsletterContentTemplateContentAreas',
+			'saveStrategy' => 'replace',
+		]);
+
+		$this->belongsToMany('NewsletterContentTemplates', [
+			'foreignKey' => 'pageTemplateId',
+			'propertyName' => 'newsletterContentTemplates',
+			'targetForeignKey' => 'newsletterContentTemplateId',
+			'through' => 'NewsletterContentTemplateContentAreas',
 		]);
 
 		$this->belongsTo('PageRoles', [

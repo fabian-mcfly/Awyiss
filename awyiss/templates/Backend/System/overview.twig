@@ -109,7 +109,8 @@
 					{scope: 'PageTemplates', identifier: 'read'},
 					{scope: 'ContentTemplates', identifier: 'read'},
 					{scope: 'EmailTemplates', identifier: 'read'},
-					{scope: 'GlobalContentTemplates', identifier: 'read'}
+					{scope: 'GlobalContentTemplates', identifier: 'read'},
+					{scope: 'NewsletterContentTemplates', identifier: 'read'},
 				)) %}
 					<fieldset class="Fieldset-Templates ColumnSpan-4">
 						<legend>{{ __('system_overview_category_templates') }}</legend>
@@ -152,6 +153,14 @@
 									{% if AuthorizationHelper.scopeIsAccessible('GlobalContentTemplates', [], 'read') %}
 										<li class="ListItem-GlobalContentTemplates">
 											{{ HtmlHelper.link(__d('GlobalContentTemplates', 'headline_overview'), {controller: 'GlobalContentTemplates', action: 'overview'}) }}
+										</li>
+									{% endif %}
+								{% endblock %}
+
+								{% block listItemNewsletterContentTemplatesOverview %}
+									{% if AuthorizationHelper.scopeIsAccessible('NewsletterContentTemplates', [], 'read') %}
+										<li class="ListItem-NewsletterContentTemplates">
+											{{ HtmlHelper.link(__d('NewsletterContentTemplates', 'headline_overview'), {controller: 'NewsletterContentTemplates', action: 'overview'}) }}
 										</li>
 									{% endif %}
 								{% endblock %}

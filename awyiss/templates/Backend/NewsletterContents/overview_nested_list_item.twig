@@ -1,0 +1,70 @@
+{#
+@var entity \Awyiss\Model\Entity\NewsletterContent
+@var settings array
+@var _view \Awyiss\View\BackendView
+@var AssetHelper \Awyiss\View\Helper\AssetHelper
+@var AttributesHelper \Awyiss\View\Helper\AttributesHelper
+@var AuditHelper \Awyiss\View\Helper\AuditHelper
+@var AuthorizationHelper \Awyiss\View\Helper\AuthorizationHelper
+@var FormHelper \Awyiss\View\Helper\FormHelper
+@var HtmlHelper \Awyiss\View\Helper\HtmlHelper
+#}
+
+{% extends '@Backend/element/overview/nested_list_item.twig' %}
+
+{% block nestedListItemDataTitle %}
+	<li class="Title">{{ entity.forcedTitle|raw }}</li>
+{% endblock %}
+
+{% block nestedListItemDataDisplayedFieldDefaultValue %}
+	{% if field == 'newsletterContentTemplateId' %}
+		{{ entity.newsletterContentTemplate.label }}
+	{% elseif field == 'columnWidth' %}
+		{{ entity.column.width.label }}
+	{% elseif field == 'columnIndent' %}
+		{{ entity.column.indent.label }}
+	{% else %}
+		{{ parent() }}
+	{% endif %}
+{% endblock %}
+
+{% block nestedListItem %}
+	{% set selectedNewsletterContentTemplate = settings.newsletterContentTemplates[ entity.newsletterContentTemplateId ] ?? null %}
+	{% set parentElement = selectedNewsletterContentTemplate ? (selectedNewsletterContentTemplate.newsletterContentTemplateElements|filter(element => element.identifier == 'parentId')|first) : null %}
+	{% set columnWidthElement = selectedNewsletterContentTemplate ? (selectedNewsletterContentTemplate.newsletterContentTemplateElements|filter(element => element.identifier == 'columnWidth')|first) : null %}
+	{% set contentAreaIds = selectedNewsletterContentTemplate ? selectedNewsletterContentTemplate.contentAreas|map(area => area.id) : [] %}
+	<li
+		{{ block('nestedListItemId') }}
+		{{ block('nestedListItemClass') }}
+		{%- if parentElement is null %}
+			data-nestable="false"
+		{%- elseif parentElement.required %}
+			data-disallow-top-level="true"
+		{%- endif %}
+		{%- if columnWidthElement is null %}
+			data-resizable="false"
+		{%- endif %}
+		data-content-area-ids="{{ contentAreaIds|jsonEncode }}"
+		data-column-width-class="{{ entity.column.width.cssClass }}"
+		data-max-column-width="{{ 1 - entity.column.indent.percentage }}"
+	>
+		{% block nestedListItemInner %}
+			<div
+				{{ block('nestedListItemInnerClass') }}
+				title="{{ entity.title|default(entity.label)|striptags }} ({{ entity.column.width.label -}}
+				{%- if entity.column.indent.label %} / {{ entity.column.indent.label }}{% endif %})"
+			>
+				{% block nestedListItemData %}
+					{{ parent() }}
+				{% endblock %}
+
+				{{ block('nestedListItemAuditInfo') }}
+				{{ block('nestedListActions') }}
+			</div>
+		{% endblock %}
+
+		{% block nestedListChildren %}
+			{{ parent() }}
+		{% endblock %}
+	</li>
+{% endblock %}

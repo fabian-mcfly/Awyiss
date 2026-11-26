@@ -1,0 +1,93 @@
+# NewsletterContentTemplates translations of Awyiss CMS
+# Copyright 2026 Awyiss / 2F Media <awyiss@2f.media>
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: 0.4.0\n"
+"POT-Creation-Date: 2026-09-26 13:03+0000\n"
+"PO-Revision-Date: 2026-09-26 13:03+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+msgid "meta_title_overview"
+msgstr "Newsletter-Inhaltstemplates"
+
+msgid "meta_title_add"
+msgstr "Newsletter-Inhaltstemplate hinzufügen"
+
+msgid "meta_title_edit"
+msgstr "Newsletter-Inhaltstemplate bearbeiten"
+
+msgid "menu_title"
+msgstr "Newsletter-Inhaltstemplates"
+
+msgid "menu_add"
+msgstr "Neues Newsletter-Inhaltstemplate"
+
+msgid "headline_overview"
+msgstr "Newsletter-Inhaltstemplates"
+
+msgid "create"
+msgstr "Neues Newsletter-Inhaltstemplate"
+
+msgid "headline_add"
+msgstr "Newsletter-Inhaltstemplate hinzufügen"
+
+msgid "add_succeeded"
+msgstr "Das Newsletter-Inhaltstemplate wurde erfolgreich hinzugefügt"
+
+msgid "add_failed"
+msgstr "Das Newsletter-Inhaltstemplate konnte nicht hinzugefügt werden"
+
+msgid "headline_edit"
+msgstr "Newsletter-Inhaltstemplate bearbeiten"
+
+msgid "edit_succeeded"
+msgstr "Das Newsletter-Inhaltstemplate wurde erfolgreich aktualisiert"
+
+msgid "edit_failed"
+msgstr "Das Newsletter-Inhaltstemplate konnte nicht aktualisiert werden"
+
+msgid "record_not_found"
+msgstr "Das Newsletter-Inhaltstemplate wurde nicht gefunden"
+
+msgid "confirm_delete"
+msgstr "Möchten Sie dieses Newsletter-Inhaltstemplate (ID: {0}) wirklich löschen?"
+
+msgid "delete_succeeded"
+msgstr "Das Newsletter-Inhaltstemplate wurde erfolgreich gelöscht"
+
+msgid "delete_failed"
+msgstr "Das Newsletter-Inhaltstemplate konnte nicht gelöscht werden"
+
+msgid "file_changes_in_progress"
+msgstr "Es ist aktuell eine Dateiänderung in Bearbeitung. Bitte warten Sie, bis diese abgeschlossen ist."
+
+msgid "file_name"
+msgstr "Dateiname"
+
+msgid "column_span"
+msgstr "Spaltenbreite"
+
+msgid "newsletter_content_template_elements"
+msgstr "Newsletter-Inhaltstemplate-Elemente"
+
+msgid "content_areas"
+msgstr "Inhaltsbereiche"
+
+msgid "required"
+msgstr "Erforderlich"
+
+msgid "newsletter_content_elements_available"
+msgstr "Verfügbare Newsletter-Inhaltselemente"
+
+msgid "newsletter_content_elements_assigned"
+msgstr "Zugewiesene Newsletter-Inhaltselemente"
+
+msgid "assigned_newsletter_templates"
+msgstr "Verfügbar für Newslettertemplates"
+
+msgid "used_for_newsletter_contents"
+msgstr "Verwendungen"

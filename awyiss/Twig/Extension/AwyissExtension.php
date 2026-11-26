@@ -13,6 +13,7 @@ use Awyiss\Twig\NodeVisitor\ExtendsNodeVisitor;
 use Awyiss\Utility\Arrays;
 use Awyiss\Utility\Inflector;
 use Awyiss\View\Cell\Frontend\ContentsCell;
+use Awyiss\View\Cell\Frontend\NewsletterContentsCell;
 use Awyiss\Widget\WidgetsProvider;
 use Cake\Collection\CollectionInterface;
 use Cake\Core\Configure;
@@ -94,8 +95,10 @@ class AwyissExtension extends AbstractExtension {
 					$options = Hash::merge(['viewVars' => $context], $options);
 
 					try {
+						$cell = $this->isNewsletterPage($context['page']) ? 'Frontend/NewsletterContents' : 'Frontend/Contents';
+
 						return $context['_view']
-							->cell('Frontend/Contents', [
+							->cell($cell, [
 								'contentArea' => $name,
 								'page' => $context['page'],
 								'view' => $context['_view'],
@@ -114,14 +117,15 @@ class AwyissExtension extends AbstractExtension {
 
 			new TwigFunction(
 				'contentsCell',
-				function (array $context, string $name, array $options = []): ContentsCell {
+				function (array $context, string $name, array $options = []): ContentsCell|NewsletterContentsCell {
 					if (empty($context['page']) || !$context['page'] instanceof Page) {
 						throw new InvalidArgumentException('The "content" function requires a Page entity in the context.');
 					}
 
 					$options = Hash::merge(['viewVars' => $context], $options);
+					$cell = $this->isNewsletterPage($context['page']) ? 'Frontend/NewsletterContents' : 'Frontend/Contents';
 
-					return $context['_view']->cell('Frontend/Contents', [
+					return $context['_view']->cell($cell, [
 						'contentArea' => $name,
 						'page' => $context['page'],
 						'view' => $context['_view'],
@@ -134,7 +138,7 @@ class AwyissExtension extends AbstractExtension {
 
 			new TwigFunction(
 				'renderContentsCell',
-				function (array $context, ContentsCell $contentsCell): ?string {
+				function (array $context, ContentsCell|NewsletterContentsCell $contentsCell): ?string {
 					try {
 						return $contentsCell->render() ?: null;
 					}
@@ -441,6 +445,20 @@ class AwyissExtension extends AbstractExtension {
 		return [
 			new ExtendsNodeVisitor(),
 		];
+	}
+
+
+	/**
+	 * Checks whether a page uses the newsletter page role.
+	 *
+	 * @param \Awyiss\Model\Entity\Page $page
+	 * @return bool
+	 */
+	protected function isNewsletterPage(Page $page): bool {
+		/** @var class-string<\Awyiss\Model\Enum\PageRoleEnumInterface> $pageRoleEnum */
+		$pageRoleEnum = App::className('PageRole', 'Model/Enum');
+
+		return $page->pageRoleId === $pageRoleEnum::tryFromName('newsletter');
 	}
 
 

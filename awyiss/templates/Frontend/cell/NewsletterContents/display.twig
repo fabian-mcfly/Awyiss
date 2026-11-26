@@ -1,0 +1,24 @@
+{#
+@var _view \Awyiss\View\FrontendView
+@var threadedContents \Cake\Collection\CollectionInterface
+@var renderedContents string
+@var AssetHelper \Awyiss\View\Helper\AssetHelper
+@var FormHelper \Awyiss\View\Helper\FormHelper
+@var HtmlHelper \Awyiss\View\Helper\HtmlHelper
+@var LocaleHelper \Awyiss\View\Helper\LocaleHelper
+@var MediaHelper \Awyiss\View\Helper\MediaHelper
+@var TimeHelper \Cake\View\Helper\TimeHelper
+@var UrlHelper \Awyiss\View\Helper\UrlHelper
+#}
+{% if renderedContents and includeWrapper %}
+	<table id="{{ identifier }}" role="presentation" width="100%" cellpadding="0" cellspacing="0">
+		<tbody>
+			<tr>
+				<td>{{ renderedContents|raw }}</td>
+			</tr>
+		</tbody>
+	</table>
+{% else %}
+	{{ renderedContents|raw }}
+{% endif %}
+

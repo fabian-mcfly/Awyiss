@@ -302,6 +302,51 @@ class PageTest extends TestCase {
 	 * @return void
 	 * @see \Awyiss\Model\Entity\Page::hasContentTemplate()
 	 */
+	public function testHasNewsletterContentTemplate(): void {
+		/** @var \Awyiss\Model\Table\NewslettersTable $table */
+		$table = FactoryLocator::get('Table')->get('Newsletters');
+		/** @var \Awyiss\Model\Entity\Newsletter $entity */
+		$entity = $table->get(60, contain: [
+			'PageTemplates' => [
+				'ContentAreas' => [
+					'NewsletterContentTemplates',
+				],
+			],
+		]);
+
+		$result = $entity->hasContentTemplate();
+
+		$this->assertTrue($result);
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Model\Entity\Page::hasContentTemplate()
+	 */
+	public function testHasNewsletterContentTemplateWithNoNewsletterContentTemplate(): void {
+		/** @var \Awyiss\Model\Table\NewslettersTable $table */
+		$table = FactoryLocator::get('Table')->get('Newsletters');
+		/** @var \Awyiss\Model\Entity\Newsletter $entity */
+		$entity = $table->get(60);
+		/** @var \Awyiss\Model\Table\PageTemplatesTable $pageTemplatesTable */
+		$pageTemplatesTable = FactoryLocator::get('Table')->get('PageTemplates');
+		$entity->pageTemplate = $pageTemplatesTable->get(6, contain: [
+			'ContentAreas' => [
+				'NewsletterContentTemplates',
+			],
+		]);
+
+		$result = $entity->hasContentTemplate();
+
+		$this->assertFalse($result);
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Model\Entity\Page::hasContentTemplate()
+	 */
 	public function testHasContentTemplateWithNoPageTemplate(): void {
 		$entity = new Page();
 

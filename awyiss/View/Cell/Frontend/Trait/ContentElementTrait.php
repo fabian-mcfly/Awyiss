@@ -8,6 +8,7 @@ use Awyiss\Model\Entity;
 use Awyiss\Model\Entity\Content;
 use Awyiss\Model\Entity\FormElement;
 use Awyiss\Model\Entity\GlobalContent;
+use Awyiss\Model\Entity\NewsletterContent;
 use Awyiss\Utility\DebugTimer;
 use Awyiss\Utility\Inflector;
 use Awyiss\View\FrontendView;
@@ -18,7 +19,7 @@ use Cake\I18n\DateTime;
 
 /**
  * ContentElementTrait to be used in Cells
- * for Frontend content elements (content, form elements and global_contents)
+ * for Frontend content elements (content, form elements, global_contents and newsletter contents)
  */
 trait ContentElementTrait {
 	use FrontendRenderingTrait;
@@ -47,7 +48,7 @@ trait ContentElementTrait {
 		$parentEntities = [];
 
 		/**
-		 * @var \Awyiss\Model\Entity\Content|\Awyiss\Model\Entity\FormElement|\Awyiss\Model\Entity\GlobalContent $entity
+		 * @var \Awyiss\Model\Entity\Content|\Awyiss\Model\Entity\FormElement|\Awyiss\Model\Entity\GlobalContent|\Awyiss\Model\Entity\NewsletterContent $entity
 		 */
 		foreach ($entities as $entity) {
 			$this->applyDuplicateData($entity);
@@ -72,6 +73,9 @@ trait ContentElementTrait {
 			}
 			elseif ($entity instanceof FormElement) {
 				$entity->parentFormElements = $parentEntities;
+			}
+			elseif ($entity instanceof NewsletterContent) {
+				$entity->parentNewsletterContents = $parentEntities;
 			}
 			else {
 				$entity->parentGlobalContents = $parentEntities;
@@ -131,10 +135,13 @@ trait ContentElementTrait {
 		elseif ($entities[0] instanceof GlobalContent) {
 			$type = 'global_content';
 		}
+		elseif ($entities[0] instanceof NewsletterContent) {
+			$type = 'newsletter_content';
+		}
 
 		$initialNoContentRow = $noContentRow;
 		/**
-		 * @var \Awyiss\Model\Entity\Content|\Awyiss\Model\Entity\FormElement|\Awyiss\Model\Entity\GlobalContent $entity
+		 * @var \Awyiss\Model\Entity\Content|\Awyiss\Model\Entity\FormElement|\Awyiss\Model\Entity\GlobalContent|\Awyiss\Model\Entity\NewsletterContent $entity
 		 */
 		foreach ($entities as $entity) {
 			$entity->realSystemOrder = ++$realSystemOrder;
@@ -149,6 +156,7 @@ trait ContentElementTrait {
 				$entity instanceof Content => 'Content',
 				$entity instanceof FormElement => 'FormElement',
 				$entity instanceof GlobalContent => 'GlobalContent',
+				$entity instanceof NewsletterContent => 'NewsletterContent',
 			};
 
 			$timerName = sprintf('ContentElementTrait::buildContent%s#%d', $entityType, $entity->id);
@@ -159,16 +167,16 @@ trait ContentElementTrait {
 			$renderedContent = $this->renderElement($entity, $children);
 
 			$noContentRow = $initialNoContentRow;
-			if (!$noContentRow && !$entity instanceof FormElement) {
+			if ($entity instanceof NewsletterContent) {
+				$noContentRow = false;
+			}
+			elseif (!$noContentRow && !$entity instanceof FormElement) {
 				$template = $entity instanceof GlobalContent ? 'globalContentTemplate' : 'contentTemplate';
 
 				$noContentRow = !$entity->$template->inContentRow;
 				if ($entity->has('inContentRow')) {
 					$noContentRow = !$entity->inContentRow;
 				}
-			}
-			elseif ($entity instanceof FormElement && in_array($entity->type, ['fieldset', 'hidden'])) {
-				$noContentRow = true;
 			}
 
 			/*
@@ -306,9 +314,15 @@ trait ContentElementTrait {
 		bool $autoSection = false
 	): string {
 		/** @noinspection PhpPossiblePolymorphicInvocationInspection */
+		$rowTemplate = match ($type) {
+			'form_element' => 'form_row',
+			'newsletter_content' => 'newsletter_content_row',
+			default => 'content_row',
+		};
+
 		return $this
 			->getView()
-			->element($type === 'form_element' ? 'form_row' : 'content_row', [
+			->element($rowTemplate, [
 				'contents' => $contents,
 				'class' => implode(' ', array_unique($rowClasses)),
 				'autoSection' => $autoSection,
@@ -340,12 +354,14 @@ trait ContentElementTrait {
 			$entity instanceof Content => 'contentTemplate',
 			$entity instanceof FormElement => null,
 			$entity instanceof GlobalContent => 'globalContentTemplate',
+			$entity instanceof NewsletterContent => 'newsletterContentTemplate',
 		};
 
 		$entity->cssClass = match (true) {
 			$entity instanceof Content => 'Content',
 			$entity instanceof FormElement => 'Form',
 			$entity instanceof GlobalContent => 'GlobalContent',
+			$entity instanceof NewsletterContent => 'NewsletterContent',
 		};
 		$entity->cssClass .= 'Element';
 
@@ -370,7 +386,7 @@ trait ContentElementTrait {
 			$entity->cssClass .= ' ' . $entity->column['indent']?->getCssClass();
 		}
 
-		if ($entity->columnRtl) {
+		if ($entity->columnRtl ?? false) {
 			$entity->cssClass .= ' Column-Rtl';
 		}
 
@@ -410,6 +426,7 @@ trait ContentElementTrait {
 			$entity instanceof Content => 'parentContents',
 			$entity instanceof FormElement => 'parentFormElements',
 			$entity instanceof GlobalContent => 'parentGlobalContents',
+			$entity instanceof NewsletterContent => 'parentNewsletterContents',
 		};
 
 		if (!$entity->$property) {
@@ -418,7 +435,7 @@ trait ContentElementTrait {
 			return;
 		}
 
-		/** @var \Awyiss\Model\Entity\Content|\Awyiss\Model\Entity\FormElement|\Awyiss\Model\Entity\GlobalContent $parent */
+		/** @var \Awyiss\Model\Entity\Content|\Awyiss\Model\Entity\FormElement|\Awyiss\Model\Entity\GlobalContent|\Awyiss\Model\Entity\NewsletterContent $parent */
 		$parent = end($entity->$property);
 
 		$entity->realColumnWidth = round($parent->realColumnWidth * $entity->column['width']->getFactor(), 4);
@@ -429,7 +446,7 @@ trait ContentElementTrait {
 	 * Check if a custom template exists for a content element,
 	 * based on the id.
 	 *
-	 * @param \Awyiss\Model\Entity\Content|\Awyiss\Model\Entity\FormElement|\Awyiss\Model\Entity\GlobalContent $entity
+	 * @param \Awyiss\Model\Entity\Content|\Awyiss\Model\Entity\FormElement|\Awyiss\Model\Entity\GlobalContent|\Awyiss\Model\Entity\NewsletterContent $entity
 	 * @return void
 	 * @noinspection PhpDocSignatureInspection
 	 */
@@ -445,17 +462,21 @@ trait ContentElementTrait {
 			$templatePath = rtrim(Configure::read('App.paths.templates.customer'), DS);
 		}
 
-		$fileName = ($entity instanceof GlobalContent ? 'GlobalContent' : 'Content') . $entity->id;
+		[$filePrefix, $subdirectory, $template] = match (true) {
+			$entity instanceof NewsletterContent => ['NewsletterContent', 'newsletter_content', 'newsletterContentTemplate'],
+			$entity instanceof GlobalContent => ['GlobalContent', 'global_content', 'globalContentTemplate'],
+			default => ['Content', 'content', 'contentTemplate'],
+		};
+		$fileName = $filePrefix . $entity->id;
 
 		$filePath = implode(DS, [
 			$templatePath,
 			'Frontend',
-			$entity instanceof GlobalContent ? 'global_content' : 'content',
+			$subdirectory,
 			$fileName . '.twig',
 		]);
 
 		if (file_exists($filePath)) {
-			$template = $entity instanceof GlobalContent ? 'globalContentTemplate' : 'contentTemplate';
 			$entity->$template->set('fileName', $fileName, ['setter' => false]);
 		}
 	}

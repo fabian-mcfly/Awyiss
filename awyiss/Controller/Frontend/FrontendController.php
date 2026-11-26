@@ -238,6 +238,28 @@ class FrontendController extends AppController {
 
 
 	/**
+	 * This method is called when a page with the page role "newsletter" is requested
+	 * and after the page has been found and checked for its status.
+	 *
+	 * @param \Awyiss\Model\Entity\Page $page
+	 * @return void
+	 */
+	public function newsletter(Page $page): void {
+		DebugTimer::start('FrontendController::newsletter');
+
+		// Default to a different layout when the page was requested with the view = email parameter
+		dump($this->getRequest()->getQuery('view'));
+		if ($this->getRequest()->getQuery('view') === 'email') {
+			$this->viewBuilder()->setLayout('Frontend/newsletterEmail');
+		}
+
+		$this->set('page', $page);
+
+		DebugTimer::stop('FrontendController::newsletter');
+	}
+
+
+	/**
 	 * @return void
 	 * @throws \Exception
 	 */

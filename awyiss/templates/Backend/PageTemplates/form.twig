@@ -2,6 +2,8 @@
 @var pageTemplate \Awyiss\Model\Entity\PageTemplate
 @var contentAreas \Awyiss\Model\Entity\ContentArea[]
 @var contentTemplates \Awyiss\Model\Entity\ContentTemplate[]
+@var newsletterContentTemplates \Awyiss\Model\Entity\NewsletterContentTemplate[]
+@var isNewsletterPageTemplate bool
 @var _view \Awyiss\View\BackendView
 @var AssetHelper \Awyiss\View\Helper\AssetHelper
 @var AttributesHelper \Awyiss\View\Helper\AttributesHelper
@@ -47,6 +49,11 @@
 {% set assignedContentAreas = pageTemplate.contentAreas ? pageTemplate.contentAreas|column('id') : [] %}
 {% set assignedContentAreasListItems = [] %}
 {% set availableContentAreasListItems = '' %}
+{% set availableTemplates = isNewsletterPageTemplate ? newsletterContentTemplates : contentTemplates %}
+{% set templateAssignmentField = isNewsletterPageTemplate ? 'newsletterContentTemplateContentAreas' : 'contentTemplateContentAreas' %}
+{% set templateIdField = isNewsletterPageTemplate ? 'newsletterContentTemplateId' : 'contentTemplateId' %}
+{% set templateAssociation = isNewsletterPageTemplate ? 'newsletterContentTemplates' : 'contentTemplates' %}
+
 
 {% for key, contentArea in contentAreas %}
 	{% set content %}
@@ -70,16 +77,16 @@
 				{% block contentAreasContentTemplates %}
 					<div class="ContentTemplates">
 						{% block contentAreasContentTemplatesLabel %}
-							<label class="Title">{{ __('content_templates') }}</label>
+							<label class="Title">{{ __(isNewsletterPageTemplate ? 'newsletter_content_templates': 'content_templates') }}</label>
 						{% endblock %}
 
 						{% block contentAreasContentTemplatesInner %}
 							<ul class="NoList ContentTemplates-List">
-								{% for contentTemplate in contentTemplates %}
+								{% for contentTemplate in availableTemplates %}
 									{% block contentAreasContentTemplatesListItem %}
 										<li class="ListItem ContentTemplates-ListItem">
-											{{ FormHelper.control('contentTemplateContentAreas[' ~ contentTemplate.id ~ '][' ~ contentArea.id ~ '][contentTemplateId]', {
-												checked: contentArea.contentTemplates[ contentTemplate.id ] is defined,
+											{{ FormHelper.control(templateAssignmentField ~ '[' ~ contentTemplate.id ~ '][' ~ contentArea.id ~ '][' ~ templateIdField ~ ']', {
+												checked: contentArea[ templateAssociation ][ contentTemplate.id ] is defined,
 												escape: false,
 												hiddenField: false,
 												id: 'PageTemplate-ContentArea-' ~ contentArea.identifier|ucparts(false) ~ '-ContentTemplate-' ~ contentTemplate.fileName|camelize,
@@ -88,13 +95,13 @@
 												value: contentTemplate.id,
 											}) }}
 
-											{{ FormHelper.hidden('contentTemplateContentAreas[' ~ contentTemplate.id ~ '][' ~ contentArea.id ~ '][contentAreaId]', {
+											{{ FormHelper.hidden(templateAssignmentField ~ '[' ~ contentTemplate.id ~ '][' ~ contentArea.id ~ '][contentAreaId]', {
 												value: contentArea.id,
 											}) }}
 
-											{% if contentArea.contentTemplates[ contentTemplate.id ] is defined %}
-												{{ FormHelper.hidden('contentTemplateContentAreas[' ~ contentTemplate.id ~ '][' ~ contentArea.id ~ '][id]', {
-													value: contentArea.contentTemplates[ contentTemplate.id ].id,
+											{% if contentArea[ templateAssociation ][ contentTemplate.id ] is defined %}
+												{{ FormHelper.hidden(templateAssignmentField ~ '[' ~ contentTemplate.id ~ '][' ~ contentArea.id ~ '][id]', {
+													value: contentArea[ templateAssociation ][ contentTemplate.id ].id,
 												}) }}
 											{% endif %}
 										</li>
