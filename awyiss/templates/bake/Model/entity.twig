@@ -35,15 +35,6 @@
 
 {{ DocBlock.classDescription(name, 'Entity', annotations)|raw }}
 class {{ name }} extends Entity{{ fileBuilder.classBuilder.implements ? ' implements ' ~ fileBuilder.classBuilder.implements|join(', ') : '' }} {
-{% if fieldMap %}
-	{% set generatedProperties = generatedProperties|merge(['fieldMap']) -%}
-	/**
-	 * @inheritDoc
-	 */
-	protected static array $fieldMap = {{ Bake.exportVar(fieldMap, 1)|raw }};
-
-
-{% endif %}
 {% set userConstants = fileBuilder.classBuilder.userConstants([]) %}
 {% if userConstants %}
 	{{~ Bake.concat('\n\n', userConstants) }}
@@ -56,7 +47,7 @@ class {{ name }} extends Entity{{ fileBuilder.classBuilder.implements ? ' implem
 	 */
 	protected array $_accessible = {{ Bake.exportVar(accessible, 1)|raw }};
 {% endif %}
-{% if accessible and fieldMap %}
+{% if accessible %}
 {% endif %}
 {%- if hidden %}
 {%- set generatedProperties = generatedProperties|merge(['_hidden']) %}
