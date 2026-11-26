@@ -63,7 +63,7 @@ class EavStrategy extends BaseEavStrategy {
 	 */
 	public function beforeSave(EventInterface $event, EntityInterface $entity, ArrayObject $options): void {
 		$locale = $entity->has('_locale') ? $entity->get('_locale') : $this->getLocale();
-		$options['associated'] = [$this->translationTable->getAlias() => ['validate' => false]] + $options['associated'];
+		$options['associated'] = [$this->translationTable->getAlias() => ['validate' => false]] + ($options['associated'] ?? []);
 
 		// Check early if empty translations are present in the entity.
 		// If this is the case, unset them to prevent persistence.
