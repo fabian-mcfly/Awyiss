@@ -158,6 +158,17 @@ export default class InputListManager {
 		// Get the last row in the form input
 		const lastRow = rows[rows.length - 1];
 
+		let newIndex = 0;
+		rows.forEach(row => {
+			row.querySelectorAll('input[name], select[name], textarea[name]').forEach(input => {
+				//noinspection RegExpRedundantEscape
+				const match = input.name.match(/\[(\d+)\]/);
+				if (match) {
+					newIndex = Math.max(newIndex, parseInt(match[1], 10) + 1);
+				}
+			});
+		});
+
 		// Clone the last row
 		const newRow = lastRow.cloneNode(true);
 
@@ -178,7 +189,6 @@ export default class InputListManager {
 		// Get all inputs in the new row
 		const inputs = newRow.querySelectorAll('input, select, textarea');
 
-		let newIndex = 0;
 		// Clear the input values in the new row and update their names
 		inputs.forEach((input) => {
 			const name = input.name;
@@ -225,9 +235,11 @@ export default class InputListManager {
 			}
 
 			//noinspection RegExpRedundantEscape
-			newIndex = parseInt(name.match(/\[(\d+)\]/)[1], 10) + 1;
-			//noinspection RegExpRedundantEscape
-			input.name = name.replace(/\[\d+\]/, `[${newIndex}]`);
+			const indexMatch = name.match(/\[(\d+)\]/);
+			if (indexMatch) {
+				//noinspection RegExpRedundantEscape
+				input.name = name.replace(/\[\d+\]/, `[${newIndex}]`);
+			}
 
 			input.classList.remove('Error');
 		});
