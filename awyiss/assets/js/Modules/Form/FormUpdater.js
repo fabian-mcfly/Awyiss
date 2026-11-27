@@ -16,6 +16,11 @@ export default class FormUpdater {
 	 */
 	eventHandler = window.eventHandler;// Add a new property to store the last focused element's id
 	/**
+	 * The bound focus handler.
+	 * @type {function}
+	 */
+	boundHandleFocus = this.handleFocus.bind(this);
+	/**
 	 * The id or name of the last focused element.
 	 * @type {string|null}
 	 */
@@ -131,7 +136,7 @@ export default class FormUpdater {
 		// Set the lastFocusedElementId to the eventTargetId
 		this.lastFocusedElementId = event.target.id || event.target.name;
 		// Add the 'focusin' event listener
-		this.eventHandler.add('focusin', this.handleFocus.bind(this));
+		this.eventHandler.add('focusin', this.boundHandleFocus);
 
 		// If the input type is text, date, number or textarea, set a timeout
 		if (
@@ -187,9 +192,6 @@ export default class FormUpdater {
 			window.formLeaveConfirmation.isFormSubmitting = true;
 			HTMLFormElement.prototype.submit.call(form);
 
-			// Lock the form to prevent multiple submissions
-			form.dataset.locked = 'true';
-
 			return;
 		}
 
@@ -223,9 +225,8 @@ export default class FormUpdater {
 			setTimeout(() => {
 				if (!firstInvalidElement.offsetParent) {
 					window.formLeaveConfirmation.isFormSubmitting = true;
-					form.submit();
-					// Lock the form to prevent multiple submissions
-					form.dataset.locked = 'true';
+					HTMLFormElement.prototype.submit.call(form);
+
 					return;
 				}
 
@@ -238,9 +239,8 @@ export default class FormUpdater {
 		// force the form to submit. The server will handle the validation.
 		if (!firstInvalidElement.offsetParent) {
 			window.formLeaveConfirmation.isFormSubmitting = true;
-			form.submit();
-			// Lock the form to prevent multiple submissions
-			form.dataset.locked = 'true';
+			HTMLFormElement.prototype.submit.call(form);
+
 			return;
 		}
 
@@ -260,9 +260,7 @@ export default class FormUpdater {
 			// The browser was not able to focus the element or scroll it into view
 			// Since there's no practical way to do make it visible, submit the form
 			window.formLeaveConfirmation.isFormSubmitting = true;
-			form.submit();
-			// Lock the form to prevent multiple submissions
-			form.dataset.locked = 'true';
+			HTMLFormElement.prototype.submit.call(form);
 		}
 	}
 
@@ -304,15 +302,16 @@ export default class FormUpdater {
 
 	/**
 	 * Sends a request with the form data, then replaces the form with the new form from the server response.
-	 * Re-attaches event listeners to the new form and re-enables the form inputs.
 	 * @param {HTMLFormElement} form - The form to send the request from.
 	 * @param {string} initiator - The name of the input that initiated the request.
-	 * @return {Promise<void>} A Promise that resolves to true if the request was sent, false if the form is locked.
+	 * @return {Promise<void>} A Promise that resolves when the current request has finished.
 	 */
 	sendRequest(form, initiator) {
-		if (form.dataset.locked === 'true') {
+		if (form.dataset.locked === 'true' || form.dataset.fetchInProgress === 'true') {
 			return Promise.resolve(void(0)); // Always return a Promise
 		}
+
+		form.dataset.fetchInProgress = 'true';
 
 		const formData = new FormData(form);
 		// append "reloadForm" key with value of initiator or '1' if initiator is undefined
@@ -337,13 +336,24 @@ export default class FormUpdater {
 				'X-Requested-With': 'XMLHttpRequest',
 				'X-CSRF-Token': csrfToken,
 			},
-			body: formData
+			body: formData,
 		})
-		.then(response => response.text())
+		.then(response => {
+			if (!response.ok) {
+				throw new Error(`Form update failed with status ${response.status}`);
+			}
+
+			return response.text();
+		})
 		.then(html => {
 			const newForm = new DOMParser().parseFromString(html, 'text/html').querySelector('form');
+			const newFieldsets = newForm?.querySelector('.Fieldsets');
+			const fieldsets = form.querySelector('.Fieldsets');
+			if (!newFieldsets || !fieldsets) {
+				throw new Error('Form update response does not contain a Fieldsets element');
+			}
 
-			form.querySelector('.Fieldsets').replaceWith(newForm.querySelector('.Fieldsets'));
+			fieldsets.replaceWith(newFieldsets);
 
 			try {
 				const newFocusElement = form.querySelector(`#${this.lastFocusedElementId}`) || form.querySelector(`[name="${this.lastFocusedElementId}"]`);
@@ -364,8 +374,13 @@ export default class FormUpdater {
 				cancelable: false,
 			}));
 		})
-		.catch(error => console.error('Error:', error))
+		.catch(error => {
+			console.error('Error:', error);
+		})
 		.finally(() => {
+			// Clear the data attribute to indicate that the fetch operation is complete
+			delete form.dataset.fetchInProgress;
+
 			// Remove the class from the form to show that the reload operation is complete
 			form.classList.remove('FetchInProgress');
 
@@ -373,7 +388,7 @@ export default class FormUpdater {
 			document.body.classList.remove('FetchInProgress');
 
 			// Remove the 'focusin' event listener
-			this.eventHandler.remove('focusin', this.handleFocus.bind(this));
+			this.eventHandler.remove('focusin', this.boundHandleFocus);
 		});
 	}
 
