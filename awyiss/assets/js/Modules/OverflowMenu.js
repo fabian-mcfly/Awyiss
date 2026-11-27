@@ -146,7 +146,7 @@ export default class OverflowMenu {
 		let itemsWidth = this.items.reduce((total, item) => {
 			// Hidden elements should not be counted
 			if (item.offsetWidth === 0) {
-				return 0;
+				return total;
 			}
 
 			return total + item.offsetWidth + 2; // Add 2 to account for the right margin of the item
