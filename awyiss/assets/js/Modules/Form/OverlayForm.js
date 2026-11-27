@@ -71,6 +71,13 @@ export default class OverlayForm {
 
 		// Listen for a close request from the iframe
 		window.addEventListener('message', (event) => {
+			if (
+				event.origin !== window.location.origin ||
+				event.source !== this.iframe.contentWindow
+			) {
+				return;
+			}
+
 			if (event.data === 'closeOverlayForm') {
 				this.closeOverlay();
 			}
@@ -99,16 +106,16 @@ export default class OverlayForm {
 					if (window.formLeaveConfirmation.isFormChanged) {
 						window.formLeaveConfirmation.showCustomDialog(() => {
 							window.formLeaveConfirmation.unlock();
-							window.parent.postMessage('closeOverlayForm', '*');
+							window.parent.postMessage('closeOverlayForm', window.location.origin);
 						});
 					}
 					else {
-						window.parent.postMessage('closeOverlayForm', '*');
+						window.parent.postMessage('closeOverlayForm', window.location.origin);
 					}
 				}, closeButton);
 			});
 
-			window.parent.postMessage('unlockOverlayForm', '*');
+			window.parent.postMessage('unlockOverlayForm', window.location.origin);
 
 			document.querySelector('.ButtonArea').dataset.title = document.querySelector('h1').textContent;
 		}

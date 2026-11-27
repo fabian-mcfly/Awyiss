@@ -33,7 +33,7 @@ export default class FormElementsController {
 				}
 
 				closeButton.addEventListener('click', () => {
-					window.parent.postMessage('closeFrontendEditor', '*');
+					window.parent.postMessage('closeFrontendEditor', window.location.origin);
 				});
 			});
 

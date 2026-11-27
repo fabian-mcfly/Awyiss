@@ -195,8 +195,8 @@
 				window.bodyRemoved = false;
 				// If the document contains a flash message, send an event to the parent window
 				if (document.querySelector('.FlashMessage.Success') && window.parent !== window) {
-					window.parent.postMessage('closeOverlayFormAndReload', '*');
-					window.parent.postMessage('closeFrontendEditorAndFetch', '*');
+					window.parent.postMessage('closeOverlayFormAndReload', window.location.origin);
+					window.parent.postMessage('closeFrontendEditorAndFetch', window.location.origin);
 
 					// Empty the dom so the user can't interact with the page
 					document.body.innerHTML = '';

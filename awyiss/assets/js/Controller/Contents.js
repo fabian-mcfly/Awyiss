@@ -55,7 +55,7 @@ export default class ContentsController {
 				}
 
 				closeButton.addEventListener('click', () => {
-					window.parent.postMessage('closeFrontendEditor', '*');
+					window.parent.postMessage('closeFrontendEditor', window.location.origin);
 				});
 			});
 

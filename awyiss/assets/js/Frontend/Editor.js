@@ -171,6 +171,13 @@ class Editor {
 
 		// Listen for a close request from the iframe
 		window.addEventListener('message', (event) => {
+			if (
+				event.origin !== window.location.origin ||
+				event.source !== this.iframe.contentWindow
+			) {
+				return;
+			}
+
 			if (event.data === 'closeFrontendEditor') {
 				this.hideOverlay();
 			}

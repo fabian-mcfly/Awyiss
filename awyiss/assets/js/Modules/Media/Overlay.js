@@ -577,6 +577,13 @@ export default class Overlay {
 	bindOverlayFormLoadedEvent() {
 		// Listen for a close request from the iframe
 		window.addEventListener('message', (event) => {
+			if (
+				event.origin !== window.location.origin ||
+				event.source !== this.iframe.contentWindow
+			) {
+				return;
+			}
+
 			if (event.data === 'closeOverlayFormAndReload' && this.element?.open) {
 				// If the dialog is open, refresh the media items of the active folder
 				this.folderList.querySelector('.Active').dispatchEvent(new Event('click'));
