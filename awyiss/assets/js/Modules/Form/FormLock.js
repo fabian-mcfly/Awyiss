@@ -55,7 +55,7 @@ export default class FormLock {
 
 		// If the form is not locked, start a timer to show a message
 		// to inform the user that the form will be unlocked in a few minutes
-		if (form.dataset.locked === 'false') {
+		if (form.dataset.locked !== 'true') {
 			if (timeoutTime) {
 				form.lockDialog.classList.remove('Visible');
 			}
@@ -156,8 +156,7 @@ export default class FormLock {
 	 * @return {void} This method does not return any value.
 	 */
 	unlockForm(form) {
-		// The form should now be locked for others.
-		form.dataset.locked = 'false';
+		delete form.dataset.locked;
 	}
 
 	/**
