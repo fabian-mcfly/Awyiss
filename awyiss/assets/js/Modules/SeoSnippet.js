@@ -200,39 +200,46 @@ export default class SeoSnippet {
 		// Set the description if it's not already set
 		description = description || this.seoSnippetDescription.dataset.default;
 
-		if (searchTerm) {
-			description = this.replace(description, searchTerm);
-		}
-
 		const url = `${this.seoSnippetUrl.dataset.baseUrl} ›${preSlug} ${pageTitle || this.slug.value}`;
 
-		// Update the placeholders and innerHTML of the SEO snippet elements
-		this.seoSnippetTitle.innerHTML = title;
-		this.seoSnippetUrl.innerHTML = url;
-		this.seoSnippetDescription.innerHTML = description;
+		// Update the text content of the SEO snippet elements
+		this.seoSnippetTitle.textContent = title;
+		this.seoSnippetUrl.textContent = url;
+		this.highlightSearchTerm(this.seoSnippetDescription, description, searchTerm);
 	}
 
 	/**
-	 * Replace the search term in the given string with an emphasized version
-	 * @param {string} haystack - The string to search in
-	 * @param {string} needle - The search term to replace
-	 * @returns {string} The updated string
+	 * Highlight search terms without interpreting the field value as HTML.
+	 * @param {HTMLElement} element - The element to update.
+	 * @param {string} text - The text to display.
+	 * @param {string} searchTerm - The search term to highlight.
+	 * @returns {void}
 	 */
-	replace(haystack, needle) {
-		// Create a copy of the haystack
-		let haystackCopy = haystack;
+	highlightSearchTerm(element, text, searchTerm) {
+		const words = searchTerm.split(/\s+/).filter(word => word.length >= 3);
+		if (!words.length) {
+			element.textContent = text;
+			return;
+		}
 
-		// Split the needle into words and replace each word in the haystack with an emphasized version
-		needle.split(' ').forEach((word) => {
-			if (word.length < 3) {
-				return;
-			}
+		const escapedWords = words.map(word => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+		const matcher = new RegExp(escapedWords.join('|'), 'gi');
+		const fragment = document.createDocumentFragment();
+		let lastIndex = 0;
 
-			haystackCopy = haystackCopy.replace(new RegExp(word, 'gi'), (matched) => `<strong>${matched}</strong>`);
+		text.replace(matcher, (matched, offset) => {
+			fragment.append(text.slice(lastIndex, offset));
+
+			const strong = document.createElement('strong');
+			strong.textContent = matched;
+			fragment.append(strong);
+			lastIndex = offset + matched.length;
+
+			return matched;
 		});
 
-		// Return the updated haystack
-		return haystackCopy;
+		fragment.append(text.slice(lastIndex));
+		element.replaceChildren(fragment);
 	}
 
 	observeForNewInputs(mutation) {
