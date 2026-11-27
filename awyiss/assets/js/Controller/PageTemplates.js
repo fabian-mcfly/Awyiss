@@ -22,7 +22,7 @@ export default class PageTemplatesController {
 
 		// In the overview, initialize the nested list handler
 		if (document.body.classList.contains('OverviewAction')) {
-			this.initializeNestedListHandler();
+			this.initializeNestedListHandler(document.querySelector('.PageTemplates.Overview'));
 		}
 
 		if (document.body.classList.contains('AddAction') || document.body.classList.contains('EditAction')) {
@@ -32,13 +32,8 @@ export default class PageTemplatesController {
 
 	/**
 	 * Initialize the nested list handler
-	 * @param {HTMLElement} form The form element
 	 */
-	initializeNestedListHandler(form = document.querySelector('.PageTemplates.Form')) {
-		if (!form) {
-			return;
-		}
-
+	initializeNestedListHandler(form) {
 		window.nestedListHandler.setParentIdentifierAttribute('data-page-role-id');
 
 		window.nestedListHandler.getOrder = function () {
@@ -83,23 +78,16 @@ export default class PageTemplatesController {
 	initForm(form) {
 		this.observer.addObserver(this.observeMutations.bind(this), form);
 
-		this.initSortable(form);
+		this.initSortableLists(Array.from(form.querySelectorAll('.ContentAreas-List')));
 	}
 
 	/**
 	 * Initialize SortableJS on the content areas list
-	 * @param {HTMLElement} form The form element
+	 * @param {HTMLElement[]} contentAreas - The content areas list elements
 	 */
-	initSortable(form) {
+	initSortableLists(contentAreas) {
 		// Select the ContentAreaNew list and the Row element
-		const contentAreas = form.querySelectorAll('.ContentAreas-List');
 		contentAreas.forEach(contentArea => {
-			if (contentArea.dataset.sortableInitialized === 'true') {
-				return;
-			}
-
-			contentArea.dataset.sortableInitialized = 'true';
-
 			contentArea.sortable = Sortable.create(contentArea, {
 				chosenClass: 'SortableChosen',
 				direction: 'vertical',
@@ -142,8 +130,13 @@ export default class PageTemplatesController {
 			}
 
 			const selector = '.ContentAreas-List';
-			if (node.matches(selector) || node.querySelectorAll(selector).length) {
-				this.initSortable(document.querySelector('.PageTemplates.Form'));
+			if (node.matches(selector)) {
+				this.initSortableLists([node]);
+			}
+
+			const lists = node.querySelectorAll(selector);
+			if (lists.length > 0) {
+				this.initSortableLists(Array.from(lists));
 			}
 		});
 	}
