@@ -201,7 +201,7 @@ export default class OverlayForm {
 			return;
 		}
 
-		for (const node of mutation.addedNodes) {
+		mutation.addedNodes.forEach(node => {
 			if (node.nodeType !== Node.ELEMENT_NODE) {
 				return;
 			}
@@ -215,6 +215,6 @@ export default class OverlayForm {
 			for (const element of elements) {
 				this.bindOpenOverlayButton(element);
 			}
-		}
+		});
 	}
 }
