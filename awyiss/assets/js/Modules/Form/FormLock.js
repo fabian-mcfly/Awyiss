@@ -16,6 +16,9 @@ export default class FormLock {
 	 */
 	selector = 'form[data-locked]';
 
+	/**
+	 * Initializes locked forms and registers form lock event handlers.
+	 */
 	constructor() {
 		const forms = document.querySelectorAll(this.selector);
 		forms.forEach(form => {
@@ -249,6 +252,12 @@ export default class FormLock {
 		});
 	}
 
+	/**
+	 * Initializes the form lock dialog and displays the locked warning.
+	 *
+	 * @param {HTMLFormElement} form - The form whose locked state should be displayed.
+	 * @return {void} This method does not return a value.
+	 */
 	showLockedWarning(form) {
 		form.lockDialog.classList.add('Visible');
 		form.lockDialog.dataset.status = 'locked';
@@ -256,6 +265,12 @@ export default class FormLock {
 		this.updateLockedWarning(form);
 	}
 
+	/**
+	 * Updates the locked warning with the remaining lock duration.
+	 *
+	 * @param {HTMLFormElement} form - The form whose locked warning should be updated.
+	 * @return {void} This method does not return a value.
+	 */
 	updateLockedWarning(form) {
 		if (form.lockTimeout) {
 			clearTimeout(form.lockTimeout);
@@ -267,9 +282,16 @@ export default class FormLock {
 		// The unlock time is stored in ISO format
 		const unlockDate = new Date(unlockTime);
 
-		let remainingTime = unlockDate - Date.now();
+		const timeoutDelay = unlockDate - Date.now();
+		if (timeoutDelay <= 0) {
+			form.lockDialog.dataset.status = 'lockTimedOut';
+
+			return;
+		}
 
 		let text = form.lockDialog.dataset.minutesSingular;
+
+		let remainingTime = timeoutDelay;
 		if (remainingTime > 60_000) {
 			remainingTime = Math.ceil(remainingTime / 60_000);
 
@@ -282,9 +304,15 @@ export default class FormLock {
 
 		form.lockTimeout = setTimeout(() => {
 			this.updateLockedWarning(form);
-		}, Math.min(remainingTime, 60_000));
+		}, Math.min(timeoutDelay, 60_000));
 	}
 
+	/**
+	 * Initializes the form lock dialog and displays the unlock warning.
+	 *
+	 * @param {HTMLFormElement} form - The form whose unlock status should be displayed.
+	 * @return {void} This method does not return a value.
+	 */
 	showUnlockWarning(form) {
 		form.lockDialog.classList.add('Visible');
 		form.lockDialog.form = form;
@@ -294,6 +322,12 @@ export default class FormLock {
 		this.updateUnlockWarning(form);
 	}
 
+	/**
+	 * Updates the unlock warning with the remaining lock duration.
+	 *
+	 * @param {HTMLFormElement} form - The form whose unlock warning should be updated.
+	 * @return {void} This method does not return a value.
+	 */
 	updateUnlockWarning(form) {
 		if (form.lockTimeout) {
 			clearTimeout(form.lockTimeout);
@@ -305,9 +339,8 @@ export default class FormLock {
 		// The unlock time is stored in ISO format
 		const unlockDate = new Date(unlockTime);
 
-		let remainingTime = unlockDate - Date.now();
-
-		if (remainingTime <= 0) {
+		const timeoutDelay = unlockDate - Date.now();
+		if (timeoutDelay <= 0) {
 			this.lockForm(form);
 
 			form.lockDialog.dataset.status = 'lockTimedOut';
@@ -315,7 +348,10 @@ export default class FormLock {
 			return;
 		}
 
+
 		let text = form.lockDialog.dataset.minutesSingular;
+
+		let remainingTime = timeoutDelay;
 		if (remainingTime > 60_000) {
 			remainingTime = Math.ceil(remainingTime / 60_000);
 
@@ -328,7 +364,7 @@ export default class FormLock {
 
 		form.lockTimeout = setTimeout(() => {
 			this.updateUnlockWarning(form);
-		}, Math.min(remainingTime, 60_000));
+		}, Math.min(timeoutDelay, 60_000));
 	}
 
 	/**
