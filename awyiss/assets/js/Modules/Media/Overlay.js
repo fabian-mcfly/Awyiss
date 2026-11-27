@@ -720,7 +720,10 @@ export default class Overlay {
 		// Disable the delete buttons
 		this.sortable.deleteButtons.forEach(button => button.disabled = true);
 
-		this.upload.uploadData.mediaFolderId = folderId;
+		if (this.upload) {
+			// Update the media folder ID in the upload instance
+			this.upload.uploadData.mediaFolderId = folderId;
+		}
 
 		this.mediaList.classList.add('FetchInProgress');
 
