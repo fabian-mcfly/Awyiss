@@ -80,12 +80,17 @@ export default class CustomersController {
 	 */
 	generateRandomPassword() {
 		const length = 20;
-		const charset = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()_+{}:"<>?';
+		const charset = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ123456789!@#$%^&*()_+{}:"<>?';
+		const maximum = Math.floor(0x100000000 / charset.length) * charset.length;
+		const random = new Uint32Array(1);
 		let password = '';
 
 		for (let i = 0; i < length; i++) {
-			const at = Math.floor(Math.random() * charset.length);
-			password += charset.charAt(at);
+			do {
+				crypto.getRandomValues(random);
+			} while (random[0] >= maximum);
+
+			password += charset.charAt(random[0] % charset.length);
 		}
 
 		return password;
