@@ -143,7 +143,9 @@ export default class AuditInfo {
 
 				if (time) {
 					const listItem = document.createElement('li');
-					listItem.innerHTML = `<strong>${value}</strong><br>${user} (${time})`;
+					const valueElement = document.createElement('strong');
+					valueElement.textContent = value;
+					listItem.append(valueElement, document.createElement('br'), document.createTextNode(`${user} (${time})`));
 					auditInfoList.appendChild(listItem);
 				}
 			});
