@@ -153,68 +153,84 @@ export default class TranslatableTexts {
 		const form = element.closest('form');
 
 		// If the element is not enclosed within a form, exit the function early
-		if (!form || form.submitListenerAdded) {
+		if (!form || form.translatableTextsSubmitListenerAdded) {
 			return;
 		}
 
 		form.noValidate = true;
 
 		// Add an event listener to the submit event of the form
-		this.eventHandler.add('submit', (event) => {
-			if (event.defaultPrevented) {
-				return;
-			}
+		this.eventHandler.add('submit', this.handleFormSubmit.bind(this, element), form);
 
-			// Prevent the form from being submitted
-			event.preventDefault();
+		form.translatableTextsSubmitListenerAdded = true;
+	}
 
-			// Get the required input element
-			const requiredInput = element.querySelector('input[name][required], textarea[name][required], select[name][required]');
-			// If the required input is empty, set its value to the value of the current language
-			if (requiredInput) {
-				const currentLanguageElement = element.querySelector('.IsCurrentLanguage input[name], .IsCurrentLanguage textarea[name], .IsCurrentLanguage select[name]');
-				if (requiredInput.tagName === 'TEXTAREA') {
-					if (requiredInput.innerHTML === '') {
-						requiredInput.innerHTML = currentLanguageElement.innerHTML;
-					}
+	/**
+	 * Handles form submission for a translatable text element.
+	 * If the required input is empty, it sets its value to the value of the current language.
+	 *
+	 * @param {HTMLElement} element - The translatable text element within the form.
+	 * @param {SubmitEvent} event - The form submit event.
+	 */
+	handleFormSubmit(element, event) {
+		const form = element.closest('form');
+
+		// Get the required input element
+		const requiredInput = element.querySelector('input[name][required], textarea[name][required], select[name][required]');
+		const requiredInputIsEmpty = requiredInput && (
+			requiredInput.tagName === 'TEXTAREA' ? requiredInput.innerHTML === '' : requiredInput.value === ''
+		);
+
+		if (event.defaultPrevented && !requiredInputIsEmpty) {
+			return;
+		}
+
+		// Prevent the form from being submitted
+		event.preventDefault();
+
+		// If the required input is empty, set its value to the value of the current language
+		if (requiredInput) {
+			const currentLanguageElement = element.querySelector('.IsCurrentLanguage input[name], .IsCurrentLanguage textarea[name], .IsCurrentLanguage select[name]');
+			if (requiredInput.tagName === 'TEXTAREA') {
+				if (requiredInput.innerHTML === '') {
+					requiredInput.innerHTML = currentLanguageElement.innerHTML;
 				}
-				else if (requiredInput.value === '') {
-					if (requiredInput.tagName === 'SELECT') {
-						requiredInput.selectedIndex = currentLanguageElement.selectedIndex;
-					}
-					else if (requiredInput.type === 'checkbox' || requiredInput.type === 'radio') {
-						requiredInput.checked = currentLanguageElement.checked;
-					}
-					else {
-						requiredInput.value = currentLanguageElement.value;
-					}
+			}
+			else if (requiredInput.value === '') {
+				if (requiredInput.tagName === 'SELECT') {
+					requiredInput.selectedIndex = currentLanguageElement.selectedIndex;
+				}
+				else if (requiredInput.type === 'checkbox' || requiredInput.type === 'radio') {
+					requiredInput.checked = currentLanguageElement.checked;
+				}
+				else {
+					requiredInput.value = currentLanguageElement.value;
 				}
 			}
+		}
 
-			// Manually trigger validation
-			if (form.checkValidity()) {
-				// Get the button that triggered the submit event
-				const submitButton = event.submitter;
+		// Manually trigger validation
+		if (form.checkValidity()) {
+			// Get the button that triggered the submit event
+			const submitButton = event.submitter;
 
-				// If the button has a name and value, create a hidden input with the same name and value
-				if (submitButton && submitButton.name && submitButton.value) {
-					const hiddenInput = document.createElement('input');
-					hiddenInput.type = 'hidden';
-					hiddenInput.name = submitButton.name;
-					hiddenInput.value = submitButton.value;
-					form.appendChild(hiddenInput);
-				}
-
-				const submitFormFunction = Object.getPrototypeOf(form).submit;
-				submitFormFunction.call(form);
+			// If the button has a name and value, create a hidden input with the same name and value
+			if (submitButton && submitButton.name && submitButton.value) {
+				const hiddenInput = document.createElement('input');
+				hiddenInput.type = 'hidden';
+				hiddenInput.name = submitButton.name;
+				hiddenInput.value = submitButton.value;
+				form.appendChild(hiddenInput);
 			}
-			else {
-				// If the form is not valid, report the validation errors
-				form.reportValidity();
-			}
-		}, form);
 
-		form.submitListenerAdded = true;
+			const submitFormFunction = Object.getPrototypeOf(form).submit;
+			window.formLeaveConfirmation.isFormSubmitting = true;
+			submitFormFunction.call(form);
+		}
+		else {
+			// If the form is not valid, report the validation errors
+			form.reportValidity();
+		}
 	}
 
 	/**
@@ -422,7 +438,7 @@ export default class TranslatableTexts {
 			}
 
 			// If the node has the TranslatableTexts class
-			if (node.classList.contains('TranslatableTexts')) {
+			if (node.matches('.TranslatableTexts')) {
 				// Add a translate-button to the node
 				this.addTranslateButton(node);
 
