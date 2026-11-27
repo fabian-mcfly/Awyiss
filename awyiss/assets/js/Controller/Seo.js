@@ -36,7 +36,7 @@ export default class SeoController {
 				const element = document.querySelector(`#Pages-ListItem${page}`);
 
 				if (!element) {
-					return;
+					continue;
 				}
 
 				this.setTextLengthStatus(element, status);
