@@ -60,7 +60,12 @@ export default class AssignableTemplateElements {
 		});
 
 		// Add event listeners to the add/remove buttons
-		window.eventHandler.add('click', this.handleAddRemoveButtonClick.bind(this), document.querySelector('#Content form'));
+		const form = document.querySelector('#Content form');
+		if (form.assignableTemplateElementsHandlerAdded) {
+			return;
+		}
+		window.eventHandler.add('click', this.handleAddRemoveButtonClick.bind(this), form);
+		form.assignableTemplateElementsHandlerAdded = true;
 	}
 
 	/**
