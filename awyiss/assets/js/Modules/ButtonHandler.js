@@ -14,16 +14,6 @@ export default class ButtonHandler {
 	 */
 	boundClick;
 	/**
-	 * The bound dialog cancel event handler.
-	 * @type {function}
-	 */
-	boundDialogCancel = this.handleDialogCancel.bind(this);
-	/**
-	 * The bound dialog close event handler.
-	 * @type {function}
-	 */
-	boundDialogClose = this.cleanupConfirmHandler.bind(this);
-	/**
 	 * The elements array containing all elements that have a hover element.
 	 * @type {[]}
 	 */
@@ -220,18 +210,11 @@ export default class ButtonHandler {
 		this.eventHandler.add('click', () => {
 			// Close the dialog
 			this.dialog.close();
-
-			this.cleanupConfirmHandler();
 		}, this.dialog.confirmNo);
-		this.eventHandler.add('cancel', this.boundDialogCancel, this.dialog);
-		this.eventHandler.add('close', this.boundDialogClose, this.dialog);
-	}
 
-	/**
-	 * Handles cancellation of the confirmation dialog with Escape.
-	 */
-	handleDialogCancel() {
-		this.cleanupConfirmHandler();
+		// Add event listeners for close event to clean up the confirmation handler.
+		// The Cancel event will, if not prevented, also close the dialog and trigger the close event, so no need to add a separate listener
+		this.eventHandler.add('close', this.cleanupConfirmHandler.bind(this), this.dialog);
 	}
 
 	/**
