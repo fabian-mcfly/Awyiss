@@ -443,7 +443,7 @@ export default class HistoryTables {
 						}
 
 						iframe = document.createElement('iframe');
-						cell.appendChild(iframe);
+						iframe.setAttribute('sandbox', 'allow-same-origin');
 
 						iframe.addEventListener('load', () => {
 							iframe.style.height = iframe.contentWindow.document.documentElement.scrollHeight + 'px';
@@ -454,26 +454,18 @@ export default class HistoryTables {
 							}, 200);
 						});
 
-						iframe.contentWindow.document.open();
-
 						// Get the success color from the root element
 						const successColor = getComputedStyle(document.documentElement).getPropertyValue('--colorSuccess');
-						if (successColor && successColor !== '#63D1A5') {
-						iframe.contentWindow.document.write(`<html lang="${languageShortcode}" style="--customColor:${successColor};">`);
-						}
-						else {
-						iframe.contentWindow.document.write(`<html lang="${languageShortcode}">`);
-						}
-
+						const customColor = successColor && successColor !== '#63D1A5' ? ` style="--customColor:${successColor};"` : '';
 						// noinspection HtmlRequiredTitleElement
-						iframe.contentWindow.document.write('<head>');
-						iframe.contentWindow.document.write(`<link rel="stylesheet" href="${baseUrl}assets/css/audit_history.css">`);
-						iframe.contentWindow.document.write('</head>');
-						iframe.contentWindow.document.write('<body class="AuditHistory-Table-Content">');
-						iframe.contentWindow.document.write(codeBlock.innerText);
-						iframe.contentWindow.document.write('</body>');
-						iframe.contentWindow.document.write('</html>');
-						iframe.contentWindow.document.close();
+						iframe.srcdoc = `<html lang="${languageShortcode}"${customColor}>
+							<head>
+								<link rel="stylesheet" href="${baseUrl}assets/css/audit_history.css">
+							</head>
+							<body class="AuditHistory-Table-Content">${codeBlock.innerText}</body>
+						</html>`;
+
+						cell.appendChild(iframe);
 					});
 
 					current.htmlInitialized = true;
