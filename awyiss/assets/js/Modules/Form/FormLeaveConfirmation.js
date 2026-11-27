@@ -51,9 +51,6 @@ export default class FormLeaveConfirmation {
 
 		// Listen for the beforeunload event to display a browser-native dialog
 		this.eventHandler.add('beforeunload', this.handleBeforeUnload.bind(this), window, {}, 999);
-
-		// Listen for form submit events
-		this.eventHandler.add('submit', this.handleFormSubmit.bind(this), window, {}, 999);
 	}
 
 	/**
@@ -121,16 +118,6 @@ export default class FormLeaveConfirmation {
 		}
 	}
 
-	/**
-	 * Handle form submit events.
-	 * @param event
-	 */
-	handleFormSubmit(event) {
-		// If a form is being submitted, set isFormSubmitting to true
-		if (event.target.tagName === 'FORM') {
-			this.isFormSubmitting = true;
-		}
-	}
 
 	/**
 	 * Create the custom dialog.
