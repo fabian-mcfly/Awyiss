@@ -34,6 +34,8 @@ export default class DatePicker {
 	 */
 	initDatePicker(input) {
 		const datePickerInput = input.cloneNode(true);
+		datePickerInput.removeAttribute('id');
+		datePickerInput.removeAttribute('name');
 		datePickerInput.type = 'text';
 		input.insertAdjacentElement('beforebegin', datePickerInput);
 
