@@ -198,11 +198,12 @@ export default class Upload {
 
 	/**
 	 * Uploads a single file and handles the response.
-	 * @param {{element: DocumentFragment, file: File, systemOrder: number, xhr: XMLHttpRequest}} queueItem - The queue item containing the file and the XMLHttpRequest instance.
+	 * @param {{element: DocumentFragment, file: File, systemOrder: number, xhr: XMLHttpRequest|boolean, active: boolean, cancelled: boolean}} queueItem - The queue item containing the file and the XMLHttpRequest instance.
 	 */
 	uploadFile(queueItem) {
 		// Increment the count of active uploads
 		this.activeUploads++;
+		queueItem.active = true;
 
 		// Get the order of the file in the list of media items
 		const systemOrder = queueItem.systemOrder;
@@ -243,10 +244,14 @@ export default class Upload {
 		};
 
 		// Set up a load event handler to handle the response when the upload completes
-		xhr.onload = () => this.onLoad(xhr, listItem, systemOrder);
+		xhr.onload = () => this.onLoad(queueItem);
 
 		// Set up an error event handler to handle any errors that occur during the upload
 		xhr.onerror = () => {
+			if (!this.completeUpload(queueItem)) {
+				return;
+			}
+
 			const errorElement = listItem.querySelector('.Status');
 			if (errorElement) {
 				errorElement.textContent = 'Upload failed: ' + xhr.statusText;
@@ -254,6 +259,21 @@ export default class Upload {
 
 			// Process the next file in the queue
 			this.processQueue();
+
+			if (this.activeUploads === 0 && this.queue.length === 0) {
+				this.emitEvent('uploadQueueProcessingFinished');
+			}
+		};
+
+		// Set up an abort event handler to release the active upload slot
+		xhr.onabort = () => {
+			if (this.completeUpload(queueItem)) {
+				this.processQueue();
+
+				if (this.activeUploads === 0 && this.queue.length === 0) {
+					this.emitEvent('uploadQueueProcessingFinished');
+				}
+			}
 		};
 
 		// Send the POST request with the FormData instance
@@ -263,13 +283,26 @@ export default class Upload {
 	/**
 	 * Handles the response from the server after the upload has completed.
 	 *
-	 * @param xhr
-	 * @param listItem
-	 * @param systemOrder
+	 * @param {{element: DocumentFragment, file: File, systemOrder: number, xhr: XMLHttpRequest, active: boolean, cancelled: boolean}} queueItem - The completed queue item.
 	 */
-	onLoad(xhr, listItem, systemOrder) {
-		// Decrement the count of active uploads
-		this.activeUploads--;
+	onLoad(queueItem) {
+		if (!this.completeUpload(queueItem)) {
+			return;
+		}
+
+		if (queueItem.cancelled) {
+			this.processQueue();
+
+			if (this.activeUploads === 0 && this.queue.length === 0) {
+				this.emitEvent('uploadQueueProcessingFinished');
+			}
+
+			return;
+		}
+
+		const xhr = queueItem.xhr;
+		const listItem = queueItem.element;
+		const systemOrder = queueItem.systemOrder;
 
 		let data;
 		try {
@@ -283,7 +316,7 @@ export default class Upload {
 		// If the upload was successful, handle the success case
 		if (xhr.status >= 200 && xhr.status < 300 && data && data.success) {
 			// If there is a queue element, remove the list item from it
-			if (this.queueElement) {
+			if (this.queueElement && listItem.parentNode === this.queueElement) {
 				this.queueElement.removeChild(listItem);
 			}
 
@@ -312,6 +345,23 @@ export default class Upload {
 
 		// Process the next file in the queue
 		this.processQueue();
+	}
+
+	/**
+	 * Mark an upload as completed and release its active upload slot once.
+	 *
+	 * @param {{active: boolean}} queueItem - The queue item whose upload completed.
+	 * @return {boolean} Whether the active upload slot was released.
+	 */
+	completeUpload(queueItem) {
+		if (!queueItem.active) {
+			return false;
+		}
+
+		queueItem.active = false;
+		this.activeUploads--;
+
+		return true;
 	}
 
 	/**
@@ -357,7 +407,7 @@ export default class Upload {
 	 * @param {File} file - The file to add to the queue.
 	 * @param {XMLHttpRequest|boolean} xhr - The XMLHttpRequest instance for the file upload.
 	 * @param {number} systemOrder - The systemOrder of the file in the list of media items.
-	 * @returns {{element: Element, file: File, systemOrder: number, xhr: XMLHttpRequest|boolean}} The created list item.
+	 * @returns {{element: Element, file: File, systemOrder: number, xhr: XMLHttpRequest|boolean, active: boolean, cancelled: boolean}} The created list item.
 	 */
 	createQueueItem(file, xhr, systemOrder) {
 		// Select the template and clone it
@@ -368,6 +418,14 @@ export default class Upload {
 		const fileName = listItem.querySelector('.Name');
 		const cancelButton = listItem.querySelector('.Button');
 		const errorElement = listItem.querySelector('.Status');
+		const queueItem = {
+			active: false,
+			cancelled: false,
+			element: listItem,
+			file: file,
+			systemOrder: systemOrder,
+			xhr: xhr,
+		};
 
 		// Set the properties of the elements
 		fileName.textContent = file.name;
@@ -386,36 +444,37 @@ export default class Upload {
 				this.emitEvent('uploadQueueItemCancelled');
 			}, cancelButton);
 
-			xhr = false;
+			queueItem.xhr = false;
 		}
 		else {
 			// Add event listener to the cancel button
 			this.eventHandler.add('click', () => {
-				// If the upload has completed (XMLHttpRequest is done, might have failed though), remove the list item from the list
-				(this.queueElement || this.mediaList).removeChild(listItem);
+				queueItem.cancelled = true;
+
+				const queueIndex = this.queue.indexOf(queueItem);
+				if (queueIndex !== -1) {
+					this.queue.splice(queueIndex, 1);
+				}
+
+				listItem.remove();
 
 				// If the upload is still in progress, abort it
-				if (xhr.readyState !== 4) {
+				if (queueItem.active && xhr.readyState !== XMLHttpRequest.DONE) {
 					xhr.abort();
-
-					// Process the next file in the queue
+				}
+				else if (queueIndex !== -1) {
 					this.processQueue();
+
+					if (this.queue.length === 0 && this.activeUploads === 0) {
+						this.emitEvent('uploadQueueProcessingFinished');
+					}
 				}
 
 				this.emitEvent('uploadQueueItemCancelled');
-
-				if (this.queue.length === 0) {
-					this.emitEvent('uploadQueueProcessingFinished');
-				}
 			}, cancelButton);
 		}
 
-		return {
-			element: listItem,
-			file: file,
-			systemOrder: systemOrder,
-			xhr: xhr,
-		};
+		return queueItem;
 	}
 
 	/**
