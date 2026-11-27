@@ -210,12 +210,12 @@ class AuditHelper extends Helper {
 		if (in_array($field, ['text', 'textHtml', 'successMessage']) || ($isAttribute && $attribute->inputType === 'texteditor')) {
 			$media = $settings['media'] ?? [];
 
-			return '<code>' . h($this->Media->rebuildSimpleImageTagsInText($value, $media)) . '</code>';
+			return $value ? '<code>' . h($this->Media->rebuildSimpleImageTagsInText($value, $media)) . '</code>' : '';
 		}
 
 		// Handle CSS fields (audit-specific: readonly textarea)
 		if ($field === 'css') {
-			return '<textarea data-readonly="1" data-css-editor="1">' . h($value) . '</textarea>';
+			return $value ? '<textarea data-readonly="1" data-css-editor="1">' . h($value) . '</textarea>' : '';
 		}
 
 		// Handle password fields
