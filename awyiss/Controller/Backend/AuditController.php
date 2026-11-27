@@ -28,6 +28,7 @@ use Awyiss\Utility\Inflector;
 use Cake\Collection\Collection;
 use Cake\Collection\CollectionInterface;
 use Cake\Core\Configure;
+use Cake\Datasource\EntityInterface;
 use Cake\Datasource\Exception\InvalidPrimaryKeyException;
 use Cake\Datasource\Exception\RecordNotFoundException;
 use Cake\Datasource\ResultSetInterface;
@@ -62,7 +63,7 @@ class AuditController extends Controller {
 
 
 	/**
-	 * Show the history of a record
+	 * Show the history of an entity
 	 *
 	 * @return void
 	 * @throws \Exception
@@ -70,7 +71,7 @@ class AuditController extends Controller {
 	#[NoDirectAccess]
 	public function history(): void {
 		$id = (int)$this->request->getParam('id');
-		$scope = $this->request->getParam('scope');
+		$scope = Inflector::camelize($this->request->getParam('scope'));
 		$realScope = $scope;
 
 		if (!$id || $scope === null) {
@@ -110,23 +111,7 @@ class AuditController extends Controller {
 			throw new RedirectException(Router::url(['controller' => 'Dashboard', 'action' => 'overview']));
 		}
 
-		/**
-		 * Check if the scope is accessible
-		 * For all scopes except 'contents', the scope must be accessible for the 'update' action
-		 */
-		if ($scope === 'Contents') {
-			// Ensure that the user has access to the `content`-permission of the page-role of the content's page.
-			$this->ensurePageRoleAccess($entity);
-		}
-		elseif ($scope === 'Configuration') {
-			/** @var \Awyiss\Model\Entity\Configuration $entity */
-			$authorization = $this->Authorization->forScope($scope)->withAdditionalData(['scope' => $entity->scope]);
-			$authorization->ensure('update');
-		}
-		else {
-			$authorization = $this->Authorization->forScope($scope);
-			$authorization->ensure('update');
-		}
+		$this->ensureAccess($scope, $entity);
 
 		$historyFields = $table->getAuditHistoryFields();
 		// Deleted field is tracked but not displayed
@@ -146,7 +131,7 @@ class AuditController extends Controller {
 			$realScope = 'pages';
 		}
 
-		// Get the audit history of the record
+		// Get the audit history of the entity
 		$audits = $this->findAudits([
 			'foreignKey' => $id,
 			'scope' => $realScope,
@@ -245,12 +230,12 @@ class AuditController extends Controller {
 
 
 	/**
-	 * This method handles the info action for the AuditController. It fetches the record
+	 * This method handles the info action for the AuditController. It fetches the entity
 	 * based on the provided id and scope from the request parameters. If the id or scope
 	 * is not provided, it redirects to the Dashboard index.
 	 *
 	 * If the request is an AJAX request, it returns a JSON response with the audit information
-	 * of the record. The audit information includes the createdBy, createdOn, changedBy,
+	 * of the entity. The audit information includes the createdBy, createdOn, changedBy,
 	 * changedOn.
 	 * If the createdBy or changedBy fields are empty, they are set to 'System' if the corresponding
 	 * createdBy or changedBy fields are empty, otherwise they are set to 'Unknown'.
@@ -268,54 +253,40 @@ class AuditController extends Controller {
 			throw new RedirectException(Router::url(['controller' => 'Dashboard', 'action' => 'index']));
 		}
 
+		$scope = Inflector::camelize($scope);
+
 		/**
 		 * @uses \Awyiss\Model\Behavior\AuditBehavior::findWithAuditUsers()
 		 * @noinspection PhpPossiblePolymorphicInvocationInspection
 		 */
-		$record = $this
-			->fetchTable(Inflector::camelize($scope))
+		$entity = $this
+			->fetchTable($scope)
 			->findById($id)
 			->find('withAuditUsers')
 			->first($id)
 		;
-		if (!$record) {
+		if (!$entity) {
 			throw new RedirectException(Router::url(['controller' => 'Dashboard', 'action' => 'index']));
 		}
 
-		/**
-		 * Check if the scope is accessible
-		 * For all scopes except 'contents', the scope must be accessible for the 'update' action
-		 */
-		if ($scope === 'Contents') {
-			// Ensure that the user has access to the `content`-permission of the page-role of the content's page.
-			$this->ensurePageRoleAccess($record);
-		}
-		elseif ($scope === 'Configuration') {
-			/** @var \Awyiss\Model\Entity\Configuration $record */
-			$authorization = $this->Authorization->forScope($scope)->withAdditionalData(['scope' => $record->scope]);
-			$authorization->ensure('update');
-		}
-		else {
-			$authorization = $this->Authorization->forScope($scope);
-			$authorization->ensure('update');
-		}
+		$this->ensureAccess($scope, $entity);
 
 		// If the request is an AJAX request, return a JSON response
 		if ($this->request->accepts('application/json')) {
 			$this->viewBuilder()->setOption('serialize', ['createdBy', 'createdOn', 'changedBy', 'changedOn', 'created', 'changed']);
 
 			// Get the createdBy and changedBy users
-			$createdByUser = $record->get('createdByUser');
-			$changedByUser = $record->get('changedByUser');
+			$createdByUser = $entity->get('createdByUser');
+			$changedByUser = $entity->get('changedByUser');
 
 			// If createdBy is empty, set it to 'System' if createdBy is empty, otherwise to "Unknown"
 			if (empty($createdByUser)) {
-				$createdByUser = $record->get('createdBy') ? __('user_unknown') : __('user_system');
+				$createdByUser = $entity->get('createdBy') ? __('user_unknown') : __('user_system');
 			}
 
 			// If changedBy is empty, set it to 'System' if createdBy is empty, otherwise to "Unknown"
 			if (empty($changedByUser)) {
-				$changedByUser = $record->get('changedBy') ? __('user_unknown') : __('user_system');
+				$changedByUser = $entity->get('changedBy') ? __('user_unknown') : __('user_system');
 			}
 
 			$timezone = Configure::read('Awyiss.System.' . Awyiss::getRealm() . '.timezone');
@@ -326,9 +297,9 @@ class AuditController extends Controller {
 			// Set the data to be serialized
 			$this->set([
 				'createdBy' => $createdByUser,
-				'createdOn' => $record->get('createdOn')?->nice($timezone),
+				'createdOn' => $entity->get('createdOn')?->nice($timezone),
 				'changedBy' => $changedByUser,
-				'changedOn' => $record->get('changedOn')?->nice($timezone),
+				'changedOn' => $entity->get('changedOn')?->nice($timezone),
 				'created' => __('created_info_label'),
 				'changed' => __('changed_info_label'),
 			]);
@@ -340,7 +311,7 @@ class AuditController extends Controller {
 		}
 
 		$this->set([
-			'record' => $record,
+			'entity' => $entity,
 			'scope' => $scope,
 		]);
 	}
@@ -1300,5 +1271,44 @@ class AuditController extends Controller {
 		}
 
 		return $entitiesArray;
+	}
+
+
+	/**
+	 * Check if the scope is accessible
+	 * For all scopes except 'contents', the scope must be accessible for the 'update' action
+	 *
+	 * @param string $scope
+	 * @param \Cake\Datasource\EntityInterface $entity
+	 * @return void
+	 * @throws \Exception
+	 */
+	protected function ensureAccess(string $scope, EntityInterface $entity): void {
+		if ($scope === 'Contents') {
+			// Ensure that the user has access to the `content`-permission of the page-role of the content's page.
+			/** @noinspection PhpParamsInspection */
+			$this->ensurePageRoleAccess($entity);
+
+			return;
+		}
+
+		if ($scope === 'Configuration') {
+			/** @var \Awyiss\Model\Entity\Configuration $entity */
+			$authorization = $this->Authorization->forScope($scope)->withAdditionalData(['scope' => $entity->scope]);
+			$authorization->ensure('update');
+
+			return;
+		}
+
+		if ($scope === 'Media') {
+			// For Media, `update` permission is not available, so we check for `create` permission instead
+			$authorization = $this->Authorization->forScope($scope);
+			$authorization->ensure('create');
+
+			return;
+		}
+
+		$authorization = $this->Authorization->forScope($scope);
+		$authorization->ensure('update');
 	}
 }
