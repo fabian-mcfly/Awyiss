@@ -16,6 +16,11 @@ export default class MediaController {
 	 */
 	eventHandler = window.eventHandler;
 	/**
+	 * The button handler instance.
+	 * @type {ButtonHandler}
+	 */
+	buttonHandler = window.buttonHandler;
+	/**
 	 * The sortable selector
 	 * @type {string}
 	 */
@@ -33,6 +38,8 @@ export default class MediaController {
 		}
 
 		if (document.body.classList.contains('OverviewAction')) {
+			this.buttonHandler.registerConfirmationProvider(this.handleConfirmation.bind(this), 0);
+
 			this.initOverview();
 		}
 
@@ -77,8 +84,6 @@ export default class MediaController {
 				saveSystemOrderButtons: document.querySelectorAll('.Button-SaveSystemOrder')
 			});
 
-			this.eventHandler.add('click', this.handleClick.bind(this), mediaList);
-
 			// No add button? Most likely not authorized to add media items
 			if (!document.querySelector('.Button-Add')) {
 				return;
@@ -107,8 +112,6 @@ export default class MediaController {
 
 		const overviewTable = document.querySelector('.Overview-Table');
 		const uploadQueue = document.querySelector('#UploadQueue');
-
-		this.eventHandler.add('click', this.handleClick.bind(this), overviewTable);
 
 		this.upload = new Upload(overviewTable.querySelector('tbody'), {
 			dropZone: document.querySelector('#UploadQueue-DropZone'),
@@ -258,56 +261,26 @@ export default class MediaController {
 	}
 
 	/**
-	 * Handle the click event
-	 * @param {Event} event - The click event
-	 * @returns {void}
+	 * Handle the optional confirmation for media items that are in use.
+	 *
+	 * @param {Event} event - The original click event.
+	 * @param {HTMLElement} target - The clicked action element.
+	 * @returns {Promise<boolean>|undefined} The additional confirmation result when applicable.
 	 */
-	async handleClick(event) {
-		const target = event.target.closest('.Button-Delete');
-		if (target) {
-			const response = await this.handleDelete(event);
-
-			window.buttonHandler.dialog.confirmYes.onclick = undefined
-			window.buttonHandler.dialog.confirmNo.onclick = undefined;
-
-			if (!response) {
-				event.preventDefault();
-				return false;
-			}
-
-			window.location.href = event.target.href;
-		}
-	}
-
-
-	/**
-	 * Handle the delete button click event.
-	 * @param {Event} event - The click event.
-	 */
-	async handleDelete(event) {
-		event.preventDefault();
-		event.stopPropagation();
-
-		const usageCount = parseInt(event.target.dataset.usageCount);
-
-		if (usageCount === 0) {
-			return true;
+	handleConfirmation(event, target) {
+		if (
+			!target.matches('.Button-Delete') ||
+			!target.closest('#Media-List, .Overview-Table')
+		) {
+			return;
 		}
 
-		window.buttonHandler.dialog.message.innerHTML = event.target.dataset.confirmInUse;
+		const usageCount = parseInt(target.dataset.usageCount || '0', 10);
+		if (!usageCount || !target.dataset.confirmInUse) {
+			return;
+		}
 
-		window.buttonHandler.dialog.showModal();
-		window.buttonHandler.dialog.focus();
-
-		return new Promise((resolve, reject) => {
-			window.buttonHandler.dialog.confirmYes.onclick = () => {
-				return resolve(true);
-			};
-
-			window.buttonHandler.dialog.confirmNo.onclick = () => {
-				return resolve(false);
-			};
-		})
+		return this.buttonHandler.requestConfirmation(target.dataset.confirmInUse);
 	}
 }
 

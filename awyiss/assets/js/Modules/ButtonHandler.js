@@ -19,6 +19,11 @@ export default class ButtonHandler {
 	 */
 	elements = [];
 	/**
+	 * Registered providers for optional confirmation steps.
+	 * @type {Array<{callback: function, priority: number}>}
+	 */
+	confirmationProviders = [];
+	/**
 	 * The event handler instance.
 	 * @type {EventHandler}
 	 */
@@ -230,6 +235,79 @@ export default class ButtonHandler {
 	}
 
 	/**
+	 * Register a provider for an optional confirmation step after the standard confirmation.
+	 *
+	 * @param {function} callback - The provider callback receiving the original event and target.
+	 * @param {number} priority - The provider priority, with lower values running first.
+	 * @returns {function} A callback that removes the provider.
+	 */
+	registerConfirmationProvider(callback, priority = 10) {
+		const provider = {callback, priority};
+		this.confirmationProviders.push(provider);
+		this.confirmationProviders.sort((first, second) => first.priority - second.priority);
+
+		return () => {
+			const index = this.confirmationProviders.indexOf(provider);
+			if (index !== -1) {
+				this.confirmationProviders.splice(index, 1);
+			}
+		};
+	}
+
+	/**
+	 * Resolve optional confirmation providers in priority order.
+	 *
+	 * @param {Event} event - The original click event.
+	 * @param {HTMLElement} target - The clicked action element.
+	 * @returns {Promise<boolean>} Whether the action may continue.
+	 */
+	async resolveConfirmationProviders(event, target) {
+		for (const provider of this.confirmationProviders) {
+			const result = await provider.callback(event, target);
+			if (result !== undefined) {
+				return result !== false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Show the existing confirmation dialog with a provider-supplied message.
+	 *
+	 * @param {string} message - The additional confirmation message.
+	 * @returns {Promise<boolean>} Whether the additional confirmation was accepted.
+	 */
+	requestConfirmation(message) {
+		this.dialog.message.innerHTML = message;
+		this.dialog.showModal();
+		this.dialog.focus();
+
+		return new Promise(resolve => {
+			let settled = false;
+			const finish = result => {
+				if (settled) {
+					return;
+				}
+
+				settled = true;
+				this.eventHandler.remove('click', handleYes, this.dialog.confirmYes);
+				this.eventHandler.remove('click', handleNo, this.dialog.confirmNo);
+				this.dialog.removeEventListener('cancel', handleCancel);
+				this.dialog.close();
+				resolve(result);
+			};
+			const handleYes = () => finish(true);
+			const handleNo = () => finish(false);
+			const handleCancel = () => finish(false);
+
+			this.eventHandler.add('click', handleYes, this.dialog.confirmYes);
+			this.eventHandler.add('click', handleNo, this.dialog.confirmNo);
+			this.dialog.addEventListener('cancel', handleCancel, {once: true});
+		});
+	}
+
+	/**
 	 * This is responsible for handling click events.
 	 * It checks if the clicked element has the 'data-confirm' attribute and, if so, prevents the default action and stops propagation.
 	 * It then updates the message and title of the dialog and shows the dialog.
@@ -293,7 +371,7 @@ export default class ButtonHandler {
 		}
 
 		this.cleanupConfirmHandler();
-		this.boundClick = this.handleConfirm.bind(this, event);
+		this.boundClick = this.handleConfirm.bind(this, event, event.target);
 		this.eventHandler.add('click', this.boundClick, this.dialog.confirmYes);
 
 		this.target = event.target;
@@ -302,17 +380,26 @@ export default class ButtonHandler {
 	}
 
 	/**
-	 * This is responsible for handling confirmations.
-	 * It checks if the target element is a link and, if so, navigates to its href.
-	 * If the target element is not a link, it checks if it is part of a form and, if so, submits the form.
-	 * After performing the action, it closes the dialog.
+	 * Submit a confirmed postLink action using a dynamically created form.
 	 * @param {Event} originalEvent - The original click event.
+	 * @param {HTMLElement} target - The confirmed action element.
 	 */
-	handleConfirm(originalEvent) {
+	async handleConfirm(originalEvent, target) {
 		this.cleanupConfirmHandler();
-
-		// Close the dialog
 		this.dialog.close();
+
+		const confirmed = await this.resolveConfirmationProviders(originalEvent, target);
+		if (!confirmed) {
+			return;
+		}
+
+		// If the target has a `data-form-action` attribute, submit a new form with the given
+		// `data-form-method` (default to POST) to the given data-form-action URL
+		if (target.dataset.formAction) {
+			this.submitForm(target);
+			return;
+		}
+
 
 		// In case the target element is not a link or part of a form, resend a new event.
 		// This way, the event can be caught by other event listeners that might be listening for it, yet we were able to get a confirmation.
@@ -323,8 +410,48 @@ export default class ButtonHandler {
 		});
 
 		// Dispatch the event on the same target as the original event
-		originalEvent.target.dispatchEvent(newEvent);
+		target.dispatchEvent(newEvent);
+	}
 
+	/**
+	 * Submit a postLink action using a dynamically created form.
+	 *
+	 * @param {HTMLElement} target - The action element containing form metadata.
+	 */
+	submitForm(target) {
+		const form = document.createElement('form');
+		form.method = 'post';
+		form.action = target.dataset.formAction;
+		form.hidden = true;
+
+		const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+		if (csrfToken) {
+			this.appendFormInput(form, '_csrfToken', csrfToken);
+		}
+
+		const method = (target.dataset.formMethod || 'POST').toUpperCase();
+		if (method !== 'POST') {
+			this.appendFormInput(form, '_method', method);
+		}
+
+		document.body.appendChild(form);
+		window.formLeaveConfirmation.isFormSubmitting = true;
+		HTMLFormElement.prototype.submit.call(form);
+	}
+
+	/**
+	 * Add a hidden input to a dynamically created action form.
+	 *
+	 * @param {HTMLFormElement} form - The target form.
+	 * @param {string} name - The input name.
+	 * @param {string} value - The input value.
+	 */
+	appendFormInput(form, name, value) {
+		const input = document.createElement('input');
+		input.type = 'hidden';
+		input.name = name;
+		input.value = value;
+		form.appendChild(input);
 	}
 
 	/**
