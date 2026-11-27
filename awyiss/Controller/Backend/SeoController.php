@@ -486,16 +486,18 @@ class SeoController extends BackendController {
 
 
 	/**
+	 * Analyze the visible page contents and determine the most frequently used words.
+	 *
 	 * @param string $contents
 	 * @return array{errors: array<string>, warnings: array<string>}
 	 */
 	protected function analyzePageContents(string $contents): array {
 		$cleanText = str_replace(['<br>', '<br/>', '<br />'], ' ', $contents);
 		$cleanText = strip_tags($cleanText);
-		$cleanText = str_replace('&nbsp;', ' ', $cleanText);
-		$cleanText = preg_replace('/([\s\n\r\t]|\xC2\xA0|\xE2\x80\xAF)/', ' ', $cleanText);
+		$cleanText = html_entity_decode($cleanText, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+		$cleanText = preg_replace('/[^\p{L}\p{N}@\-{}:\s]+/u', ' ', $cleanText) ?? '';
 		// Reduce consecutive spaces to one
-		$cleanText = preg_replace('/[ ]+/', ' ', $cleanText);
+		$cleanText = trim(preg_replace('/\s+/u', ' ', $cleanText) ?? '');
 
 		$result = [
 			'errors' => [],
@@ -525,6 +527,9 @@ class SeoController extends BackendController {
 			}
 
 			$word = preg_replace('/[^\p{L}\p{N}@\-]/u', '', $word);
+			if (!$word || !preg_match('/[\p{L}\p{N}]/u', $word)) {
+				return null;
+			}
 
 			// Only numbers? Skip
 			if (preg_match('/^\p{N}+$/u', $word)) {
@@ -537,7 +542,24 @@ class SeoController extends BackendController {
 			return $word !== null && !in_array(mb_strtolower($word), $this->stopWords, true);
 		});
 
-		$result['mostlyUsedWords'] = array_count_values($uniqueWords);
+		$wordCounts = [];
+		foreach ($uniqueWords as $word) {
+			$normalizedWord = mb_strtolower($word);
+			if (!isset($wordCounts[ $normalizedWord ])) {
+				$wordCounts[ $normalizedWord ] = [
+					'word' => $word,
+					'count' => 0,
+				];
+			}
+
+			$wordCounts[ $normalizedWord ]['count'] += 1;
+		}
+
+		$result['mostlyUsedWords'] = [];
+		foreach ($wordCounts as $wordData) {
+			$result['mostlyUsedWords'][ $wordData['word'] ] = $wordData['count'];
+		}
+
 		arsort($result['mostlyUsedWords']);
 		$result['mostlyUsedWords'] = array_slice($result['mostlyUsedWords'], 0, 10, true) ?: null;
 
