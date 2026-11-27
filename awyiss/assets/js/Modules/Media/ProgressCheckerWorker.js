@@ -71,6 +71,7 @@ async function readProgressResponse(body, type) {
 					await processLine(buffer);
 				}
 
+				isFetching[type] = false;
 				return;
 			}
 

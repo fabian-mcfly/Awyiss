@@ -60,18 +60,24 @@ export default class ProgressChecker {
 	/**
 	 * Check if there are elements that need to be checked.
 	 * If there are, start checking.
-	 * Check check check.
+	 * If the worker is not active yet, wait for the worker to become active.
 	 *
 	 * @param {string} type - The type of progress to check.
 	 */
 	startChecking(type) {
 		// Make sure the worker is active, or wait for it to become active
-		if (this.worker && this.worker.active.state === 'activated') {
+		if (this.worker?.active?.state === 'activated') {
 			this.#_startChecking(type);
 		}
 		else if (!this.workerStateListenerBound[type]) {
-			this.worker.addEventListener('statechange', () => {
-				if (this.worker.active.state === 'activated') {
+			const worker = this.worker?.installing ?? this.worker?.waiting ?? this.worker?.active;
+
+			if (!worker) {
+				return;
+			}
+
+			worker.addEventListener('statechange', () => {
+				if (worker.state === 'activated') {
 					this.#_startChecking(type);
 				}
 			});
