@@ -117,6 +117,27 @@ class FormHelper extends BaseFormHelper {
 
 
 	/**
+	 * Generates a link that can be submitted with a non-GET request by ButtonHandler.
+	 *
+	 * @param string $title The link text.
+	 * @param array|string|null $url The request URL.
+	 * @param array<string, mixed> $options The link options.
+	 * @return string The generated link.
+	 */
+	public function postLink(string $title, array|string|null $url = null, array $options = []): string {
+		$method = strtoupper((string)($options['method'] ?? 'POST'));
+		unset($options['method']);
+
+		$action = $this->Url->build($url, ['escape' => false]);
+		$href = $this->getView()->getRequest()->getUri()->getPath() ?: '/';
+		$options['data-form-action'] = $action;
+		$options['data-form-method'] = $method;
+
+		return $this->Html->link($title, $href, $options);
+	}
+
+
+	/**
 	 * Extended version that uses a different default value for the label text, if none was provided.
 	 *
 	 * @inheritDoc
