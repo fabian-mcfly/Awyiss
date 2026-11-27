@@ -29,6 +29,7 @@ use Cake\Datasource\FactoryLocator;
 use Cake\Event\Event;
 use Cake\Event\EventInterface;
 use Cake\I18n\DateTime;
+use Cake\ORM\Exception\MissingTableClassException;
 use Cake\ORM\Locator\LocatorAwareTrait;
 use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker as BaseRulesChecker;
@@ -598,8 +599,13 @@ class AttributesBehavior extends Behavior {
 			return;
 		}
 
-		/** @var \Awyiss\Model\Table\PagesTable $pageRoleTable */
-		$pageRoleTable = $this->fetchTable($pageRole);
+		try {
+			/** @var \Awyiss\Model\Table\PagesTable $pageRoleTable */
+			$pageRoleTable = $this->fetchTable($pageRole);
+		}
+		catch (MissingTableClassException) {
+			return;
+		}
 
 		/** @var \Awyiss\Model\Table|null $table */
 		if (!$pageRoleTable->hasAttributes()) {
