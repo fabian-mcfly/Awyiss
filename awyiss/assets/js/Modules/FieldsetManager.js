@@ -400,7 +400,6 @@ export default class FieldsetManager {
 
 		if (!sidebar) {
 			sidebarToggle.classList.remove('Visible');
-			sidebar.inert = true;
 
 			return;
 		}
