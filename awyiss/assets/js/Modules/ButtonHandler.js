@@ -279,7 +279,7 @@ export default class ButtonHandler {
 	 * @returns {Promise<boolean>} Whether the additional confirmation was accepted.
 	 */
 	requestConfirmation(message) {
-		this.dialog.message.innerHTML = message;
+		this.dialog.message.textContent = message;
 		this.dialog.showModal();
 		this.dialog.focus();
 
@@ -331,7 +331,7 @@ export default class ButtonHandler {
 		event.preventDefault();
 		event.stopPropagation();
 
-		this.dialog.message.innerHTML = event.target.dataset.confirm;
+		this.dialog.message.textContent = event.target.dataset.confirm;
 		this.dialog.dataset.title = event.target.dataset.confirmTitle ?? 'Confirm';
 
 		// Update the text content of the buttons if they have the data-confirm-yes and data-confirm-no attributes

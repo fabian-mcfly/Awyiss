@@ -132,7 +132,7 @@ export default class SeoAnalyzeDialog {
 				// Traverse mostly used words object
 				for (const [word, count] of Object.entries(data.status.contents.mostlyUsedWords)) {
 					const listItem = document.createElement('li');
-					listItem.innerHTML = `${word} (${count}x)`;
+					listItem.textContent = `${word} (${count}x)`;
 					mostlyUsedWordsList.appendChild(listItem);
 				}
 
@@ -185,7 +185,7 @@ export default class SeoAnalyzeDialog {
 			return;
 		}
 
-		title.innerHTML += ' ' + data.status;
+		title.append(document.createTextNode(` ${data.status}`));
 
 		if (type === 'TextLength' || type === 'HeadlineStructure') {
 			this.setArrayData(data, infoElement, icon, title, status);
@@ -210,7 +210,7 @@ export default class SeoAnalyzeDialog {
 			icon.innerHTML = '<i class="las la-times"></i>';
 
 			// Get the first error and add it to the title
-			title.innerHTML += `: ${data.errors[0]}`;
+			title.append(document.createTextNode(`: ${data.errors[0]}`));
 
 			status.errors += 1;
 		}
@@ -222,7 +222,7 @@ export default class SeoAnalyzeDialog {
 
 				// Get the first warning and add it to the title
 				// noinspection JSUnresolvedReference
-				title.innerHTML += `: ${data.warnings[0]}`;
+				title.append(document.createTextNode(`: ${data.warnings[0]}`));
 
 				status.warnings += 1;
 			}
