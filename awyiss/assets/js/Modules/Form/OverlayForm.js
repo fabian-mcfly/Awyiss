@@ -177,9 +177,8 @@ export default class OverlayForm {
 		event.preventDefault();
 
 		this.opener = opener;
-		const element = event.target;
 
-		let target = element.getAttribute('href');
+		let target = opener.getAttribute('href');
 		if (!target.endsWith('/')) {
 			target += '/';
 		}
