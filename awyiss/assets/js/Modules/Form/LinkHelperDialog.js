@@ -41,17 +41,16 @@ export default class LinkHelperDialog {
 			this.selector = selector;
 		}
 
-		const linkInput = document.querySelector(this.selector);
-		if (linkInput) {
-			this.element = linkInput;
-			this.initLinkInput(linkInput);
-		}
-
 		this.dialog = document.querySelector('#LinkHelperDialog');
 
 		if (!this.dialog) {
 			return;
 		}
+
+		const linkInputs = document.querySelectorAll(this.selector);
+		linkInputs.forEach(linkInput => {
+			this.initLinkInput(linkInput);
+		});
 
 		// Bind the apply button handler
 		this.eventHandler.add('click', event => {
@@ -113,9 +112,6 @@ export default class LinkHelperDialog {
 		button.textContent = linkInput.dataset.linkHelperButtonText;
 		linkInput.parentElement.appendChild(button);
 
-		// Get the link helper select
-		this.helperSelect = this.element.parentElement.querySelector('.LinkHelper select');
-
 		// Add an event listener to the button
 		this.eventHandler.add('click', this.handleButtonClick.bind(this), button);
 	}
@@ -126,6 +122,9 @@ export default class LinkHelperDialog {
 	 */
 	handleButtonClick(event) {
 		event.preventDefault();
+
+		this.element = event.target.closest('.FormInput').querySelector(this.selector);
+		this.helperSelect = this.element.parentElement.querySelector('.LinkHelper select');
 
 		const controllerSelect = this.dialog.querySelector('select[name="linkHelper[controller]"]');
 		const methodSelect = this.dialog.querySelector('select[name="linkHelper[method]"]');
@@ -165,9 +164,70 @@ export default class LinkHelperDialog {
 			}
 		});
 
+		this.restoreLinkValue(this.element.value);
+
 		this.isFormChanged = window.formLeaveConfirmation.isFormChanged;
 
 		this.dialog.showModal();
+	}
+
+	/**
+	 * Restores the controller, method and parameters from a link input value.
+	 * @param {string} linkValue
+	 */
+	restoreLinkValue(linkValue) {
+		if (!linkValue) {
+			return;
+		}
+
+		const parts = linkValue.split('::');
+		const controller = parts.shift();
+		const method = parts.shift();
+		const controllerSelect = this.dialog.querySelector('select[name="linkHelper[controller]"]');
+		const methodSelect = this.dialog.querySelector('select[name="linkHelper[method]"]');
+		const controllerOptgroup = Array.from(this.helperSelect.querySelectorAll('optgroup'))
+			.find(optgroup => optgroup.label === controller);
+
+		if (controllerOptgroup) {
+			controllerSelect.value = controller;
+			this.handleControllerSelectChange({target: controllerSelect});
+		}
+
+		if (Array.from(methodSelect.options).some(option => option.value === method)) {
+			methodSelect.value = method;
+		}
+
+		this.restoreParameters(parts);
+	}
+
+	/**
+	 * Restores link parameters in the dialog.
+	 * @param {string[]} parameters
+	 */
+	restoreParameters(parameters) {
+		const list = this.dialog.querySelector('.FormInputName-UrlParams');
+		const addButton = list.querySelector('.Button-Add');
+		const validParameters = parameters.map(parameter => {
+			const separator = parameter.indexOf(':');
+			if (separator < 1 || separator === parameter.length - 1) {
+				return null;
+			}
+
+			return {
+				key: parameter.slice(0, separator),
+				value: parameter.slice(separator + 1),
+			};
+		}).filter(parameter => parameter);
+
+		validParameters.forEach((parameter, index) => {
+			if (index > 0) {
+				window.inputListManager.handleAdd(addButton);
+			}
+
+			const row = list.querySelectorAll('.FormInputType-ListItem')[index];
+			row.querySelector('input[name$="[key]"]').value = parameter.key;
+			row.querySelector('input[name$="[value]"]').value = parameter.value;
+		});
 	}
 
 	/**
@@ -213,10 +273,9 @@ export default class LinkHelperDialog {
 			}
 
 			// Check if the node contains elements that match the selector
-			const linkInput = node.querySelector(this.selector);
-			if (linkInput) {
+			node.querySelectorAll(this.selector).forEach(linkInput => {
 				this.initLinkInput(linkInput);
-			}
+			});
 		});
 	}
 }

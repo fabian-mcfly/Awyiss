@@ -142,9 +142,37 @@ export default class AccessHelperDialog {
 			}
 		});
 
+		this.restoreAccessValue(scopeSelect, permissionSelect);
+
 		this.isFormChanged = window.formLeaveConfirmation.isFormChanged;
 
 		this.dialog.showModal();
+	}
+
+	/**
+	 * Restores the scope and permission from the access input value.
+	 * @param {HTMLSelectElement} scopeSelect
+	 * @param {HTMLSelectElement} permissionSelect
+	 */
+	restoreAccessValue(scopeSelect, permissionSelect) {
+		let access;
+		try {
+			access = JSON.parse(this.openerElement.value);
+		}
+		catch {
+			return;
+		}
+
+		if (!access?.scope || !Array.from(scopeSelect.options).some(option => option.value === access.scope)) {
+			return;
+		}
+
+		scopeSelect.value = access.scope;
+		this.handleControllerSelectChange({target: scopeSelect});
+
+		if (access.identifier && Array.from(permissionSelect.options).some(option => option.value === access.identifier)) {
+			permissionSelect.value = access.identifier;
+		}
 	}
 
 	/**
