@@ -183,6 +183,8 @@ export default class MultiSelect {
 	 * @param {MouseEvent} event
 	 */
 	handleMouseDown(event) {
+		this.withinRectangleStates.clear();
+
 		this.initialPosition = {
 			x: event.clientX/* + window.scrollX*/,
 			y: event.clientY/* + window.scrollY*/,
@@ -299,6 +301,9 @@ export default class MultiSelect {
 				this.selectionRectangle = null;
 			}
 
+			this.element.classList.remove('NoTextSelect');
+			this.withinRectangleStates.clear();
+
 			// Handle mouse up
 			this.eventHandler.remove('mouseup', this.boundHandleMouseUp);
 			this.boundHandleMouseUp = null;
@@ -318,6 +323,7 @@ export default class MultiSelect {
 
 		// Allow text selection
 		this.element.classList.remove('NoTextSelect');
+		this.withinRectangleStates.clear();
 
 		// Seems like the user was dragging the mouse
 		// Send a custom event to notify that the selection has changed
