@@ -288,7 +288,6 @@ export default class NestedListHandler {
 
 			if (!childList) {
 				childList = document.createElement('ul');
-				element.appendChild(childList);
 
 				// Copy classes from parent list to child list
 				const parentList = element.parentElement;
@@ -302,6 +301,9 @@ export default class NestedListHandler {
 					childList.classList.remove(`Level${currentLevel}`);
 					childList.classList.add(`Level${newLevel}`);
 				}
+
+				childList.dataset.nestedListInitialized = 'true';
+				element.appendChild(childList);
 			}
 		});
 	}
