@@ -609,7 +609,7 @@ export default class CustomSelect {
 
 		// Add active class to the selected option
 		const selectedValue = selectElement.value;
-		const selectedOption = optionsList.querySelector(`[data-value="${selectedValue}"]`);
+		const selectedOption = optionsList.querySelector(`[data-value="${CSS.escape(selectedValue)}"]`);
 		if (selectedOption) {
 			selectedOption.classList.add(this.activeClass);
 		}

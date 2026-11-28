@@ -189,7 +189,7 @@ export default class AccessHelperDialog {
 		const helperSelect = this.openerElement.parentElement.querySelector('.AccessHelper select');
 
 		// Get the optgroup with the selected scope from the helper select
-		const optgroup = helperSelect.querySelector(`optgroup[label="${selectedController}"]`);
+		const optgroup = helperSelect.querySelector(`optgroup[label="${CSS.escape(selectedController)}"]`);
 
 		// Get all options from the optgroup and put them in the permission select
 		const options = optgroup.querySelectorAll('option');

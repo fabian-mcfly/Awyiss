@@ -356,7 +356,9 @@ export default class FormUpdater {
 			fieldsets.replaceWith(newFieldsets);
 
 			try {
-				const newFocusElement = form.querySelector(`#${this.lastFocusedElementId}`) || form.querySelector(`[name="${this.lastFocusedElementId}"]`);
+				const escapedLastFocusedElementId = CSS.escape(this.lastFocusedElementId);
+				const newFocusElement = form.querySelector(`#${escapedLastFocusedElementId}`) ||
+					form.querySelector(`[name="${escapedLastFocusedElementId}"]`);
 				if (newFocusElement) {
 					newFocusElement.focus();
 					// Check if the newFocusElement is an input or textarea before calling setSelectionRange

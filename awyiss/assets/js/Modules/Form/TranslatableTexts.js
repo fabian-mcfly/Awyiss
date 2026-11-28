@@ -246,7 +246,9 @@ export default class TranslatableTexts {
 		formElements.forEach((inputField) => {
 			// Get the corresponding form element in the document
 			const name = inputField.name;
-			const correspondingInputField = element.querySelector(`input[name="${name}"], textarea[name="${name}"], select[name="${name}"]`);
+			const correspondingInputField = element.querySelector(
+				`input[name="${CSS.escape(name)}"], textarea[name="${CSS.escape(name)}"], select[name="${CSS.escape(name)}"]`
+			);
 
 			// If the corresponding form element exists, set its value to the value of the form element in the dialog
 			if (!correspondingInputField) {

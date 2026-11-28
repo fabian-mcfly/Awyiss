@@ -241,7 +241,7 @@ export default class LinkHelperDialog {
 		const selectedController = event.target.value;
 
 		// Get the optgroup with the selected controller from the helper select
-		const optgroup = this.helperSelect.querySelector(`optgroup[label="${selectedController}"]`);
+		const optgroup = this.helperSelect.querySelector(`optgroup[label="${CSS.escape(selectedController)}"]`);
 
 		// Get all options from the optgroup and put them in the method select
 		const options = optgroup.querySelectorAll('option');

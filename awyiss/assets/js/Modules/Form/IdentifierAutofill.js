@@ -85,8 +85,9 @@ export default class IdentifierAutofill {
 		elements.forEach(element => {
 			// Extract the title from the attribute name
 			const fieldName = element.dataset.autofillFrom;
+			const escapedFieldName = CSS.escape(fieldName);
 
-			let input = form.querySelector(`input[name="${fieldName}"]`);
+			let input = form.querySelector(`input[name="${escapedFieldName}"]`);
 
 			// If no input was found, the name of the element ends with `]` and the input is inside a list item, try to find the input in the list item
 			if (!input && element.name.endsWith(']')) {
@@ -97,7 +98,7 @@ export default class IdentifierAutofill {
 
 				// Extract the name of the input
 				const inputName = element.name.substring(0, lastOpeningBracket + 1) + fieldName + ']';
-				const possibleInput = listItem.querySelector(`input[name^="${inputName}"]`);
+				const possibleInput = listItem.querySelector(`input[name^="${CSS.escape(inputName)}"]`);
 
 				if (possibleInput) {
 					input = possibleInput;
@@ -117,13 +118,17 @@ export default class IdentifierAutofill {
 				const translatableTexts = parent.querySelectorAll('.FormInputType-TranslatableText');
 
 				translatableTexts.forEach(translatableText => {
-					let possibleInput = translatableText.querySelector(`input[name^="_translations"][name$="[${fieldName}]"]`);
+					let possibleInput = translatableText.querySelector(
+						`input[name^="_translations"][name$="[${escapedFieldName}]"]`
+					);
 
 					if (!possibleInput) {
 						// Find the last opening bracket in the name
 						const lastOpeningBracket = element.name.lastIndexOf('[');
 						const inputName = element.name.substring(0, lastOpeningBracket + 1) + '_translations]';
-						possibleInput = translatableText.querySelector(`input[name^="${inputName}"][name$="[${fieldName}]"]`);
+						possibleInput = translatableText.querySelector(
+							`input[name^="${CSS.escape(inputName)}"][name$="[${escapedFieldName}]"]`
+						);
 					}
 
 					if (possibleInput) {
