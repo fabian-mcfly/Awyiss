@@ -42,6 +42,8 @@ export default class EventHandler {
 	 * @returns {function} - The event listener function.
 	 */
 	createListener(eventName, element, options) {
+		let frameRequested = false;
+
 		return (event) => {
 			if (!this.events.has(element) || !this.events.get(element)[eventName]) {
 				return;
@@ -51,10 +53,10 @@ export default class EventHandler {
 			const handlers = handlersMap.get(JSON.stringify(options));
 
 			if (['scroll', 'resize'].includes(eventName)) {
-				if (!this.frameRequested) {
-					this.frameRequested = true;
+				if (!frameRequested) {
+					frameRequested = true;
 					requestAnimationFrame(() => {
-						this.frameRequested = false;
+						frameRequested = false;
 						for (const handler of handlers) {
 							if (handler.callback(event) === false) {
 								break;
@@ -80,11 +82,20 @@ export default class EventHandler {
 	 * @param {HTMLElement|Window} [element=window] - The element to attach the event to. Defaults to the window object.
 	 * @param {object|boolean} [options={}] - The options for the event listener. Defaults to an empty object.
 	 * @param {number} [priority=10] - The priority of the event handler. Defaults to 10.
+	 * Repeated registration of the same callback for the same element, event, and options is ignored.
 	 */
 	add(eventName, callback, element = window, options = {}, priority = 10) {
 		// If options is true, set it to capture
 		if (options === true) {
 			options = {capture: true};
+		}
+
+		const optionsKey = JSON.stringify(options);
+		const elementEvents = this.events.get(element);
+		if (elementEvents?.[eventName]?.get(optionsKey)?.some(handler => handler.callback === callback)) {
+			console.debug(`EventHandler: Ignoring duplicate registration of callback for event "${eventName}" on element`, element);
+			console.trace('EventHandler: Duplicate registration call stack');
+			return;
 		}
 
 		// Create the handler object
@@ -107,14 +118,14 @@ export default class EventHandler {
 		handler.listener = this.listeners.get(key);
 
 		// If the event already exists for the element, add the handler to it
-		if (this.events.has(element) && this.events.get(element)[eventName] && this.events.get(element)[eventName].has(JSON.stringify(options))) {
-			this.events.get(element)[eventName].get(JSON.stringify(options)).push(handler);
+		if (this.events.has(element) && this.events.get(element)[eventName] && this.events.get(element)[eventName].has(optionsKey)) {
+			this.events.get(element)[eventName].get(optionsKey).push(handler);
 		}
 		// Otherwise, create a new array for the event and attach a single event listener
 		else {
 			const elementEvents = this.events.get(element) || {};
 			elementEvents[eventName] = elementEvents[eventName] || new Map();
-			elementEvents[eventName].set(JSON.stringify(options), [handler]);
+			elementEvents[eventName].set(optionsKey, [handler]);
 			this.events.set(element, elementEvents);
 
 			element.addEventListener(eventName, handler.listener, {...options});
@@ -201,7 +212,7 @@ export default class EventHandler {
 
 			for (const eventName in elementEvents) {
 				const event = elementEvents[eventName];
-				for (const [key, handlers] of event.entries()) {
+				for (const handlers of event.values()) {
 					for (const handler of handlers) {
 						element.removeEventListener(eventName, handler.listener, handler.options);
 					}
@@ -218,21 +229,28 @@ export default class EventHandler {
 
 
 	/**
-	 * Observe the DOM for new elements
-	 * @param mutation
+	 * Observe the DOM for removed elements.
+	 * @param {MutationRecord} mutation - The mutation record to process.
 	 */
-	 observeMutations(mutation) {
+	observeMutations(mutation) {
 		mutation.removedNodes.forEach((node) => {
-			if (node.nodeType === Node.ELEMENT_NODE) {
-				this.removeNodeEvents(node);
-			}
-
-			// Check all keys in this.events and whether they are either the removed node or a child of the removed node
-			for (const element of this.events.keys()) {
-				if (element.nodeType === 1 && (element === node || node.contains(element))) {
-					this.removeNodeEvents(element);
+			queueMicrotask(() => {
+				if (document.body.contains(node)) {
+					console.debug('EventHandler: Node is still in the DOM, skipping removal of events for node', node);
+					return;
 				}
-			}
+
+				if (node.nodeType === Node.ELEMENT_NODE) {
+					this.removeNodeEvents(node);
+				}
+
+				// Check all keys in this.events and whether they are either the removed node or a child of the removed node
+				for (const element of this.events.keys()) {
+					if (element.nodeType === Node.ELEMENT_NODE && (element === node || node.contains(element))) {
+						this.removeNodeEvents(element);
+					}
+				}
+			});
 		});
 	}
 }
