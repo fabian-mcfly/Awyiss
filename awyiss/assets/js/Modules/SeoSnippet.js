@@ -222,7 +222,7 @@ export default class SeoSnippet {
 			return;
 		}
 
-		const escapedWords = words.map(word => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+		const escapedWords = words.map(word => RegExp.escape(word));
 		const matcher = new RegExp(escapedWords.join('|'), 'gi');
 		const fragment = document.createDocumentFragment();
 		let lastIndex = 0;
