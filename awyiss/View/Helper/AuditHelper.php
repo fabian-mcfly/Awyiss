@@ -198,6 +198,13 @@ class AuditHelper extends Helper {
 		/** @noinspection PhpPossiblePolymorphicInvocationInspection */
 		$columnType = $entity->getColumnType($field);
 
+		if ($field === 'data' && in_array($entity->getSource(), ['Contents', 'GlobalContents'], true)) {
+			$formattedData = $this->formatDataValue($value);
+			if ($formattedData !== null) {
+				return $formattedData;
+			}
+		}
+
 		if ($field === 'columnWidth') {
 			return $entity->column->width->label ?? '';
 		}
@@ -245,6 +252,79 @@ class AuditHelper extends Helper {
 
 		// Use HtmlHelper for all standard value formatting (boolean, date/time, json, enum, numbers, etc.)
 		return $this->Html->formatValueByType($value, $columnType);
+	}
+
+
+	/**
+	 * Format content data as a readable key-value list.
+	 *
+	 * @param mixed $value The content data value
+	 * @return string|null The formatted HTML or null when the default formatter should be used
+	 */
+	protected function formatDataValue(mixed $value): ?string {
+		if (is_string($value)) {
+			$decodedValue = json_decode($value, true);
+			if (json_last_error() !== JSON_ERROR_NONE) {
+				return null;
+			}
+
+			$value = $decodedValue;
+		}
+
+		if ($value === null) {
+			return '';
+		}
+
+		return is_array($value) ? $this->formatDataList($value) : null;
+	}
+
+
+	/**
+	 * Format content data entries as a nested HTML list.
+	 *
+	 * @param array<mixed> $data The content data entries
+	 * @return string The formatted HTML
+	 */
+	protected function formatDataList(array $data): string {
+		if (!$data) {
+			return '';
+		}
+
+		$html = '<ul>';
+		foreach ($data as $key => $value) {
+			if (is_int($key) && is_array($value) && array_key_exists('key', $value) && array_key_exists('value', $value)) {
+				$key = $value['key'];
+				$value = $value['value'];
+			}
+
+			$html .= '<li>' . h((string)$key) . ' => ' . $this->formatDataItem($value) . '</li>';
+		}
+		$html .= '</ul>';
+
+		return $html;
+	}
+
+
+	/**
+	 * Format one content data value, including nested arrays.
+	 *
+	 * @param mixed $value The content data value
+	 * @return string The formatted HTML
+	 */
+	protected function formatDataItem(mixed $value): string {
+		if (is_array($value)) {
+			return $this->formatDataList($value);
+		}
+
+		if ($value === null) {
+			return '';
+		}
+
+		if (is_bool($value)) {
+			return $value ? __('true') : __('false');
+		}
+
+		return h((string)$value);
 	}
 
 
