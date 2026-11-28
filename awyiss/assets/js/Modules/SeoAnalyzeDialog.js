@@ -14,6 +14,11 @@ export default class SeoAnalyzeDialog {
 	 * @type {EventHandler}
 	 */
 	eventHandler = window.eventHandler;
+	/**
+	 * The controller for the current SEO analysis request.
+	 * @type {AbortController|null}
+	 */
+	requestController = null;
 
 	/**
 	 * Initialize the SEO analyze dialog.
@@ -44,6 +49,10 @@ export default class SeoAnalyzeDialog {
 		if (!this.dialog || !this.button) {
 			return;
 		}
+
+		this.requestController?.abort();
+		this.requestController = null;
+		this.dialog.querySelector('.MostlyUsedWords-List')?.remove();
 
 		this.button.classList.remove('SeoInfoStatus-Ok', 'SeoInfoStatus-Warning', 'SeoInfoStatus-Error');
 		this.button.classList.add('Button-Loading');
@@ -78,10 +87,8 @@ export default class SeoAnalyzeDialog {
 
 	/**
 	 * Handle the click event on the SEO analyze button.
-	 *
-	 * @param {MouseEvent} event
 	 */
-	handleButtonClick(event) {
+	handleButtonClick() {
 		this.dialog.showModal();
 	}
 
@@ -101,6 +108,14 @@ export default class SeoAnalyzeDialog {
 	 * Fetch the SEO analyze content and insert it into the dialog.
 	 */
 	fetchSeoAnalyzeContent() {
+		if (this.requestController) {
+			return;
+		}
+
+		const requestController = new AbortController();
+		this.requestController = requestController;
+		this.dialog.querySelector('.MostlyUsedWords-List')?.remove();
+
 		const pageId = this.dialog.dataset.pageId;
 
 		fetch(`${baseUrl}backend/${languageShortcode}/seo/analyze-rendered-page/id:${pageId}/`, {
@@ -110,9 +125,14 @@ export default class SeoAnalyzeDialog {
 				'Content-Type': 'application/json',
 				'X-Requested-With': 'XMLHttpRequest',
 			},
+			signal: requestController.signal,
 		})
 		.then(response => response.json())
 		.then(data => {
+			if (requestController !== this.requestController) {
+				return;
+			}
+
 			const status = {
 				errors: 0,
 				warnings: 0,
@@ -158,11 +178,26 @@ export default class SeoAnalyzeDialog {
 			}
 
 			const icon = document.createElement('i');
-			icon.classList.add('las', iconClass);
+			icon.classList.add('las');
 
+			if (iconClass) {
+				icon.classList.add(iconClass);
+			}
+
+			this.button.querySelector('i')?.remove();
 			this.button.appendChild(icon)
 			this.button.classList.remove('Button-Loading');
 			this.button.classList.add(...statusClass);
+		})
+		.catch(error => {
+			if (error.name !== 'AbortError') {
+				throw error;
+			}
+		})
+		.finally(() => {
+			if (requestController === this.requestController) {
+				this.requestController = null;
+			}
 		});
 	}
 
