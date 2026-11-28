@@ -36,20 +36,22 @@ export default class DetailsHandler {
 	 */
 	observeMutations(mutation){
 		mutation.addedNodes.forEach((node) => {
-			if (node.nodeType === Node.ELEMENT_NODE) {
-				if (node.tagName === 'DETAILS') {
-					this.initDetailElement(node);
-
-					this.reopenDetailsTag(node, this.detailsStatuses);
-				}
-
-				const elements = node.querySelectorAll('details');
-				elements.forEach((element) => {
-					this.initDetailElement(element);
-
-					this.reopenDetailsTag(element, this.detailsStatuses);
-				});
+			if (node.nodeType !== Node.ELEMENT_NODE) {
+				return;
 			}
+
+			if (node.tagName === 'DETAILS') {
+				this.initDetailElement(node);
+
+				this.reopenDetailsTag(node, this.detailsStatuses);
+			}
+
+			const elements = node.querySelectorAll('details');
+			elements.forEach((element) => {
+				this.initDetailElement(element);
+
+				this.reopenDetailsTag(element, this.detailsStatuses);
+			});
 		});
 	}
 
@@ -151,7 +153,13 @@ export default class DetailsHandler {
 				parts.unshift(`#${htmlTag.id}`);
 			}
 			else if (htmlTag.classList.length) {
-				parts.unshift(`.${Array.from(htmlTag.classList).join('.')}`);
+				const classes = Array.from(htmlTag.classList).filter(className =>
+					className.endsWith('Controller') || className.endsWith('Action')
+				);
+
+				if (classes.length) {
+					parts.unshift(`.${classes.join('.')}`);
+				}
 			}
 		}
 
