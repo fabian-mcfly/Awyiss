@@ -40,7 +40,7 @@ const importMap = JSON.parse(document.querySelector('script[type="importmap"]')?
  *
  * @returns {string|null} The available controller class name or null if none is configured.
  */
-function resolvePageController() {
+export function resolvePageController() {
 	const imports = importMap.imports || {};
 	const requested = [...document.body.classList].find(cls => cls.endsWith('Controller'));
 
@@ -64,6 +64,95 @@ function resolvePageController() {
 
 	return null;
 }
+
+/**
+ * Initialize a list of modules in order, isolating errors between individual initializers.
+ *
+ * @param {Array<{name?: string, phase: string, initializer: Function, condition?: Function}>} initializers - The module initializers.
+ * @param {string} phase - The initialization phase to run.
+ * @returns {void}
+ */
+export function initializeGlobals(initializers, phase) {
+	initializers.forEach(({name, initializer, condition, phase: initializerPhase}) => {
+		if (initializerPhase !== phase) {
+			return;
+		}
+
+		try {
+			if (condition && !condition()) {
+				return;
+			}
+
+			const result = initializer();
+			if (name) {
+				window[name] = result;
+			}
+		} catch (error) {
+			console.error(`Failed to initialize${name ? ` ${name}` : ''}:`, error);
+		}
+	});
+}
+
+export const initializers = [
+	{name: 'observer', initializer: () => new Observer(), phase: 'ready'},
+	{name: 'eventHandler', initializer: () => new EventHandler(), phase: 'ready'},
+	{name: 'addressFinder', initializer: () => new AddressFinder(), phase: 'ready'},
+	{name: 'audit', initializer: () => new Audit(), phase: 'ready'},
+	{name: 'buttonArea', initializer: () => new ButtonArea(), phase: 'ready'},
+	{
+		name: 'buttonHandler',
+		initializer: () => new ButtonHandler([
+			{
+				elementSelector: '#Menu-System li.Level1',
+				hoverSelector: 'a.Level1, span.Level1'
+			},
+			'button',
+			'.Button',
+			'legend',
+			'.Pagination-List .Number',
+			'.Pagination-List .Arrow',
+			'.LanguageSwitcherLabel',
+		]),
+		phase: 'ready',
+	},
+	{name: 'colorPicker', initializer: () => new ColorPicker(), phase: 'ready'},
+	{name: 'customSelect', initializer: () => new CustomSelect(), phase: 'ready'},
+	{name: 'datePicker', initializer: () => new DatePicker(), phase: 'ready'},
+	{name: 'detailsHandler', initializer: () => new DetailsHandler(), phase: 'ready'},
+	{name: 'fieldsetManager', initializer: () => new FieldsetManager(), phase: 'ready'},
+	{name: 'formLeaveConfirmation', initializer: () => new FormLeaveConfirmation(), phase: 'ready'},
+	{name: 'formLock', initializer: () => new FormLock(), phase: 'ready'},
+	{name: 'genericDialog', initializer: () => new GenericDialog(), phase: 'ready'},
+	{name: 'formUpdater', initializer: () => new FormUpdater(), phase: 'ready'},
+	{name: 'identifierAutofill', initializer: () => new IdentifierAutofill(), phase: 'ready'},
+	{name: 'inputListManager', initializer: () => new InputListManager(), phase: 'ready'},
+	{name: 'assignableElements', initializer: () => new AssignableElements(), phase: 'ready'},
+	{name: 'mediaOverlay', initializer: () => new MediaOverlay(), phase: 'ready'},
+	{name: 'nestedListHandler', initializer: () => new NestedListHandler('.NestedList'), phase: 'ready'},
+	{name: 'overlayForm', initializer: () => new OverlayForm(), phase: 'ready'},
+	{name: 'passwordReveal', initializer: () => new PasswordReveal(), phase: 'ready'},
+	{name: 'placeholderHelper', initializer: () => new PlaceholderHelper(), phase: 'ready'},
+	{name: 'search', initializer: () => new Search(), phase: 'ready'},
+	{name: 'titleSetter', initializer: () => new TitleSetter(), phase: 'ready'},
+	{name: 'translatableTexts', initializer: () => new TranslatableTexts(), phase: 'ready'},
+	{initializer: addDarkModeSwitcherEvent, phase: 'ready'},
+	{initializer: addLanguageSwitcherEvent, phase: 'ready'},
+	{initializer: addLinkSelectMouseEvent, phase: 'ready'},
+	{initializer: handleLabelKeypress, phase: 'ready'},
+	{initializer: handlePaginationForm, phase: 'ready'},
+	{
+		name: 'overflowMenu',
+		initializer: () => new OverflowMenu('#Menu-System', 'li.Level1'),
+		phase: 'load',
+		condition: () => Boolean(document.querySelector('#Menu-System')),
+	},
+	{name: 'codeEditor', initializer: () => new CodeEditor(), phase: 'load'},
+	{name: 'accessHelperDialog', initializer: () => new AccessHelperDialog(), phase: 'load'},
+	{name: 'footerReveal', initializer: () => new FooterReveal(), phase: 'load'},
+	{name: 'linkHelperDialog', initializer: () => new LinkHelperDialog(), phase: 'load'},
+	{name: 'mediaProgressChecker', initializer: () => new MediaProgressChecker(), phase: 'load'},
+];
+
 
 /**
  * Dynamically load a controller class and create a new instance of it
@@ -313,189 +402,7 @@ export async function initMainOnReady() {
 		return;
 	}
 
-	/**
-	 * Make sure the observer is created before any other classes that use it
-	 * @global
-	 * @type {Observer}
-	 */
-	window.observer = new Observer();
-
-	/*
-	 * Create an instance of the EventHandler class, so that it can be used globally
-	 * @global
-	 * @type {EventHandler}
-	 */
-	window.eventHandler = new EventHandler();
-
-	/**
-	 * @global
-	 * @type {AddressFinder}
-	 */
-	window.AddressFinder = new AddressFinder();
-
-	/**
-	 * @global
-	 * @type {Audit}
-	 */
-	window.audit = new Audit();
-
-	/**
-	 * @global
-	 * @type {ButtonArea}
-	 */
-	window.buttonArea = new ButtonArea();
-
-	/**
-	 * @global
-	 * @type {ButtonHandler}
-	 */
-	window.buttonHandler = new ButtonHandler([
-		{
-			elementSelector: '#Menu-System li.Level1',
-			hoverSelector: 'a.Level1, span.Level1'
-		},
-		'button',
-		'.Button',
-		'legend',
-		'.Pagination-List .Number',
-		'.Pagination-List .Arrow',
-		'.LanguageSwitcherLabel',
-	]);
-
-	/**
-	 * @global
-	 * @type {ColorPicker}
-	 */
-	window.colorPicker = new ColorPicker();
-
-	/**
-	 * @global
-	 * @type {CustomSelect}
-	 */
-	window.customSelect = new CustomSelect();
-
-	/**
-	 * @global
-	 * @type {DatePicker}
-	 */
-	window.datePicker = new DatePicker();
-
-	/**
-	 * @global
-	 * @type {DetailsHandler}
-	 */
-	window.detailsHandler = new DetailsHandler();
-
-	/**
-	 * @global
-	 * @type {FieldsetManager}
-	 */
-	window.fieldsetManager = new FieldsetManager();
-
-	/**
-	 * @global
-	 * @type {FormLeaveConfirmation}
-	 */
-	window.formLeaveConfirmation = new FormLeaveConfirmation();
-
-	/**
-	 * @global
-	 * @type {FormLock}
-	 */
-	window.formLock = new FormLock();
-
-	/**
-	 * @global
-	 * @type {GenericDialog}
-	 */
-	window.genericDialog = new GenericDialog();
-
-	/**
-	 * @global
-	 * @type {FormUpdater}
-	 */
-	window.formUpdater = new FormUpdater();
-
-	/**
-	 * @global
-	 * @type {IdentifierAutofill}
-	 */
-	window.identifierAutofill = new IdentifierAutofill();
-
-	/**
-	 * @global
-	 * @type {InputListManager}
-	 */
-	window.inputListManager = new InputListManager();
-
-	/**
-	 * @global
-	 * @type {AssignableElements}
-	 */
-	window.assignableElements = new AssignableElements();
-
-	/**
-	 * @global
-	 * @type {MediaOverlay}
-	 */
-	window.mediaOverlay = new MediaOverlay();
-
-	/**
-	 * @global
-	 * @type {NestedListHandler}
-	 */
-	window.nestedListHandler = new NestedListHandler('.NestedList');
-
-	/**
-	 * @global
-	 * @type {OverlayForm}
-	 */
-	window.overlayForm = new OverlayForm();
-
-	/**
-	 * @global
-	 * @type {PasswordReveal}
-	 */
-	window.passwordReveal = new PasswordReveal();
-
-	/**
-	 * @global
-	 * @type {PlaceholderHelper}
-	 */
-	window.placeholderHelper = new PlaceholderHelper();
-
-	/**
-	 * @global
-	 * @type {Search}
-	 */
-	window.search = new Search();
-
-	/**
-	 * @global
-	 * @type {TitleSetter}
-	 */
-	window.titleSetter = new TitleSetter();
-
-	/**
-	 * @global
-	 * @type {TranslatableTexts}
-	 */
-	window.translatableTexts = new TranslatableTexts();
-
-	// Add the dark mode switcher event
-	addDarkModeSwitcherEvent();
-
-	// Add the language switcher event
-	addLanguageSwitcherEvent();
-
-	// Scroll to active item in link selects on mouseenter
-	addLinkSelectMouseEvent();
-
-	// Handle label keypresses
-	handleLabelKeypress();
-
-	// Handle pagination form
-	handlePaginationForm();
+	initializeGlobals(initializers, 'ready');
 
 	// Load the configured rich text editor
 	// noinspection ES6MissingAwait
@@ -521,40 +428,7 @@ export function initMainOnLoad() {
 		return;
 	}
 
-	// Call the OverflowMenu class, only if the menu exists
-	if (document.querySelector('#Menu-System')) {
-		/**
-		 * @global
-		 * @type {OverflowMenu}
-		 */
-		window.overflowMenu = new OverflowMenu('#Menu-System', 'li.Level1');
-	}
-
-	window.codeEditor = new CodeEditor();
-
-	/**
-	 * @global
-	 * @type {AccessHelperDialog}
-	 */
-	window.accessHelperDialog = new AccessHelperDialog();
-
-	/**
-	 * @global
-	 * @type {FooterReveal}
-	 */
-	window.footerReveal = new FooterReveal();
-
-	/**
-	 * @global
-	 * @type {LinkHelperDialog}
-	 */
-	window.linkHelperDialog = new LinkHelperDialog();
-
-	/**
-	 * @global
-	 * @type {MediaProgressChecker}
-	 */
-	window.mediaProgressChecker = new MediaProgressChecker();
+	initializeGlobals(initializers, 'load');
 
 	// Call the initOnLoad method of the controller class, if it exists
 	const controllerClass = resolvePageController();
@@ -566,22 +440,6 @@ export function initMainOnLoad() {
 			window[controllerClassVariable].initOnLoad();
 		}
 	}
-
-	// Add event listener to the "Save as copy" label
-	const labels = document.querySelectorAll('label[for="SaveAsCopy"]');
-	labels.forEach(label => {
-		window.eventHandler.add('click', (event) => {
-			// Prevent the default action of the label, so the browser won't jump to the input
-			event.preventDefault();
-
-			// Toggle the checkbox
-			const checkbox = document.getElementById('SaveAsCopy');
-			checkbox.checked = !checkbox.checked;
-
-			// And send and event to the checkbox
-			checkbox.dispatchEvent(new Event('change', {bubbles: true}));
-		}, label);
-	});
 }
 
 // Check if the main.js is imported in the custom main.js
