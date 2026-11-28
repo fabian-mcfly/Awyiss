@@ -236,6 +236,7 @@ export default class Sortable {
 	/**
 	 * Handle the delete button click event.
 	 * @param {Event} event - The click event.
+	 * @returns {Promise<boolean>} Whether the selected media may be deleted.
 	 */
 	async handleDelete(event) {
 		event.preventDefault();
@@ -262,14 +263,31 @@ export default class Sortable {
 		window.buttonHandler.dialog.showModal();
 		window.buttonHandler.dialog.focus();
 
-		return new Promise((resolve, reject) => {
-			window.buttonHandler.dialog.confirmYes.onclick = () => {
-				return resolve(true);
+		// The click handler must wait here because deleteItems() may only run after explicit confirmation.
+		// A native dialog has three possible completion paths: Yes, No, and Escape.
+		return new Promise(resolve => {
+			// The dialog may still dispatch another completion event while a button click or cancel event is closing it.
+			// Without this guard, the same action could be reported with conflicting results.
+			let settled = false;
+			const finish = result => {
+				if (settled) {
+					return;
+				}
+
+				settled = true;
+				// The listener is only needed until the first completion and must not affect a later dialog instance.
+				window.buttonHandler.dialog.removeEventListener('cancel', handleCancel);
+				resolve(result);
 			};
 
-			window.buttonHandler.dialog.confirmNo.onclick = () => {
-				return resolve(false);
-			};
+			// Escape dispatches cancel directly; it does not trigger either button's onclick handler.
+			const handleCancel = () => finish(false);
+
+			window.buttonHandler.dialog.confirmYes.onclick = () => finish(true);
+			window.buttonHandler.dialog.confirmNo.onclick = () => finish(false);
+
+			// Escape dispatches cancel before the native dialog closes.
+			window.buttonHandler.dialog.addEventListener('cancel', handleCancel, {once: true});
 		})
 	}
 

@@ -61,6 +61,7 @@ export default class MediaFoldersController {
 	/**
 	 * Handle the delete button click event.
 	 * @param {Event} event - The click event.
+	 * @returns {Promise<boolean>} Whether the folder may be deleted.
 	 */
 	async handleDelete(event) {
 		event.preventDefault();
@@ -91,17 +92,28 @@ export default class MediaFoldersController {
 			return true;
 		}
 
-		window.buttonHandler.dialog.message.innerHTML = data.message;
+		window.buttonHandler.dialog.message.textContent = data.message;
 		window.buttonHandler.dialog.confirmYes.disabled = true;
 
 		window.buttonHandler.dialog.showModal();
 		window.buttonHandler.dialog.focus();
 
-		return new Promise((resolve, reject) => {
-			window.buttonHandler.dialog.confirmNo.onclick = () => {
+		return new Promise(resolve => {
+			let settled = false;
+			const finish = result => {
+				if (settled) {
+					return;
+				}
+
+				settled = true;
+				window.buttonHandler.dialog.removeEventListener('cancel', handleCancel);
 				window.buttonHandler.dialog.confirmYes.disabled = false;
-				return resolve(false);
+				resolve(result);
 			};
+			const handleCancel = () => finish(false);
+
+			window.buttonHandler.dialog.confirmNo.onclick = () => finish(false);
+			window.buttonHandler.dialog.addEventListener('cancel', handleCancel, {once: true});
 		})
 	}
 }
