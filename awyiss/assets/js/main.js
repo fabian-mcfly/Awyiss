@@ -33,14 +33,44 @@ import Search from 'Search';
 import TitleSetter from 'TitleSetter';
 import TranslatableTexts from 'Form/TranslatableTexts';
 
+const importMap = JSON.parse(document.querySelector('script[type="importmap"]')?.textContent || '{"imports":{}}');
+
+/**
+ * Resolve the controller configured for the current page.
+ *
+ * @returns {string|null} The available controller class name or null if none is configured.
+ */
+function resolvePageController() {
+	const imports = importMap.imports || {};
+	const requested = [...document.body.classList].find(cls => cls.endsWith('Controller'));
+
+	if (
+		requested &&
+		Object.prototype.hasOwnProperty.call(imports, requested) &&
+		typeof imports[requested] === 'string' &&
+		imports[requested].trim() !== ''
+	) {
+		return requested;
+	}
+
+	if (
+		document.body.classList.contains('IsGenericPage') &&
+		Object.prototype.hasOwnProperty.call(imports, 'PagesController') &&
+		typeof imports.PagesController === 'string' &&
+		imports.PagesController.trim() !== ''
+	) {
+		return 'PagesController';
+	}
+
+	return null;
+}
+
 /**
  * Dynamically load a controller class and create a new instance of it
  * @param {string} controllerClass - The name of the controller class to load
  * @returns {Promise<void>}
  */
 export async function loadControllerClass(controllerClass) {
-	const isGenericPage = document.body.classList.contains('IsGenericPage');
-
 	try {
 		// Dynamically import the controller class
 		const module = await import(controllerClass);
@@ -50,21 +80,7 @@ export async function loadControllerClass(controllerClass) {
 			window[controllerClassVariable] = new module.default();
 		}
 	} catch (error) {
-		if (
-			error instanceof TypeError &&
-			(
-				error.message.includes(`Resolution of specifier “${controllerClass}”`) ||
-				error.message.includes(`Failed to resolve module specifier '${controllerClass}'`)
-			)
-		) {
-			if (isGenericPage && controllerClass !== 'PagesController') {
-				// Try to load the generic controller class
-				await loadControllerClass('PagesController');
-			}
-		}
-		else {
-			console.error('Error loading controller class:', error, typeof error);
-		}
+		console.error('Error loading controller class:', error, typeof error);
 	}
 }
 
@@ -470,7 +486,7 @@ export async function initMainOnReady() {
 	loadTextEditor(editor);
 
 	// Check if the controller class exists
-	const controllerClass = Array.from(document.body.classList).find(cls => cls.endsWith('Controller'));
+	const controllerClass = resolvePageController();
 	if (controllerClass) {
 		await loadControllerClass(controllerClass);
 	}
@@ -524,25 +540,14 @@ export function initMainOnLoad() {
 	 */
 	window.mediaProgressChecker = new MediaProgressChecker();
 
-	// Check if the controller class exists
-	const controllerClass = Array.from(document.body.classList).find(cls => cls.endsWith('Controller'));
-	const controllerClassVariable = controllerClass.charAt(0).toLowerCase() + controllerClass.slice(1);
 	// Call the initOnLoad method of the controller class, if it exists
-	// noinspection JSUnresolvedReference
-	if (window[controllerClassVariable] && typeof window[controllerClassVariable].initOnLoad === 'function') {
+	const controllerClass = resolvePageController();
+	if (controllerClass) {
+		const controllerClassVariable = controllerClass.charAt(0).toLowerCase() + controllerClass.slice(1);
 		// noinspection JSUnresolvedReference
-		window[controllerClassVariable].initOnLoad();
-	}
-	else {
-		const isGenericPage = document.body.classList.contains('IsGenericPage');
-		if (isGenericPage) {
-			const controllerClassVariable = 'pagesController';
-			// Call the initOnLoad method of the controller class, if it exists
+		if (window[controllerClassVariable] && typeof window[controllerClassVariable].initOnLoad === 'function') {
 			// noinspection JSUnresolvedReference
-			if (window[controllerClassVariable] && typeof window[controllerClassVariable].initOnLoad === 'function') {
-				// noinspection JSUnresolvedReference
-				window[controllerClassVariable].initOnLoad();
-			}
+			window[controllerClassVariable].initOnLoad();
 		}
 	}
 
