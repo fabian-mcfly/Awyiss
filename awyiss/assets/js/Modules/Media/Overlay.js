@@ -33,6 +33,12 @@ export default class Overlay {
 	 */
 	element;
 	/**
+	 * Whether the initial overlay content is currently being fetched.
+	 *
+	 * @type {boolean}
+	 */
+	isFetching = false;
+	/**
 	 * The event handler instance.
 	 * @type {EventHandler}
 	 */
@@ -185,6 +191,10 @@ export default class Overlay {
 	 * @param {int|null} mediaFolderId
 	 */
 	initOverlay(event, mediaFolderId = null) {
+		if (this.isFetching) {
+			return;
+		}
+
 		// Maybe it already exists in the DOM. If not, we'll fetch it later.
 		this.element = document.querySelector('#MediaOverlay');
 
@@ -194,6 +204,9 @@ export default class Overlay {
 
 			return;
 		}
+
+		// Mark loading before creating the placeholder so re-entrant calls cannot initialize it prematurely.
+		this.isFetching = true;
 
 		// Create a new overlay element
 		const overlayPlaceholder = document.createElement('dialog');
@@ -247,6 +260,15 @@ export default class Overlay {
 			//this.element.focus();
 
 			return html;
+		})
+		.finally(() => {
+			// A failed request must not leave an uninitialized dialog with the final overlay ID in the document.
+			if (overlayPlaceholder.isConnected) {
+				overlayPlaceholder.remove();
+			}
+
+			// Release the guard after the request succeeds or fails.
+			this.isFetching = false;
 		});
 	}
 
@@ -466,6 +488,11 @@ export default class Overlay {
 	 */
 	openOverlay(event, mediaFolderId = null) {
 		event.preventDefault();
+
+		if (this.isFetching) {
+			// The placeholder is not initialized yet, so another click must not use it as the final overlay.
+			return;
+		}
 
 		// noinspection JSUnresolvedReference
 		this.opener = event.detail.opener || null;
