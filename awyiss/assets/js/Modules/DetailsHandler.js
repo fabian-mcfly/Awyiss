@@ -82,7 +82,12 @@ export default class DetailsHandler {
 	 * @returns {any|{}}
 	 */
 	getDetailsStatuses() {
-		return JSON.parse(localStorage.getItem('detailsStatuses')) || {};
+		try {
+			return JSON.parse(localStorage.getItem('detailsStatuses')) || {};
+		}
+		catch {
+			return {};
+		}
 	}
 
 	/**

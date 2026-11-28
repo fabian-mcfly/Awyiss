@@ -99,7 +99,12 @@ export default class SurveysController {
 		}, this.form);
 
 		// Load all config statuses from localStorage
-		this.configStatuses = JSON.parse(localStorage.getItem('questionConfigStatuses')) || {};
+		try {
+			this.configStatuses = JSON.parse(localStorage.getItem('questionConfigStatuses')) || {};
+		}
+		catch {
+			this.configStatuses = {};
+		}
 
 		const availableQuestionsList = form.querySelector('ul.AvailableQuestions-List');
 		this.initAvailableQuestionsList(availableQuestionsList);

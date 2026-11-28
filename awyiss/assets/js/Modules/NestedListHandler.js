@@ -90,7 +90,12 @@ export default class NestedListHandler {
 		}
 
 		// Load all nested list states from localStorage
-		this.nestedListStates = JSON.parse(localStorage.getItem('nestedListStates')) || {};
+		try {
+			this.nestedListStates = JSON.parse(localStorage.getItem('nestedListStates')) || {};
+		}
+		catch {
+			this.nestedListStates = {};
+		}
 
 		// Loop through each nested list element
 		elements.forEach(element => {

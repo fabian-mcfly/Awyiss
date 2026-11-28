@@ -44,7 +44,12 @@ export default class FieldsetManager {
 	 */
 	constructor() {
 		// Load all collapsed fieldsets from localStorage
-		this.fieldsetStatuses = JSON.parse(localStorage.getItem('fieldsetStatuses')) || {};
+		try {
+			this.fieldsetStatuses = JSON.parse(localStorage.getItem('fieldsetStatuses')) || {};
+		}
+		catch {
+			this.fieldsetStatuses = {};
+		}
 
 		// If this controller's fieldsets are not in the object, add them
 		if (!this.fieldsetStatuses[this.controllerClass]) {
