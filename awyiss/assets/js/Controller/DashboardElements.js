@@ -13,6 +13,11 @@ export default class DashboardElementsController {
 	 * @type {Observer}
 	 */
 	observer = window.observer;
+	/**
+	 * The dashboard elements form wrapper.
+	 * @type {HTMLElement|null}
+	 */
+	form = null;
 
 	constructor() {
 		if (!document.body.classList.contains('DashboardElementsController')) {
@@ -32,6 +37,7 @@ export default class DashboardElementsController {
 	 * @returns {void}
 	 */
 	initForm(form) {
+		this.form = form;
 		this.eventHandler.add('input', this.handleInputEvent.bind(this), form);
 		this.eventHandler.add('click', this.handleClickEvent.bind(this), form);
 
@@ -186,7 +192,7 @@ export default class DashboardElementsController {
 			valueInput.datepicker = new AirDatepicker(datePickerInput, {
 				altField: valueInput,
 				altFieldDateFormat: altFieldDateFormat,
-				container: this.element,
+				container: this.form,
 				keyboardNav: true,
 				locale: airDatepickerLocale,
 				multipleDates: valueInput.dataset.allowMultipleValues === 'true' && (operator === 'in' || operator === 'notIn'),
