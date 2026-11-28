@@ -38,78 +38,75 @@ export default class UsergroupsController {
 		}, permissions);
 
 		// Add drag functionality for .Labels elements
-		const labelsElements = permissions.querySelectorAll('.Labels');
-		labelsElements.forEach(labels => {
-			let isDragging = false;
+		let activeLabels = null;
+		this.eventHandler.add('mousedown', event => {
+			const labels = event.target.closest('.Labels');
+			if (!labels || !permissions.contains(labels)) {
+				return;
+			}
 
-			const handleMouseDown = (e) => {
-				isDragging = true;
-				labels.classList.add('Dragging');
+			activeLabels = labels;
+			labels.classList.add('Dragging');
 
-				// Set initial --dragX based on currently selected radio
-				const radios = Array.from(labels.parentElement.querySelectorAll('input[type="radio"]'));
-				const checkedRadio = radios.find(radio => radio.checked);
-				const currentValue = checkedRadio ? checkedRadio.value : '';
+			// Set initial --dragX based on currently selected radio
+			const radios = Array.from(labels.parentElement.querySelectorAll('input[type="radio"]'));
+			const checkedRadio = radios.find(radio => radio.checked);
+			const currentValue = checkedRadio ? checkedRadio.value : '';
 
-				let initialDragX = 0;
-				if (currentValue !== '') {
-					initialDragX = currentValue === '1' ? 28 : -28;
-				}
+			let initialDragX = 0;
+			if (currentValue !== '') {
+				initialDragX = currentValue === '1' ? 28 : -28;
+			}
 
-				labels.style.setProperty('--dragX', `${initialDragX}px`);
-				e.preventDefault();
-			};
+			labels.style.setProperty('--dragX', `${initialDragX}px`);
+			event.preventDefault();
+		}, permissions);
 
-			const handleMouseMove = (e) => {
-				if (!isDragging) {
-					return;
-				}
+		this.eventHandler.add('mousemove', event => {
+			if (!activeLabels) {
+				return;
+			}
 
-				// Calculate position relative to center of the element
-				const rect = labels.getBoundingClientRect();
-				const centerX = rect.left + rect.width / 2;
-				const dragX = Math.max(-28, Math.min(28, e.clientX - centerX));
+			// Calculate position relative to center of the element
+			const rect = activeLabels.getBoundingClientRect();
+			const centerX = rect.left + rect.width / 2;
+			const dragX = Math.max(-28, Math.min(28, event.clientX - centerX));
 
-				labels.style.setProperty('--dragX', `${dragX}px`);
+			activeLabels.style.setProperty('--dragX', `${dragX}px`);
 
-				// Calculate which third of the element we're in
-				const relativeX = e.clientX - rect.left;
-				const thirdWidth = rect.width / 3;
+			// Calculate which third of the element we're in
+			const relativeX = event.clientX - rect.left;
+			const thirdWidth = rect.width / 3;
 
-				// Get all radio buttons in this permission
-				const radios = Array.from(labels.parentElement.querySelectorAll('input[type="radio"]'));
+			// Get all radio buttons in this permission
+			const radios = Array.from(activeLabels.parentElement.querySelectorAll('input[type="radio"]'));
 
-				// Determine which radio to select based on position
-				let targetValue = '1';
-				if (relativeX < thirdWidth) {
-					// First third - disabled (value '0')
-					targetValue = '0';
-				}
-				else if (relativeX < thirdWidth * 2) {
-					// Middle third - indifferent (value '')
-					targetValue = '';
-				}
+			// Determine which radio to select based on position
+			let targetValue = '1';
+			if (relativeX < thirdWidth) {
+				// First third - disabled (value '0')
+				targetValue = '0';
+			}
+			else if (relativeX < thirdWidth * 2) {
+				// Middle third - indifferent (value '')
+				targetValue = '';
+			}
 
-				// Check the appropriate radio
-				radios.forEach(radio => {
-					radio.checked = radio.value === targetValue;
-				});
-			};
+			// Check the appropriate radio
+			radios.forEach(radio => {
+				radio.checked = radio.value === targetValue;
+			});
+		}, document);
 
-			const handleMouseUp = () => {
-				if (!isDragging) {
-					return;
-				}
+		this.eventHandler.add('mouseup', () => {
+			if (!activeLabels) {
+				return;
+			}
 
-				isDragging = false;
-				labels.classList.remove('Dragging');
-				labels.style.removeProperty('--dragX');
-			};
-
-			labels.addEventListener('mousedown', handleMouseDown);
-			document.addEventListener('mousemove', handleMouseMove);
-			document.addEventListener('mouseup', handleMouseUp);
-		});
+			activeLabels.classList.remove('Dragging');
+			activeLabels.style.removeProperty('--dragX');
+			activeLabels = null;
+		}, document);
 
 		// Swiping right will change from '0' to '' to '1'
 		// Swiping left will change from '1' to '' to '0'
