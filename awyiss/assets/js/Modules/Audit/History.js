@@ -47,6 +47,18 @@ export default class AuditHistory {
 	 * @type {Observer}
 	 */
 	observer = window.observer;
+	/**
+	 * Whether an audit history request is currently running.
+	 *
+	 * @type {boolean}
+	 */
+	isFetching = false;
+	/**
+	 * The controller for the current audit history request.
+	 *
+	 * @type {AbortController|null}
+	 */
+	requestController = null;
 
 	/**
 	 * Creates a new instance of the AuditHistory class.
@@ -68,6 +80,11 @@ export default class AuditHistory {
 	async openOverlay(element, event) {
 		event.preventDefault();
 
+		// A second request would overwrite the shared dialog state while the first response is still pending.
+		if (this.isFetching) {
+			return;
+		}
+
 		// Store the form element if the element is a form
 		this.form = element.closest('form') || element.closest('.Form').querySelector('form');
 
@@ -78,21 +95,42 @@ export default class AuditHistory {
 			this.createDialog();
 		}
 
+		this.isFetching = true;
+		const requestController = new AbortController();
+		// Keep the controller available so the close handler can cancel this request.
+		this.requestController = requestController;
+		// Keep the loading dialog visible so the user can cancel the request while it is pending.
 		this.dialog.showModal();
 
-		const history = await this.fetchHistory(element.href);
+		try {
+			const history = await this.fetchHistory(element.href, requestController.signal);
 
-		if (!history) {
-			return;
+			// The response may race with close; never add content to a closed or cancelled dialog.
+			if (!history || requestController.signal.aborted || !this.dialog.open) {
+				return;
+			}
+
+			this.dialog.appendChild(history);
+
+			// Scroll to the top of the wrapper
+			const tables = this.dialog.querySelector('.AuditHistory-Tables');
+			tables.scrollTop = 0;
+
+			new HistoryTables();
 		}
-
-		this.dialog.appendChild(history);
-
-		// Scroll to the top of the wrapper
-		const tables = this.dialog.querySelector('.AuditHistory-Tables');
-		tables.scrollTop = 0;
-
-		new HistoryTables();
+		catch (error) {
+			// Closing the dialog intentionally aborts the request and is not an application error.
+			if (error.name !== 'AbortError') {
+				throw error;
+			}
+		}
+		finally {
+			// Do not clear a controller that may already belong to a later request.
+			if (this.requestController === requestController) {
+				this.requestController = null;
+			}
+			this.isFetching = false;
+		}
 	}
 
 	/**
@@ -120,6 +158,10 @@ export default class AuditHistory {
 		this.dialog.id = 'AuditHistoryDialog';
 
 		this.dialog.addEventListener('close', () => {
+			// Prevent a response received after closing from repopulating the cleared dialog.
+			this.requestController?.abort();
+			this.requestController = null;
+
 			// Remove all children from the dialog
 			while (this.dialog.firstChild) {
 				this.dialog.removeChild(this.dialog.firstChild);
@@ -137,14 +179,16 @@ export default class AuditHistory {
 
 
 	/**
-	 * Fetch the duplicate configuration form.
+	 * Fetch the audit history.
 	 *
 	 * @param {string} href - The URL to fetch the history from
+	 * @param {AbortSignal} signal - The signal used to cancel the request
 	 * @returns {Promise<Element>}
 	 */
-	async fetchHistory(href) {
+	async fetchHistory(href, signal) {
 		const response = await fetch(href, {
 			method: 'GET',
+			signal: signal,
 			headers: {
 				'Content-Type': 'application/json',
 				'X-Requested-With': 'XMLHttpRequest',

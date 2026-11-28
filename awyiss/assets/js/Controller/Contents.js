@@ -246,6 +246,18 @@ export class DuplicateOfConfiguration {
 	 * @type {Observer}
 	 */
 	observer = window.observer;
+	/**
+	 * Whether a duplicate configuration request is currently running.
+	 *
+	 * @type {boolean}
+	 */
+	isFetching = false;
+	/**
+	 * The controller for the current duplicate configuration request.
+	 *
+	 * @type {AbortController|null}
+	 */
+	requestController = null;
 
 	constructor(form = document) {
 		this.duplicateOfInput = form.querySelector('#Content-DuplicateOf');
@@ -268,6 +280,10 @@ export class DuplicateOfConfiguration {
 		this.dialog.id = 'DuplicateConfigurationOverlay';
 
 		this.dialog.addEventListener('close', () => {
+			// Prevent a response received after closing from repopulating the cleared dialog.
+			this.requestController?.abort();
+			this.requestController = null;
+
 			// Remove all children from the dialog
 			while (this.dialog.firstChild) {
 				this.dialog.removeChild(this.dialog.firstChild);
@@ -313,15 +329,17 @@ export class DuplicateOfConfiguration {
 	/**
 	 * Fetch the duplicate configuration form.
 	 *
+	 * @param {AbortSignal} signal
 	 * @returns {Promise<Element>}
 	 */
-	async fetchDuplicateConfiguration() {
+	async fetchDuplicateConfiguration(signal) {
 		const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
 		const response = await fetch(
 			`${baseUrl}backend/${languageShortcode}/contents/duplicate-configuration/page-id:${this.duplicateOfInput.dataset.pageId}/`,
 			{
 				method: 'POST',
+				signal: signal,
 				headers: {
 					'Content-Type': 'application/json',
 					'X-Requested-With': 'XMLHttpRequest',
@@ -350,22 +368,48 @@ export class DuplicateOfConfiguration {
 	 * @returns {Promise<void>}
 	 */
 	async openDuplicateContentOverlay() {
+		// A second request would overwrite the shared dialog state while the first response is still pending.
+		if (this.isFetching) {
+			return;
+		}
+
 		this.isFormChanged = window.formLeaveConfirmation.isFormChanged;
 
 		if (!this.dialog) {
 			this.createDialog();
 		}
 
+		this.isFetching = true;
+		const requestController = new AbortController();
+		// Keep the controller available so the close handler can cancel this request.
+		this.requestController = requestController;
+		// Keep the loading dialog visible so the user can cancel the request while it is pending.
 		this.dialog.showModal();
 
-		const formWrapper = await this.fetchDuplicateConfiguration();
+		try {
+			const formWrapper = await this.fetchDuplicateConfiguration(requestController.signal);
 
-		if (!formWrapper) {
-			return;
+			// The response may race with close; never add content to a closed or cancelled dialog.
+			if (!formWrapper || requestController.signal.aborted || !this.dialog.open) {
+				return;
+			}
+
+			formWrapper.classList.remove('Contents');
+			this.dialog.appendChild(formWrapper);
 		}
-
-		formWrapper.classList.remove('Contents');
-		this.dialog.appendChild(formWrapper);
+		catch (error) {
+			// Closing the dialog intentionally aborts the request and is not an application error.
+			if (error.name !== 'AbortError') {
+				throw error;
+			}
+		}
+		finally {
+			// Do not clear a controller that may already belong to a later request.
+			if (this.requestController === requestController) {
+				this.requestController = null;
+			}
+			this.isFetching = false;
+		}
 	}
 
 

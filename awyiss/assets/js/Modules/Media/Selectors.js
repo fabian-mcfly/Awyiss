@@ -287,6 +287,18 @@ export class MediaFolderSelect {
 	 * @type {Observer}
 	 */
 	observer = window.observer;
+	/**
+	 * Whether a media folder selection request is currently running.
+	 *
+	 * @type {boolean}
+	 */
+	isFetching = false;
+	/**
+	 * The controller for the current media folder selection request.
+	 *
+	 * @type {AbortController|null}
+	 */
+	requestController = null;
 
 	constructor() {
 		document.querySelectorAll(this.folderSelector).forEach(this.initFolderSelector.bind(this));
@@ -304,6 +316,10 @@ export class MediaFolderSelect {
 		this.dialog.id = 'MediaFolderSelectOverlay';
 
 		this.dialog.addEventListener('close', () => {
+			// Prevent a response received after closing from repopulating the cleared dialog.
+			this.requestController?.abort();
+			this.requestController = null;
+
 			// Remove all children from the dialog
 			while (this.dialog.firstChild) {
 				this.dialog.removeChild(this.dialog.firstChild);
@@ -350,11 +366,12 @@ export class MediaFolderSelect {
 
 
 	/**
-	 * Fetch the duplicate configuration form.
+	 * Fetch the media folder selection form.
 	 *
+	 * @param {AbortSignal} signal
 	 * @returns {Promise<Element>}
 	 */
-	async fetchMediaFolderSelect(event) {
+	async fetchMediaFolderSelect(event, signal) {
 		let includeHidden = '';
 		if (event.ctrlKey || event.metaKey) {
 			includeHidden = 'include-hidden:1/';
@@ -364,6 +381,7 @@ export class MediaFolderSelect {
 
 		const response = await fetch(`${baseUrl}backend/${languageShortcode}/media/folder-select/${includeHidden}`, {
 			method: 'POST',
+			signal: signal,
 			headers: {
 				'Content-Type': 'application/json',
 				'X-Requested-With': 'XMLHttpRequest',
@@ -390,6 +408,11 @@ export class MediaFolderSelect {
 	 * @returns {Promise<void>}
 	 */
 	async openOverlay(event/*, editor, node*/) {
+		// A second request would overwrite the shared dialog state while the first response is still pending.
+		if (this.isFetching) {
+			return;
+		}
+
 		this.isFormChanged = window.formLeaveConfirmation.isFormChanged;
 		this.activeInput = event.target;
 
@@ -397,19 +420,40 @@ export class MediaFolderSelect {
 			this.createDialog();
 		}
 
+		this.isFetching = true;
+		const requestController = new AbortController();
+		// Keep the controller available so the close handler can cancel this request.
+		this.requestController = requestController;
+		// Keep the loading dialog visible so the user can cancel the request while it is pending.
 		this.dialog.showModal();
 
-		const form = await this.fetchMediaFolderSelect(event);
+		try {
+			const form = await this.fetchMediaFolderSelect(event, requestController.signal);
 
-		if (!form) {
-			return;
+			// The response may race with close; never add content to a closed or cancelled dialog.
+			if (!form || requestController.signal.aborted || !this.dialog.open) {
+				return;
+			}
+
+			form.classList.remove('Contents');
+			this.dialog.appendChild(form);
+
+			// Create a new instance of the nested list handler
+			new NestedListHandler('ul#MediaFolders-List');
 		}
-
-		form.classList.remove('Contents');
-		this.dialog.appendChild(form);
-
-		// Create a new instance of the nested list handler
-		new NestedListHandler('ul#MediaFolders-List');
+		catch (error) {
+			// Closing the dialog intentionally aborts the request and is not an application error.
+			if (error.name !== 'AbortError') {
+				throw error;
+			}
+		}
+		finally {
+			// Do not clear a controller that may already belong to a later request.
+			if (this.requestController === requestController) {
+				this.requestController = null;
+			}
+			this.isFetching = false;
+		}
 	}
 
 
