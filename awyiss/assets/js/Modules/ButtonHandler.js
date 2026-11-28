@@ -527,53 +527,47 @@ export default class ButtonHandler {
 	 * @param {MutationRecord} mutation - The mutation to observe.
 	 */
 	observeMutations(mutation) {
-		// If nodes were added
-		if (mutation.addedNodes.length > 0) {
-			// Iterate over each added node
-			mutation.addedNodes.forEach(node => {
-				if (node.nodeType !== Node.ELEMENT_NODE) {
-					return;
+		// Iterate over each added node
+		mutation.addedNodes.forEach(node => {
+			if (node.nodeType !== Node.ELEMENT_NODE) {
+				return;
+			}
+
+			// Iterate over each parameter
+			this.params.map(this.extractSelectors).forEach(([elementSelector, hoverSelector]) => {
+				// If the node matches the elementSelector, add it to the elements array and initialize its hover element
+				if (node.matches(elementSelector)) {
+					this.addElement(node, hoverSelector);
 				}
 
-				// Iterate over each parameter
-				this.params.map(this.extractSelectors).forEach(([elementSelector, hoverSelector]) => {
-					// If the node matches the elementSelector, add it to the elements array and initialize its hover element
-					if (node.matches(elementSelector)) {
-						this.addElement(node, hoverSelector);
-					}
-
-					// Check the children of the node that match the elementSelector
-					node.querySelectorAll(elementSelector).forEach(childElement => {
-						// Add the child element to the elements array and initialize its hover element
-						this.addElement(childElement, hoverSelector);
-					});
+				// Check the children of the node that match the elementSelector
+				node.querySelectorAll(elementSelector).forEach(childElement => {
+					// Add the child element to the elements array and initialize its hover element
+					this.addElement(childElement, hoverSelector);
 				});
 			});
-		}
+		});
 
-		// If nodes were removed
-		if (mutation.removedNodes.length > 0) {
-			// Iterate over each removed node
-			mutation.removedNodes.forEach(node => {
-				if (node.nodeType !== Node.ELEMENT_NODE) {
-					return;
+		// Iterate over each removed node
+		mutation.removedNodes.forEach(node => {
+			if (node.nodeType !== Node.ELEMENT_NODE) {
+				return;
+			}
+
+			// Iterate over each parameter
+			this.params.map(this.extractSelectors).forEach(([elementSelector]) => {
+				// If the node matches the elementSelector, remove it from the elements array
+				if (node.matches(elementSelector)) {
+					this.removeElement(node);
 				}
 
-				// Iterate over each parameter
-				this.params.map(this.extractSelectors).forEach(([elementSelector]) => {
-					// If the node matches the elementSelector, remove it from the elements array
-					if (node.matches(elementSelector)) {
-						this.removeElement(node);
-					}
-
-					// Check the children of the node that match the elementSelector
-					node.querySelectorAll(elementSelector).forEach(childElement => {
-						// Remove the child element from the elements array
-						this.removeElement(childElement);
-					});
+				// Check the children of the node that match the elementSelector
+				node.querySelectorAll(elementSelector).forEach(childElement => {
+					// Remove the child element from the elements array
+					this.removeElement(childElement);
 				});
 			});
-		}
+		});
 	}
 
 	/**

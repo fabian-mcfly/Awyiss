@@ -301,10 +301,6 @@ export default class ResizableContents {
 	 * @param {MutationRecord} mutation - The mutation to observe.
 	 */
 	observeMutations(mutation) {
-		if (!mutation.addedNodes.length > 0) {
-			return;
-		}
-
 		// Iterate over each added node
 		mutation.addedNodes.forEach(node => {
 			if (node.nodeType !== Node.ELEMENT_NODE) {

@@ -252,7 +252,7 @@ export class DuplicateOfConfiguration {
 
 		if (this.duplicateOfInput) {
 			this.duplicateOfInput.instantUpdate = true;
-			this.duplicateOfInput.addEventListener('click', event => this.openDuplicateContentOverlay(form));
+			this.duplicateOfInput.addEventListener('click', () => this.openDuplicateContentOverlay(form));
 		}
 
 		this.observer.addObserver(this.observeMutations.bind(this), form);
@@ -313,10 +313,9 @@ export class DuplicateOfConfiguration {
 	/**
 	 * Fetch the duplicate configuration form.
 	 *
-	 * @param {HTMLFormElement} form
 	 * @returns {Promise<Element>}
 	 */
-	async fetchDuplicateConfiguration(form) {
+	async fetchDuplicateConfiguration() {
 		const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
 		const response = await fetch(
@@ -348,10 +347,9 @@ export class DuplicateOfConfiguration {
 	/**
 	 * Open the overlay to select the content to duplicate.
 	 *
-	 * @param {HTMLFormElement} form
 	 * @returns {Promise<void>}
 	 */
-	async openDuplicateContentOverlay(form) {
+	async openDuplicateContentOverlay() {
 		this.isFormChanged = window.formLeaveConfirmation.isFormChanged;
 
 		if (!this.dialog) {
@@ -360,7 +358,7 @@ export class DuplicateOfConfiguration {
 
 		this.dialog.showModal();
 
-		const formWrapper = await this.fetchDuplicateConfiguration(form);
+		const formWrapper = await this.fetchDuplicateConfiguration();
 
 		if (!formWrapper) {
 			return;
@@ -421,10 +419,6 @@ export class DuplicateOfConfiguration {
 	 * @param {MutationRecord} mutation - The mutation to observe.
 	 */
 	observeMutations(mutation) {
-		if (!mutation.addedNodes.length > 0) {
-			return;
-		}
-
 		mutation.addedNodes.forEach((node) => {
 			const selector = '#Content-DuplicateOf';
 
@@ -432,14 +426,14 @@ export class DuplicateOfConfiguration {
 				if (node.matches(selector)) {
 					this.duplicateOfInput = node;
 					this.duplicateOfInput.instantUpdate = true;
-					this.duplicateOfInput.addEventListener('click', event => this.openDuplicateContentOverlay(node.closest('form')));
+					this.duplicateOfInput.addEventListener('click', () => this.openDuplicateContentOverlay(node.closest('form')));
 				}
 
 				const elements = node.querySelectorAll(selector);
 				elements.forEach((element) => {
 					this.duplicateOfInput = element;
 					this.duplicateOfInput.instantUpdate = true;
-					this.duplicateOfInput.addEventListener('click', event => this.openDuplicateContentOverlay(element.closest('form')));
+					this.duplicateOfInput.addEventListener('click', () => this.openDuplicateContentOverlay(element.closest('form')));
 				});
 			}
 		});

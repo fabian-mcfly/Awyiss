@@ -387,11 +387,9 @@ export class MediaFolderSelect {
 	 * Open the overlay to configure the module.
 	 *
 	 * @param {Event} event
-	 * @param {tinymce.Editor} editor
-	 * @param {HTMLElement} node
 	 * @returns {Promise<void>}
 	 */
-	async openOverlay(event, editor, node) {
+	async openOverlay(event/*, editor, node*/) {
 		this.isFormChanged = window.formLeaveConfirmation.isFormChanged;
 		this.activeInput = event.target;
 
@@ -468,10 +466,6 @@ export class MediaFolderSelect {
 	 * @param {MutationRecord} mutation - The mutation to observe.
 	 */
 	observeMutations(mutation) {
-		if (!mutation.addedNodes.length > 0) {
-			return;
-		}
-
 		mutation.addedNodes.forEach((node) => {
 			if (node.nodeType === Node.ELEMENT_NODE) {
 				if (node.matches(this.folderSelector)) {

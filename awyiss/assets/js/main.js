@@ -202,6 +202,7 @@ export function addLinkSelectMouseEvent() {
 
 /**
  * Handle keypresses on labels
+ * @returns {void}
  */
 export function handleLabelKeypress() {
 	const event = function (event) {
@@ -212,9 +213,24 @@ export function handleLabelKeypress() {
 		}
 	};
 
-	const labels = document.querySelectorAll('label[for]');
-	labels.forEach(label => {
+	/**
+	 * Register the keydown listener for a label with a "for" attribute and a "tabindex" attribute.
+	 *
+	 * @param {HTMLLabelElement} label - The label to register.
+	 * @returns {void}
+	 */
+	const registerLabelKeydownListener = label => {
+		if (label.dataset.keydownListenerBound === 'true') {
+			return;
+		}
+
+		label.dataset.keydownListenerBound = 'true';
 		window.eventHandler.add('keydown', event, label);
+	};
+
+	const labels = document.querySelectorAll('label[for][tabindex]');
+	labels.forEach(label => {
+		registerLabelKeydownListener(label);
 	});
 
 	window.observer.addObserver(function (mutation) {
@@ -223,13 +239,13 @@ export function handleLabelKeypress() {
 				return;
 			}
 
-			if (node.matches('label[for]')) {
-				window.eventHandler.add('keydown', event, node);
+			if (node.matches('label[for][tabindex]')) {
+				registerLabelKeydownListener(node);
 			}
 
-			const labels = node.querySelectorAll('label[for]');
+			const labels = node.querySelectorAll('label[for][tabindex]');
 			labels.forEach(label => {
-				window.eventHandler.add('keydown', event, label);
+				registerLabelKeydownListener(label);
 			});
 		});
 	});

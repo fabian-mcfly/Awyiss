@@ -1008,23 +1008,20 @@ export default class Overlay {
 	 * @param {MutationRecord} mutation
 	 */
 	observeMutations(mutation) {
-		// If nodes were added
-		if (mutation.addedNodes.length > 0) {
-			// Iterate over each added node
-			mutation.addedNodes.forEach(node => {
-				if (node.nodeType !== Node.ELEMENT_NODE) {
-					return;
-				}
+		// Iterate over each added node
+		mutation.addedNodes.forEach(node => {
+			if (node.nodeType !== Node.ELEMENT_NODE) {
+				return;
+			}
 
-				if (node.matches(this.selector)) {
-					this.eventHandler.add('click', this.openOverlay.bind(this), node);
-				}
+			if (node.matches(this.selector)) {
+				this.eventHandler.add('click', this.openOverlay.bind(this), node);
+			}
 
-				const links = node.querySelectorAll(this.selector);
-				links.forEach(link => {
-					this.eventHandler.add('click', this.openOverlay.bind(this), link);
-				});
-			})
-		}
+			const links = node.querySelectorAll(this.selector);
+			links.forEach(link => {
+				this.eventHandler.add('click', this.openOverlay.bind(this), link);
+			});
+		})
 	}
 }

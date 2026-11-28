@@ -120,10 +120,6 @@ export default class PageTemplatesController {
 	 * @param {MutationRecord} mutation - The mutation to observe.
 	 */
 	observeMutations(mutation) {
-		if (!mutation.addedNodes.length > 0) {
-			return;
-		}
-
 		mutation.addedNodes.forEach((node) => {
 			if (node.nodeType !== Node.ELEMENT_NODE) {
 				return;
