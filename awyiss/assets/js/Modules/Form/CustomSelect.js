@@ -694,6 +694,11 @@ export default class CustomSelect {
 
 		// If no option is highlighted, start with the first visible one
 		if (!currentOption) {
+			if (event.key === 'Enter') {
+				event.preventDefault();
+				return;
+			}
+
 			currentOption = optionsList.querySelector(`.${this.optionClass}:not(.Hidden, .Disabled)`);
 			if (currentOption) {
 				this.highlightedOptionMap.set(selectElement, currentOption);
