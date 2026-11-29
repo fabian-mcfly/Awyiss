@@ -176,8 +176,8 @@ export async function loadControllerClass(controllerClass) {
 
 /**
  * Add a click event listener to the dark mode switcher
- * This event listener toggles the class "🌚" on the HTML tag
- * and saves the user's preference in the database
+ * This event listener toggles the class "🌚" on the HTML tag and saves the user's preference in the database.
+ * The current mode is emitted for interested modules.
  */
 export function addDarkModeSwitcherEvent() {
 	// Get all .DarkModeSwitch-Link elements
@@ -216,9 +216,10 @@ export function addDarkModeSwitcherEvent() {
 			target.parentElement.classList.add('Active');
 
 			// If the fetch request is successful, toggle the class "🌚" on the HTML tag
-			document.documentElement.classList.toggle('🌚', target.classList.contains('DarkModeSwitch-Link-On'));
+			const darkMode = target.classList.contains('DarkModeSwitch-Link-On');
+			document.documentElement.classList.toggle('🌚', darkMode);
 
-			document.getElementById('clr-picker')?.classList.toggle('clr-dark', target.classList.contains('DarkModeSwitch-Link-On'));
+			document.dispatchEvent(new CustomEvent('awyiss:dark-mode-changed', {detail: {darkMode}}));
 		})
 		.catch(error => {
 			console.error('There has been a problem with your fetch operation:', error);

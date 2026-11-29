@@ -13,11 +13,16 @@ export default class Coloris {
 	 * @type {HTMLDivElement|null}
 	 */
 	static picker = null;
+	/**
+	 * Whether the dark mode event listener has been registered.
+	 * @type {boolean}
+	 */
+	static darkModeEventInitialized = false;
 
 	/**
 	 * @type {CanvasRenderingContext2D}
 	 */
-	static ctx = document.createElement('canvas').getContext('2d');
+	static ctx = Coloris.createEl('canvas').getContext('2d');
 
 	/**
 	 * @type {HTMLDivElement|null}
@@ -170,13 +175,44 @@ export default class Coloris {
 	};
 
 	/**
+	 * Shortcut for createElement with property and child support (replaces innerHTML usage).
+	 * @param {string} localName The type of element to be created.
+	 * @param {Partial<HTMLElement>} [properties] Key-value properties to assign to the created element.
+	 * @param {(string|Node)[]} [children] Child nodes to append to the created element.
+	 * @return {HTMLElement} The created element.
+	 */
+	static createEl(localName, properties = {}, children = []) {
+		const element = Object.assign(document.createElement(localName), properties);
+		element.replaceChildren(...children);
+
+		return element;
+	}
+
+	/**
 	 * Create a new instance of Coloris.
 	 * @param {object} options Configuration options.
 	 */
 	constructor(options = {}) {
+		this.#initDarkModeEvents();
 		this.configure(options);
 
 		this.init();
+	}
+
+	/**
+	 * Listen for dark mode changes emitted by the application.
+	 */
+	#initDarkModeEvents() {
+		if (Coloris.darkModeEventInitialized) {
+			return;
+		}
+
+		document.addEventListener('awyiss:dark-mode-changed', event => {
+			const darkMode = event.detail?.darkMode === true;
+			Coloris.picker?.classList.toggle('clr-dark', darkMode);
+		});
+
+		Coloris.darkModeEventInitialized = true;
 	}
 
 	/**
@@ -244,7 +280,7 @@ export default class Coloris {
 					if (options.themeMode === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
 						this.settings.themeMode = 'dark';
 					}
-					// The lack of a break statement is intentional
+				// The lack of a break statement is intentional
 				case 'theme':
 					if (options.theme) {
 						this.settings.theme = options.theme;
@@ -320,7 +356,7 @@ export default class Coloris {
 						if (options.clearButton.label) {
 							this.settings.clearLabel = options.clearButton.label;
 							if (Coloris.clearButton) {
-								Coloris.clearButton.innerHTML = this.settings.clearLabel;
+								Coloris.clearButton.textContent = this.settings.clearLabel;
 							}
 						}
 
@@ -335,7 +371,7 @@ export default class Coloris {
 				case 'clearLabel':
 					this.settings.clearLabel = options.clearLabel;
 					if (Coloris.clearButton) {
-						Coloris.clearButton.innerHTML = this.settings.clearLabel;
+						Coloris.clearButton.textContent = this.settings.clearLabel;
 					}
 					break;
 				case 'closeButton':
@@ -356,7 +392,7 @@ export default class Coloris {
 				case 'closeLabel':
 					this.settings.closeLabel = options.closeLabel;
 					if (Coloris.closeButton) {
-						Coloris.closeButton.innerHTML = this.settings.closeLabel;
+						Coloris.closeButton.textContent = this.settings.closeLabel;
 					}
 					break;
 				case 'a11y':
@@ -376,8 +412,8 @@ export default class Coloris {
 						const openLabel = this.getEl('clr-open-label');
 						const swatchLabel = this.getEl('clr-swatch-label');
 
-						openLabel.innerHTML = this.settings.a11y.open;
-						swatchLabel.innerHTML = this.settings.a11y.swatch;
+						openLabel.textContent = this.settings.a11y.open;
+						swatchLabel.textContent = this.settings.a11y.swatch;
 						Coloris.closeButton.setAttribute('aria-label', this.settings.a11y.close);
 						Coloris.clearButton.setAttribute('aria-label', this.settings.a11y.clear);
 						Coloris.hueSlider.setAttribute('aria-label', this.settings.a11y.hueSlider);
@@ -398,7 +434,7 @@ export default class Coloris {
 		}
 
 		const swatchesContainer = this.getEl('clr-swatches');
-		const swatches = document.createElement('div');
+		const swatches = Coloris.createEl('div');
 
 		// Clear current swatches
 		swatchesContainer.textContent = '';
@@ -411,13 +447,10 @@ export default class Coloris {
 			 */
 			(swatch, i) => {
 				// phpcs:disable
-				const button = document.createElement('button');
+				const button = Coloris.createEl('button', {type: 'button', id: "clr-swatch-" + i}, [swatch]);
 
-				button.setAttribute('type', "button");
-				button.setAttribute('id', "clr-swatch-" + i);
 				button.setAttribute('aria-labelledby', "clr-swatch-label clr-swatch-" + i);
 				button.style.color = swatch;
-				button.textContent = swatch;
 
 				swatches.appendChild(button);
 				// phpcs:enable
@@ -646,10 +679,10 @@ export default class Coloris {
 			this.wrapColorField(selector);
 		}
 		else if (Array.isArray(selector)) {
-			selector.forEach(this.wrapColorField);
+			selector.forEach(field => this.wrapColorField(field));
 		}
 		else {
-			document.querySelectorAll(selector).forEach(this.wrapColorField);
+			document.querySelectorAll(selector).forEach(field => this.wrapColorField(field));
 		}
 	}
 
@@ -661,16 +694,17 @@ export default class Coloris {
 		const parentNode = field.parentNode;
 
 		if (!parentNode.classList.contains('clr-field')) {
-			const wrapper = document.createElement('div');
 			let classes = 'clr-field';
 
 			if (this.settings.rtl || field.classList.contains('clr-rtl')) {
 				classes += ' clr-rtl';
 			}
 
-			wrapper.innerHTML = '<button type="button" aria-labelledby="clr-open-label"></button>';
+			const button = Coloris.createEl('button', {type: 'button'});
+			button.setAttribute('aria-labelledby', 'clr-open-label');
+
+			const wrapper = Coloris.createEl('div', {className: classes}, [button]);
 			parentNode.insertBefore(wrapper, field);
-			wrapper.className = classes;
 			wrapper.style.color = field.value;
 			wrapper.appendChild(field);
 		}
@@ -904,7 +938,7 @@ export default class Coloris {
 	 * @param {Object} rgba Red, green, blue and alpha values.
 	 * @param {Object} hsva Hue, saturation, value and alpha values.
 	 */
-	updateColor(rgba= {}, hsva= {}) {
+	updateColor(rgba = {}, hsva = {}) {
 		let format = this.settings.format;
 
 		for (const key in rgba) {
@@ -1216,7 +1250,7 @@ export default class Coloris {
 				}
 			});
 		}
-		// If the selector is not a string then it's a function
+			// If the selector is not a string then it's a function
 		// in which case we need a regular event listener
 		else {
 			fn = selector;
@@ -1232,51 +1266,79 @@ export default class Coloris {
 			return;
 		}
 
-		Coloris.picker = document.createElement('div');
-		Coloris.picker.setAttribute('id', 'clr-picker');
+		const a11y = this.settings.a11y;
+		const createEl = Coloris.createEl;
 
-		Coloris.picker.className = `clr-picker clr-${this.settings.theme} clr-${this.settings.themeMode}`;
+		Coloris.picker = createEl(
+			'div',
+			{id: 'clr-picker', className: `clr-picker clr-${this.settings.theme} clr-${this.settings.themeMode}`},
+			[
+				createEl('input', {
+					id: 'clr-color-value',
+					name: 'clr-color-value',
+					className: 'clr-color',
+					type: 'text',
+					value: '',
+					spellcheck: false,
+					ariaLabel: a11y.input
+				}),
+				createEl('div', {id: 'clr-color-area', className: 'clr-gradient', role: 'application', ariaLabel: a11y.instruction}, [
+					createEl('div', {id: 'clr-color-marker', className: 'clr-marker', tabIndex: 0})
+				]),
+				createEl('div', {className: 'clr-hue'}, [
+					createEl('input', {
+						id: 'clr-hue-slider',
+						name: 'clr-hue-slider',
+						type: 'range',
+						min: '0',
+						max: '360',
+						step: '1',
+						ariaLabel: a11y.hueSlider
+					}),
+					createEl('div', {id: 'clr-hue-marker'})
+				]),
+				createEl('div', {className: 'clr-alpha'}, [
+					createEl('input', {
+						id: 'clr-alpha-slider',
+						name: 'clr-alpha-slider',
+						type: 'range',
+						min: '0',
+						max: '100',
+						step: '1',
+						ariaLabel: a11y.alphaSlider
+					}),
+					createEl('div', {id: 'clr-alpha-marker'}),
+					createEl('span')
+				]),
+				createEl('div', {id: 'clr-format', className: 'clr-format'}, [
+					createEl('fieldset', {className: 'clr-segmented'}, [
+						createEl('legend', {}, [a11y.format]),
+						createEl('input', {id: 'clr-f1', type: 'radio', name: 'clr-format', value: 'hex'}),
+						createEl('label', {htmlFor: 'clr-f1'}, ['Hex']),
+						createEl('input', {id: 'clr-f2', type: 'radio', name: 'clr-format', value: 'rgb'}),
+						createEl('label', {htmlFor: 'clr-f2'}, ['RGB']),
+						createEl('input', {id: 'clr-f3', type: 'radio', name: 'clr-format', value: 'hsl'}),
+						createEl('label', {htmlFor: 'clr-f3'}, ['HSL']),
+						createEl('span')
+					])
+				]),
+				createEl('div', {id: 'clr-swatches', className: 'clr-swatches'}),
+				createEl('button', {type: 'button', id: 'clr-clear', className: 'clr-clear', ariaLabel: a11y.clear}, [
+					this.settings.clearLabel
+				]),
+				createEl('div', {id: 'clr-color-preview', className: 'clr-preview'}, [
+					createEl('button', {type: 'button', id: 'clr-close', className: 'clr-close', ariaLabel: a11y.close}, [
+						this.settings.closeLabel
+					])
+				]),
+				createEl('span', {id: 'clr-open-label', hidden: true}, [a11y.open]),
+				createEl('span', {id: 'clr-swatch-label', hidden: true}, [a11y.swatch])
+			]
+		);
 
 		Coloris.picker.setAttribute('data-minimal', this.settings.swatchesOnly);
 		Coloris.picker.setAttribute('data-alpha', this.settings.alpha);
 		Coloris.picker.setAttribute('data-inline', this.settings.inline);
-
-		// phpcs:disable
-		Coloris.picker.innerHTML = `
-			<input id="clr-color-value" name="clr-color-value" class="clr-color" type="text" value="" spellcheck="false" aria-label="${this.settings.a11y.input}">
-			<div id="clr-color-area" class="clr-gradient" role="application" aria-label="${this.settings.a11y.instruction}">
-				<div id="clr-color-marker" class="clr-marker" tabindex="0"></div>
-			</div>
-			<div class="clr-hue">
-				<input id="clr-hue-slider" name="clr-hue-slider" type="range" min="0" max="360" step="1" aria-label="${this.settings.a11y.hueSlider}">
-				<div id="clr-hue-marker"></div>
-			</div>
-			<div class="clr-alpha">
-				<input id="clr-alpha-slider" name="clr-alpha-slider" type="range" min="0" max="100" step="1" aria-label="${this.settings.a11y.alphaSlider}">
-				<div id="clr-alpha-marker"></div>
-				<span></span>
-			</div>
-			<div id="clr-format" class="clr-format">
-				<fieldset class="clr-segmented">
-				<legend>${this.settings.a11y.format}</legend>
-				<input id="clr-f1" type="radio" name="clr-format" value="hex">
-				<label for="clr-f1">Hex</label>
-				<input id="clr-f2" type="radio" name="clr-format" value="rgb">
-				<label for="clr-f2">RGB</label>
-				<input id="clr-f3" type="radio" name="clr-format" value="hsl">
-				<label for="clr-f3">HSL</label>
-				<span></span>
-				</fieldset>
-			</div>
-			<div id="clr-swatches" class="clr-swatches"></div>
-			<button type="button" id="clr-clear" class="clr-clear" aria-label="${this.settings.a11y.clear}">${this.settings.clearLabel}</button>
-			<div id="clr-color-preview" class="clr-preview">
-				<button type="button" id="clr-close" class="clr-close" aria-label="${this.settings.a11y.close}">${this.settings.closeLabel}</button>
-			</div>
-			<span id="clr-open-label" hidden>${this.settings.a11y.open}</span>
-			<span id="clr-swatch-label" hidden>${this.settings.a11y.swatch}</span>
-		`;
-		// phpcs:enable
 
 		if (this.container) {
 			this.container.appendChild(Coloris.picker);
@@ -1369,7 +1431,7 @@ export default class Coloris {
 			}
 
 			// Open the color picker
-			event.target.nextElementSibling.dispatchEvent(new Event('click', {bubbles: true}));
+			event.target.parentNode.querySelector('input')?.click();
 		});
 
 		this.#initAlphaSliderEvents();
@@ -1403,7 +1465,7 @@ export default class Coloris {
 		Coloris.clearButton = this.getEl('clr-clear');
 
 		Coloris.clearButton.style.display = this.settings.clearButton ? 'block' : 'none';
-		Coloris.clearButton.innerHTML = this.settings.clearLabel;
+		Coloris.clearButton.textContent = this.settings.clearLabel;
 
 		this.addListener(Coloris.clearButton, 'click', () => {
 			this.pickColor('');
@@ -1417,7 +1479,7 @@ export default class Coloris {
 	#initCloseButtonEvents() {
 		Coloris.closeButton = this.getEl('clr-close');
 
-		Coloris.closeButton.innerHTML = this.settings.closeLabel;
+		Coloris.closeButton.textContent = this.settings.closeLabel;
 
 		if (this.settings.closeButton) {
 			Coloris.picker.insertBefore(Coloris.closeButton, Coloris.colorPreview);
