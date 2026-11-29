@@ -69,8 +69,24 @@
 
 				{{ block('nestedListItemAuditInfo') }}
 
-				{{ block('nestedListActions') }}
+				{% set actions = block('nestedListActions') %}
+				{% if actions|trim is not empty %}
+					{{ actions|raw }}
+
+					{% block nestedListItemContextMenuButton %}
+						<button
+							type="button" class="ListItem-ContextMenuToggle"
+							popovertarget="ContextMenu-{{ entity.id }}"
+							aria-label="{{ __('actions') }}"></button>
+					{% endblock %}
+				{% endif %}
 			</div>
+
+			{% if actions|trim is not empty %}
+				<div id="ContextMenu-{{ entity.id }}" class="ListItem-ContextMenu" popover>
+					{{ actions|raw }}
+				</div>
+			{% endif %}
 		{% endblock %}
 
 		{% block nestedListChildren %}

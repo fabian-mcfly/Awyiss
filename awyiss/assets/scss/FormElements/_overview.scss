@@ -51,9 +51,7 @@
 						}
 
 						html.Scale-Small & {
-							@media screen and (width > 768px) {
-								line-height:30px;
-							}
+							line-height:30px;
 						}
 					}
 
@@ -64,9 +62,7 @@
 							line-height:36px;
 
 							html.Scale-Small & {
-								@media screen and (width > 768px) {
-									line-height:30px;
-								}
+								line-height:30px;
 							}
 						}
 					}
