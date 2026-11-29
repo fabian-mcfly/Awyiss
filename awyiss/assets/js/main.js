@@ -136,7 +136,6 @@ export const initializers = [
 	{name: 'titleSetter', initializer: () => new TitleSetter(), phase: 'ready'},
 	{name: 'translatableTexts', initializer: () => new TranslatableTexts(), phase: 'ready'},
 	{initializer: addDarkModeSwitcherEvent, phase: 'ready'},
-	{initializer: addLanguageSwitcherEvent, phase: 'ready'},
 	{initializer: addLinkSelectMouseEvent, phase: 'ready'},
 	{initializer: handleLabelKeypress, phase: 'ready'},
 	{initializer: handlePaginationForm, phase: 'ready'},
@@ -229,45 +228,6 @@ export function addDarkModeSwitcherEvent() {
 
 
 /**
- * Add a click event listener to the language switcher
- * This event listener toggles the visibility of the language switcher
- */
-export function addLanguageSwitcherEvent() {
-	const languageSwitcher = document.querySelector('.LanguageSwitcher');
-	if (!languageSwitcher) {
-		return;
-	}
-
-	// Toggle the visible class on .Languages when clicking .LanguageSwitcherLabel;
-	// Remove it when clicking outside .Languages
-	window.eventHandler.add('click', function (event) {
-		const languageSwitcherLabel = languageSwitcher.querySelector('.LanguageSwitcherLabel');
-		const languages = languageSwitcher.querySelector('.Languages');
-
-		// Toggle the visible class on .Languages when clicking .LanguageSwitcherLabel or its children
-		if (event.target === languageSwitcherLabel || languageSwitcherLabel.contains(event.target)) {
-			languageSwitcherLabel.classList.toggle('Visible');
-			languages.classList.toggle('Visible');
-		}
-		else if (!event.target.closest('.Languages')) {
-			languageSwitcherLabel.classList.remove('Visible');
-			languages.classList.remove('Visible');
-		}
-	});
-
-	// Find all images and create a duplicate of them as background images
-	const images = languageSwitcher.querySelectorAll('img');
-	images.forEach((image) => {
-		const clone = image.cloneNode();
-		clone.classList.add('BackgroundImage');
-
-		// Add the background image to the parent element
-		image.parentElement.appendChild(clone);
-	});
-}
-
-
-/**
  * Add a mouseenter event listener to the link select elements
  * This event listener scrolls to the active item in the link select
  * @returns {void}
@@ -298,7 +258,12 @@ export function handleLabelKeypress() {
 	const event = function (event) {
 		if (event.code === 'Enter' || event.code === 'Space') {
 			const input = document.getElementById(event.target.htmlFor);
-			input.checked = !input.checked;
+
+			if (!input || !['checkbox', 'radio'].includes(input.type)) {
+				return;
+			}
+
+			input.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}));
 			event.preventDefault();
 		}
 	};

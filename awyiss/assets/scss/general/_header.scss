@@ -168,6 +168,7 @@
 			font-size:0;
 			line-height:0;
 			position:relative;
+			anchor-name:--language-switcher;
 			overflow:hidden;
 			transition:background-color .3s ease-in-out;
 
@@ -182,7 +183,7 @@
 			}
 
 			&:is(
-				.Visible,
+				:has(~ .Languages:popover-open),
 				:hover,
 				:focus-visible
 			) {
@@ -191,7 +192,7 @@
 				}
 			}
 
-			&.Visible {
+			&:has(~ .Languages:popover-open) {
 				background-color:var(--colorSuccess);
 			}
 
@@ -221,20 +222,21 @@
 			background-color:var(--backgroundColorMenu);
 			border-radius:5px;
 			margin-top:4px;
-			position:absolute;
-			top:100%;
-			left:5px;
+			position:fixed;
+			position-anchor:--language-switcher;
+			top:anchor(bottom);
+			left:anchor(left);
 			opacity:0;
 			visibility:hidden;
 			overflow:hidden;
 			transition:opacity .3s ease-in-out, visibility 0s linear .3s;
 
 			@media screen and (width <= 580px) {
-				right:5px;
+				right:anchor(right);
 				left:auto;
 			}
 
-			&.Visible {
+			&:popover-open {
 				opacity:inherit;
 				visibility:inherit;
 				transition-delay:0s;
@@ -261,7 +263,7 @@
 			a {
 				display:block;
 				padding:10px 0;
-				color:inherit;
+				color:var(--colorBright);
 				line-height:1.5;
 				white-space:nowrap;
 				position:relative;

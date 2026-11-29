@@ -21,16 +21,18 @@
 {% set currentAction = _view.getRequest().getParam('action') %}
 
 <div class="LanguageSwitcher">
-	<button class="Button LanguageSwitcherLabel">
+	<button class="Button LanguageSwitcherLabel" popovertarget="LanguageSwitcher-Languages">
 		<img src="{{ UrlHelper.build('/awyiss/assets/img/countries/' ~ currentLanguage.shortcode ~'.svg') }}" alt="{{ currentLanguage.title }}">
+		<img src="{{ UrlHelper.build('/awyiss/assets/img/countries/' ~ currentLanguage.shortcode ~'.svg') }}" alt="{{ currentLanguage.title }}" class="BackgroundImage">
 		{{ currentLanguage.title }}
 	</button>
 
-	<ul class="Languages">
+	<ul class="Languages" id="LanguageSwitcher-Languages" popover>
 		{% for language in languages %}
 			<li class="Language{% if language.shortcode == currentLanguage.shortcode %} Active{% endif %}">
 				{% set icon %}
 					<img src="{{ UrlHelper.build('/awyiss/assets/img/countries/' ~ language.shortcode ~'.svg') }}" alt="{{ language.title }}">
+					<img src="{{ UrlHelper.build('/awyiss/assets/img/countries/' ~ language.shortcode ~'.svg') }}" alt="{{ language.title }}" class="BackgroundImage">
 				{% endset %}
 				{{ HtmlHelper.link(icon ~ language.title, {lang: language.shortcode, action: currentAction == 'edit' ? 'overview' : null}, {
 					escape: false,
