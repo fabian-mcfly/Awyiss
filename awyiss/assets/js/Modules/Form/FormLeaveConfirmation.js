@@ -1,7 +1,5 @@
 //noinspection JSUnusedGlobalSymbols
 
-import CustomMouseEvent from 'CustomMouseEvent';
-
 /**
  * The FormLeaveConfirmation class provides a way to prevent users from accidentally leaving a form with unsaved changes.
  * It listens for input changes on forms, clicks on links within the document, and form submit events.
@@ -33,6 +31,7 @@ export default class FormLeaveConfirmation {
 	constructor() {
 		// Listen for input changes on forms
 		this.eventHandler.add('input', this.handleInputEvent.bind(this));
+		window.buttonHandler.registerConfirmationProvider(this.handleConfirmation.bind(this));
 
 		// Create the custom dialog
 		this.createDialog();
@@ -78,28 +77,44 @@ export default class FormLeaveConfirmation {
 
 	/**
 	 * Handle navigation attempts by intercepting clicks on links within the document.
-	 * @param event
+	 * @param {Event} event - The click event.
+	 * @returns {Promise<void>}
 	 */
-	handleNavigationAttempt(event) {
-		if (event.defaultPrevented || event.sentFromFormLeaveConfirmDialog || event.target.tagName !== 'A' || !this.isFormChanged) {
+	async handleNavigationAttempt(event) {
+		const target = event.target.closest?.('a');
+		if (event.defaultPrevented || !target || this.isFormSubmitting || !this.isFormChanged) {
 			return;
 		}
 
-		if (event.target.closest('.jodit')) {
+		if (target.closest('.jodit')) {
 			return;
 		}
 
 		event.preventDefault();
 
-		this.showCustomDialog(() => {
-			const newEvent = new CustomMouseEvent('click', {sentFromFormLeaveConfirmDialog: true}, {
-				bubbles: true,
-				cancelable: true,
-				view: window
-			});
+		if (await this.showCustomDialog()) {
+			this.isFormSubmitting = true;
+			target.click();
+		}
+	}
 
-			// Dispatch the event
-			event.target.dispatchEvent(newEvent);
+	/**
+	 * Request confirmation before a confirmed action continues.
+	 * @param {Event} event - The original click event.
+	 * @param {HTMLElement} target - The clicked action element.
+	 * @returns {Promise<boolean>|undefined} The confirmation result when navigation requires confirmation.
+	 */
+	handleConfirmation(event, target) {
+		if (!this.isFormChanged || !target.matches('a') || target.closest('.jodit')) {
+			return;
+		}
+
+		return this.showCustomDialog().then(confirmed => {
+			if (confirmed) {
+				this.isFormSubmitting = true;
+			}
+
+			return confirmed;
 		});
 	}
 
@@ -163,35 +178,37 @@ export default class FormLeaveConfirmation {
 			this.dialog.confirmStay = document.getElementById('FormLeaveConfirmDialog-Button-Stay');
 		}
 
-		// Attach close event handler
-		this.eventHandler.add('click', function () {
-			this.dialog.close();
-		}.bind(this), this.dialog.confirmStay);
 	}
 
 	/**
-	 * Show the custom dialog.
-	 * @param onConfirm
+	 * Show the custom dialog and resolve with the user's decision.
+	 * @returns {Promise<boolean>} Whether leaving the form was confirmed.
 	 */
-	showCustomDialog(onConfirm) {
-		const confirmLeaveButton = this.dialog.confirmLeave;
+	showCustomDialog() {
+		return new Promise(resolve => {
+			let settled = false;
+			const finish = result => {
+				if (settled) {
+					return;
+				}
 
-		// Remove any existing event listeners
-		const newConfirmLeaveButton = confirmLeaveButton.cloneNode(true);
-		this.dialog.replaceChild(newConfirmLeaveButton, confirmLeaveButton);
-		this.dialog.confirmLeave = newConfirmLeaveButton;
+				settled = true;
+				this.eventHandler.remove('click', handleLeave, this.dialog.confirmLeave);
+				this.eventHandler.remove('click', handleStay, this.dialog.confirmStay);
+				this.dialog.removeEventListener('cancel', handleCancel);
+				this.dialog.close();
+				resolve(result);
+			};
+			const handleLeave = () => finish(true);
+			const handleStay = () => finish(false);
+			const handleCancel = () => finish(false);
 
-		// Confirm navigation
-		this.eventHandler.add('click', function () {
-			this.dialog.close();
-			this.isFormSubmitting = true;
-
-			// Navigate away or perform the action that was intercepted
-			onConfirm();
-		}.bind(this), this.dialog.confirmLeave);
-
-		this.dialog.showModal();
-		this.dialog.focus();
+			this.eventHandler.add('click', handleLeave, this.dialog.confirmLeave);
+			this.eventHandler.add('click', handleStay, this.dialog.confirmStay);
+			this.dialog.addEventListener('cancel', handleCancel, {once: true});
+			this.dialog.showModal();
+			this.dialog.focus();
+		});
 	}
 
 

@@ -104,7 +104,11 @@ export default class OverlayForm {
 			closeButtons.forEach(closeButton => {
 				this.eventHandler.add('click', () => {
 					if (window.formLeaveConfirmation.isFormChanged) {
-						window.formLeaveConfirmation.showCustomDialog(() => {
+						window.formLeaveConfirmation.showCustomDialog().then(confirmed => {
+							if (!confirmed) {
+								return;
+							}
+
 							window.formLeaveConfirmation.unlock();
 							window.parent.postMessage('closeOverlayForm', window.location.origin);
 						});
@@ -149,7 +153,12 @@ export default class OverlayForm {
 		}
 	}
 
-	handleRequestClose(event) {
+	/**
+	 * Ask the iframe form for confirmation before closing the overlay.
+	 * @param {Event} event - The cancel event raised by the overlay dialog.
+	 * @returns {Promise<void>}
+	 */
+	async handleRequestClose(event) {
 		// Get the iframe's window
 		const iframeWindow = this.iframe.contentWindow;
 
@@ -159,10 +168,11 @@ export default class OverlayForm {
 
 		event.preventDefault();
 
-		iframeWindow.formLeaveConfirmation.showCustomDialog(() => {
+		const confirmed = await iframeWindow.formLeaveConfirmation.showCustomDialog();
+		if (confirmed) {
 			iframeWindow.formLeaveConfirmation.unlock();
 			this.closeOverlay();
-		});
+		}
 	}
 
 	/**

@@ -1,7 +1,5 @@
 //noinspection JSUnusedGlobalSymbols
 
-import CustomMouseEvent from 'CustomMouseEvent';
-
 /**
  * ButtonHandler class
  * This class is used to handle mouseenter and mouseleave events on a set of elements.
@@ -23,6 +21,11 @@ export default class ButtonHandler {
 	 * @type {Array<{callback: function, priority: number}>}
 	 */
 	confirmationProviders = [];
+	/**
+	 * Elements whose next native click has already passed confirmation.
+	 * @type {WeakSet<HTMLElement>}
+	 */
+	confirmedTargets = new WeakSet();
 	/**
 	 * The event handler instance.
 	 * @type {EventHandler}
@@ -308,44 +311,40 @@ export default class ButtonHandler {
 	}
 
 	/**
-	 * This is responsible for handling click events.
-	 * It checks if the clicked element has the 'data-confirm' attribute and, if so, prevents the default action and stops propagation.
-	 * It then updates the message and title of the dialog and shows the dialog.
+	 * Handle clicks on elements that require confirmation.
+	 * It prevents the default action while confirmation is pending and executes the action after all confirmations succeed.
 	 *
 	 * @param {Event} event - The click event.
 	 */
 	handleClick(event) {
-		// noinspection JSUnresolvedReference
-		if (
-			// If the clicked element doesn't have the 'data-confirm' attribute
-			!event.target.hasAttribute('data-confirm') ||
-			// or if the event was sent from the confirm dialog
-			event.sentFromConfirmDialog ||
-			// or if the event was sent from the form leave confirm dialog
-			event.sentFromFormLeaveConfirmDialog
-		) {
-			// do nothing here
+		const target = event.target.closest?.('[data-confirm]');
+		if (!target) {
+			return;
+		}
+
+		if (this.confirmedTargets.has(target)) {
+			this.confirmedTargets.delete(target);
 			return;
 		}
 
 		event.preventDefault();
 		event.stopPropagation();
 
-		this.dialog.message.textContent = event.target.dataset.confirm;
-		this.dialog.dataset.title = event.target.dataset.confirmTitle ?? 'Confirm';
+		this.dialog.message.textContent = target.dataset.confirm;
+		this.dialog.dataset.title = target.dataset.confirmTitle ?? 'Confirm';
 
 		// Update the text content of the buttons if they have the data-confirm-yes and data-confirm-no attributes
-		if (event.target.dataset.confirmYes) {
+		if (target.dataset.confirmYes) {
 			// Update the first text node within the button
-			this.dialog.confirmYes.firstChild.nodeValue = event.target.dataset.confirmYes;
-			this.dialog.confirmYes.title = event.target.dataset.confirmYes;
+			this.dialog.confirmYes.firstChild.nodeValue = target.dataset.confirmYes;
+			this.dialog.confirmYes.title = target.dataset.confirmYes;
 
 			// Remove all classes except 'Button'
 			this.dialog.confirmYes.className = 'Button';
 
 			// Add the yes class to the button, if it exists
-			if (event.target.dataset.confirmYesClass) {
-				let classes = event.target.dataset.confirmYesClass;
+			if (target.dataset.confirmYesClass) {
+				let classes = target.dataset.confirmYesClass;
 				if (!Array.isArray(classes)) {
 					classes = classes.includes(' ') ? classes.split(' ') : [classes];
 				}
@@ -353,16 +352,16 @@ export default class ButtonHandler {
 			}
 		}
 
-		if (event.target.dataset.confirmNo) {
-			this.dialog.confirmNo.firstChild.nodeValue = event.target.dataset.confirmNo;
-			this.dialog.confirmNo.title = event.target.dataset.confirmNo;
+		if (target.dataset.confirmNo) {
+			this.dialog.confirmNo.firstChild.nodeValue = target.dataset.confirmNo;
+			this.dialog.confirmNo.title = target.dataset.confirmNo;
 
 			// Remove all classes except 'Button'
 			this.dialog.confirmNo.className = 'Button Button-Close';
 
 			// Add the no class to the button, if it exists
-			if (event.target.dataset.confirmNoClass) {
-				let classes = event.target.dataset.confirmNoClass;
+			if (target.dataset.confirmNoClass) {
+				let classes = target.dataset.confirmNoClass;
 				if (!Array.isArray(classes)) {
 					classes = classes.includes(' ') ? classes.split(' ') : [classes];
 				}
@@ -371,18 +370,19 @@ export default class ButtonHandler {
 		}
 
 		this.cleanupConfirmHandler();
-		this.boundClick = this.handleConfirm.bind(this, event, event.target);
+		this.boundClick = this.handleConfirm.bind(this, event, target);
 		this.eventHandler.add('click', this.boundClick, this.dialog.confirmYes);
 
-		this.target = event.target;
+		this.target = target;
 		this.dialog.showModal();
 		this.dialog.focus();
 	}
 
 	/**
-	 * Submit a confirmed postLink action using a dynamically created form.
+	 * Execute an action after all confirmation steps have succeeded.
 	 * @param {Event} originalEvent - The original click event.
 	 * @param {HTMLElement} target - The confirmed action element.
+	 * @returns {Promise<void>}
 	 */
 	async handleConfirm(originalEvent, target) {
 		this.cleanupConfirmHandler();
@@ -401,16 +401,23 @@ export default class ButtonHandler {
 		}
 
 
-		// In case the target element is not a link or part of a form, resend a new event.
-		// This way, the event can be caught by other event listeners that might be listening for it, yet we were able to get a confirmation.
-		const newEvent = new CustomMouseEvent('click', {sentFromConfirmDialog: true}, {
-			bubbles: true,
-			cancelable: true,
-			view: window
-		});
+		if (target instanceof HTMLAnchorElement) {
+			this.confirmedTargets.add(target);
+			target.click();
+			return;
+		}
 
-		// Dispatch the event on the same target as the original event
-		target.dispatchEvent(newEvent);
+		if (
+			target.form &&
+			target.matches('button:not([type]), button[type="submit"], input[type="submit"], input[type="image"]')
+		) {
+			target.form.requestSubmit(target);
+			return;
+		}
+
+		// Preserve custom click handlers for uncommon actionable elements without exposing confirmation state on the event.
+		this.confirmedTargets.add(target);
+		target.click();
 	}
 
 	/**
@@ -600,7 +607,8 @@ export default class ButtonHandler {
 
 	/**
 	 * This function extracts the elementSelector and hoverSelector from a parameter.
-	 * @param {string|object} param - The parameter to extract from. It can be a string or an object with `elementSelector` and `hoverSelector` properties.
+	 * @param {string|object} param - The parameter to extract from.
+	 *   It can be a string or an object with `elementSelector` and `hoverSelector` properties.
 	 * @returns {Array} An array containing the elementSelector and hoverSelector.
 	 */
 	extractSelectors(param) {
