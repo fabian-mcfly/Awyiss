@@ -606,7 +606,7 @@ export default class Overlay {
 		window.addEventListener('message', (event) => {
 			if (
 				event.origin !== window.location.origin ||
-				event.source !== this.iframe.contentWindow
+				event.source !== this.iframe?.contentWindow
 			) {
 				return;
 			}
