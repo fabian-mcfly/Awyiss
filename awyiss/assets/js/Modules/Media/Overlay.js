@@ -300,8 +300,8 @@ export default class Overlay {
 
 		this.sortable = new Sortable(this.mediaList, {
 			deleteButtons: this.element.querySelectorAll('.ButtonArea .Button-Delete'),
-			saveOrderButtons: this.element.querySelectorAll('.Button-SaveSystemOrder'),
-			useFilesButtons: this.element.querySelectorAll('.Button-UseFiles'),
+			saveOrderButtons: this.element.querySelectorAll('.ButtonArea .Button-SaveSystemOrder'),
+			useFilesButtons: this.element.querySelectorAll('.ButtonArea .Button-UseFiles'),
 		});
 		this.sortable.overlay = this;
 

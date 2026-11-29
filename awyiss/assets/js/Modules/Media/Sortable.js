@@ -58,9 +58,9 @@ export default class Sortable {
 		this.mediaList = mediaList;
 
 		const defaultSettings = {
-			deleteButtons: document.querySelectorAll('.Button-Delete'),
-			saveOrderButtons: document.querySelectorAll('.Button-SaveSystemOrder'),
-			useFilesButtons: document.querySelectorAll('.Button-UseFiles'),
+			deleteButtons: document.querySelectorAll('.ButtonArea .Button-Delete'),
+			saveOrderButtons: document.querySelectorAll('.ButtonArea .Button-SaveSystemOrder'),
+			useFilesButtons: document.querySelectorAll('.ButtonArea .Button-UseFiles'),
 		}
 
 		for (const key in defaultSettings) {
