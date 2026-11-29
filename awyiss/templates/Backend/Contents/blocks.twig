@@ -274,12 +274,13 @@
 {% block formControlCssClass %}
 	{% set cssDialogButton %}
 		{{ FormHelper.button(__('edit_css'), {
-			class: 'Button Button-Style ShowDialog InFieldButton' ~ (
+			class: 'Button Button-Style InFieldButton' ~ (
 				settings.content.error('css') ? ' Button-Error' :
 				(settings.content.css|length ? ' Button-Success' : '')
 			),
 			type: 'button',
-			'data-dialog': 'CssDialog',
+			'commandfor': 'CssDialog',
+			'command': 'show-modal',
 		}) }}
 	{% endset %}
 

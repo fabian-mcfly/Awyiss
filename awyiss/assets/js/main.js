@@ -17,7 +17,6 @@ import FooterReveal from 'FooterReveal';
 import FormLeaveConfirmation from 'Form/FormLeaveConfirmation';
 import FormLock from 'Form/FormLock';
 import FormUpdater from 'Form/FormUpdater';
-import GenericDialog from 'GenericDialog';
 import IdentifierAutofill from 'Form/IdentifierAutofill';
 import InputListManager from 'Form/InputListManager';
 import LinkHelperDialog from 'Form/LinkHelperDialog';
@@ -122,7 +121,6 @@ export const initializers = [
 	{name: 'fieldsetManager', initializer: () => new FieldsetManager(), phase: 'ready'},
 	{name: 'formLeaveConfirmation', initializer: () => new FormLeaveConfirmation(), phase: 'ready'},
 	{name: 'formLock', initializer: () => new FormLock(), phase: 'ready'},
-	{name: 'genericDialog', initializer: () => new GenericDialog(), phase: 'ready'},
 	{name: 'formUpdater', initializer: () => new FormUpdater(), phase: 'ready'},
 	{name: 'identifierAutofill', initializer: () => new IdentifierAutofill(), phase: 'ready'},
 	{name: 'inputListManager', initializer: () => new InputListManager(), phase: 'ready'},
