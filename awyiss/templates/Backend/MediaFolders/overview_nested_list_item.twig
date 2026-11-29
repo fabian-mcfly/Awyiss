@@ -31,6 +31,8 @@
 
 		{{ block('nestedListActionsEdit') }}
 
-		{{ block('nestedListActionsDelete') }}
+		{% if entity.id != 1 %}
+			{{ block('nestedListActionsDelete') }}
+		{% endif %}
 	</span>
 {% endblock %}

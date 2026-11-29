@@ -34,7 +34,9 @@
 
 			{{ block('tableOverviewCellActionsUpdate') }}
 
-			{{ block('tableOverviewCellActionsDelete') }}
+			{% if entity.id != 1 %}
+				{{ block('tableOverviewCellActionsDelete') }}
+			{% endif %}
 		</div>
 	</td>
 {% endblock %}
