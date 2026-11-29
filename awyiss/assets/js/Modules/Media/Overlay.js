@@ -745,7 +745,11 @@ export default class Overlay {
 		}
 
 		// Disable the delete buttons
-		this.sortable.deleteButtons.forEach(button => button.disabled = true);
+		this.sortable.deleteButtons.forEach(button => {
+			// Trigger ButtonHandler before disabling the button because disabled buttons do not receive pointer events.
+			button.dispatchEvent(new MouseEvent('mouseleave'));
+			button.disabled = true;
+		});
 
 		if (this.upload) {
 			// Update the media folder ID in the upload instance
@@ -801,6 +805,8 @@ export default class Overlay {
 		}
 
 		this.sortable.saveOrderButtons.forEach(button => {
+			// Trigger ButtonHandler before disabling the button because disabled buttons do not receive pointer events.
+			button.dispatchEvent(new MouseEvent('mouseleave'));
 			button.disabled = true;
 			button.classList.toggle('Button-Success', false);
 		});

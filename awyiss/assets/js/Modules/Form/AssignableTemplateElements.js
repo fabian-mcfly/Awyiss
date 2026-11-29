@@ -175,13 +175,8 @@ export default class AssignableTemplateElements {
 		button.classList.toggle('Button-Add');
 		button.classList.toggle('Button-Delete');
 
-		// Reset width and height of the button since the moved button
-		// will not have its mouseleave event triggered
-		const hoverElement = button.querySelector('.Hover');
-		if (hoverElement) {
-			hoverElement.style.width = '';
-			hoverElement.style.height = '';
-		}
+		// Trigger ButtonHandler because moving the button does not trigger a native mouseleave event.
+		button.dispatchEvent(new MouseEvent('mouseleave'));
 
 		if (added) {
 			setTimeout(() => item.scrollIntoView({behavior: 'smooth', block: 'center'}), 300);

@@ -199,6 +199,10 @@ export default class Sortable {
 		const isDefaultOrder = this.isDefaultOrder() || existingItems.length === 0;
 
 		this.saveOrderButtons.forEach(button => {
+			if (isDefaultOrder) {
+				// Trigger ButtonHandler before disabling the button because disabled buttons do not receive pointer events.
+				button.dispatchEvent(new MouseEvent('mouseleave'));
+			}
 			button.disabled = isDefaultOrder;
 			button.classList.toggle('Button-Success', !isDefaultOrder);
 		});
@@ -386,16 +390,10 @@ export default class Sortable {
 
 			// Disable the save button after successful POST request
 			this.saveOrderButtons.forEach(button => {
+				// Trigger ButtonHandler before disabling the button because disabled buttons do not receive pointer events.
+				button.dispatchEvent(new MouseEvent('mouseleave'));
 				button.disabled = true;
 				button.classList.remove('Button-Success');
-
-				// Reset width and height of the button since disabled buttons have no pointer events
-				// so the mouse leave event won't be triggered
-				const hoverElement = button.querySelector('.Hover');
-				if (hoverElement) {
-					hoverElement.style.width = '';
-					hoverElement.style.height = '';
-				}
 			});
 
 			// Update the default order to the current order
@@ -446,11 +444,21 @@ export default class Sortable {
 				mediaLimit = parseInt(this.overlay.opener.mediaLimit) || false;
 			}
 
-			button.disabled = noOpener || selectedItemsLength === 0 || (mediaLimit !== false && selectedItemsLength > mediaLimit);
+			const disabled = noOpener || selectedItemsLength === 0 || (mediaLimit !== false && selectedItemsLength > mediaLimit);
+			if (disabled) {
+				// Trigger ButtonHandler before disabling the button because disabled buttons do not receive pointer events.
+				button.dispatchEvent(new MouseEvent('mouseleave'));
+			}
+			button.disabled = disabled;
 		});
 
 		this.deleteButtons.forEach(button => {
-			button.disabled = selectedItemsLength === 0;
+			const disabled = selectedItemsLength === 0;
+			if (disabled) {
+				// Trigger ButtonHandler before disabling the button because disabled buttons do not receive pointer events.
+				button.dispatchEvent(new MouseEvent('mouseleave'));
+			}
+			button.disabled = disabled;
 		});
 	}
 }

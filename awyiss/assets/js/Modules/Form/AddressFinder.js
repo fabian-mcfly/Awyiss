@@ -92,13 +92,8 @@ export default class AddressFinder {
 			button.appendChild(document.createElement('div')).className = 'Loading';
 		}
 
-		// Reset width and height of the button since disabled buttons have no pointer events
-		// so the mouse leave event won't be triggered
-		const hoverElement = button.querySelector('.Hover');
-		if (hoverElement) {
-			hoverElement.style.width = '';
-			hoverElement.style.height = '';
-		}
+		// Trigger ButtonHandler because FetchInProgress prevents the native mouseleave event.
+		button.dispatchEvent(new MouseEvent('mouseleave'));
 
 
 		const search = input.value;

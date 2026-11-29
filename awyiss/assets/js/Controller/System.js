@@ -38,13 +38,8 @@ export default class SystemController {
 			}
 			clearCacheButton.classList.add('FetchInProgress');
 
-			// Reset width and height of the button since disabled buttons have no pointer events
-			// so the mouse leave event won't be triggered
-			const hoverElement = clearCacheButton.querySelector('.Hover');
-			if (hoverElement) {
-				hoverElement.style.width = '';
-				hoverElement.style.height = '';
-			}
+			// Trigger ButtonHandler because FetchInProgress prevents the native mouseleave event.
+			clearCacheButton.dispatchEvent(new MouseEvent('mouseleave'));
 		});
 
 		// Send the request

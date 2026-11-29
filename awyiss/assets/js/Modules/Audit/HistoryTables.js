@@ -389,28 +389,20 @@ export default class HistoryTables {
 
 		// Toggle the buttons
 		const prev = slider.parentElement.querySelector('.AuditHistory-Slider-Prev');
-		prev.disabled = index === 0;
-		if (prev.disabled && prev.querySelector('.Hover')) {
-			// Reset width and height of the button since disabled buttons have no pointer events,
-			// so the mouse leave event won't be triggered
-			const hoverElement = prev.querySelector('.Hover');
-			if (hoverElement) {
-				hoverElement.style.width = '';
-				hoverElement.style.height = '';
-			}
+		const prevDisabled = index === 0;
+		if (prevDisabled) {
+			// Trigger ButtonHandler before disabling the button because disabled buttons do not receive pointer events.
+			prev.dispatchEvent(new MouseEvent('mouseleave'));
 		}
+		prev.disabled = prevDisabled;
 
 		const next = slider.parentElement.querySelector('.AuditHistory-Slider-Next');
-		next.disabled = index === slider.children.length - 1;
-		if (next.disabled && next.querySelector('.Hover')) {
-			// Reset width and height of the button since disabled buttons have no pointer events,
-			// so the mouse leave event won't be triggered
-			const hoverElement = next.querySelector('.Hover');
-			if (hoverElement) {
-				hoverElement.style.width = '';
-				hoverElement.style.height = '';
-			}
+		const nextDisabled = index === slider.children.length - 1;
+		if (nextDisabled) {
+			// Trigger ButtonHandler before disabling the button because disabled buttons do not receive pointer events.
+			next.dispatchEvent(new MouseEvent('mouseleave'));
 		}
+		next.disabled = nextDisabled;
 
 		// Set the current table to be active
 		// and set all other tables to be inactive

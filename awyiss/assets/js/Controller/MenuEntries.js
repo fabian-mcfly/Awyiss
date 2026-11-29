@@ -40,6 +40,8 @@ export default class MenuEntriesController {
 
 					// Disable the save buttons as the order is the default order
 					this.saveOrderButtons.forEach(button => {
+						// Trigger ButtonHandler before disabling the button because disabled buttons do not receive pointer events.
+						button.dispatchEvent(new MouseEvent('mouseleave'));
 						button.disabled = true;
 						button.classList.toggle('Button-Success', false);
 					});

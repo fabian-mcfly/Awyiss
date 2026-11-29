@@ -442,6 +442,10 @@ export default class NestedListHandler {
 		// Enable or disable the save buttons based on the current order
 		const isDefaultOrder = this.isDefaultOrder();
 		this.saveOrderButtons.forEach(button => {
+			if (isDefaultOrder) {
+				// Trigger ButtonHandler before disabling the button because disabled buttons do not receive pointer events.
+				button.dispatchEvent(new MouseEvent('mouseleave'));
+			}
 			button.disabled = isDefaultOrder;
 			button.classList.toggle('Button-Success', !isDefaultOrder);
 		});
@@ -840,16 +844,10 @@ export default class NestedListHandler {
 
 			// Disable the save button after successful POST request
 			this.saveOrderButtons.forEach(button => {
+				// Trigger the leave handling before disabling the button because disabled buttons do not receive pointer events.
+				button.dispatchEvent(new MouseEvent('mouseleave'));
 				button.disabled = true;
 				button.classList.remove('Button-Success');
-
-				// Reset width and height of the button since disabled buttons have no pointer events
-				// so the mouse leave event won't be triggered
-				const hoverElement = button.querySelector('.Hover');
-				if (hoverElement) {
-					hoverElement.style.width = '';
-					hoverElement.style.height = '';
-				}
 			});
 
 			this.defaultOrder = this.getOrderWithLevels();

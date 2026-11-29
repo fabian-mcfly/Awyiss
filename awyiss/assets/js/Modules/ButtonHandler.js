@@ -59,9 +59,6 @@ export default class ButtonHandler {
 					// Add each element to the elements array and initialize its hover element
 					this.addElement(element, hoverSelector);
 				});
-
-				// Add the elements to the elements array
-				this.elements = this.elements.concat(elements);
 			});
 
 			this.observer.addObserver(this.observeMutations.bind(this));
@@ -86,7 +83,7 @@ export default class ButtonHandler {
 	 * It then checks if the hoverParent already contains a hoverElement. If not, it creates a new hoverElement and appends it to the hoverParent.
 	 *
 	 * It also adds a mousemove event listener to the hoverParent.
-	 * This listener calculates the relative mouse position within the hoverParent and updates the hoverElement's position accordingly.
+	 * This listener schedules an update for the latest mouse position and updates the hoverElement's position accordingly.
 	 *
 	 * Finally, it sets the hoverElement as a property of the element and adds the element to the elements array.
 	 *
@@ -95,6 +92,10 @@ export default class ButtonHandler {
 	 *  If not provided, the element itself will be used as the hoverParent.
 	 */
 	addElement(element, hoverSelector) {
+		if (this.elements.includes(element)) {
+			return;
+		}
+
 		if (element.closest('.tox-listboxfield')) {
 			return;
 		}
@@ -118,35 +119,50 @@ export default class ButtonHandler {
 			hoverParent.appendChild(hoverElement);
 		}
 
+		let frameRequested = false;
+		let latestEvent;
+
 		// Add a mousemove event listener to the hoverParent
 		this.eventHandler.add('mousemove', event => {
-			const rect = hoverParent.getBoundingClientRect();
-			const parentWidth = hoverParent.offsetWidth;
-			let x = event.clientX - rect.left - parentWidth / 2; // Center the x-coordinate
+			latestEvent = event;
 
-			// Initialize y at its maximum value (0, since we want to go from 0 to -15)
-			let y = 0;
-
-			// Calculate distance from the cursor to the left edge
-			const distToLeftEdge = event.clientX - rect.left;
-			// Calculate distance from the cursor to the right edge
-			const distToRightEdge = rect.right - event.clientX;
-
-			// If within 30px of the left edge, decrease y
-			if (distToLeftEdge < 30) {
-				y = -5 * (1 - (distToLeftEdge / 30));
-			}
-			// If within 30px of the right edge, decrease y
-			else if (distToRightEdge < 30) {
-				y = -5 * (1 - (distToRightEdge / 30));
+			if (frameRequested) {
+				return;
 			}
 
-			// Round the x and y values
-			x = Math.round(x);
-			y = Math.round(y);
+			frameRequested = true;
+			requestAnimationFrame(() => {
+				frameRequested = false;
 
-			hoverParent.style.setProperty('--x', `${x}px`);
-			hoverParent.style.setProperty('--y', `${y}px`);
+				const currentEvent = latestEvent;
+				const rect = hoverParent.getBoundingClientRect();
+				const parentWidth = hoverParent.offsetWidth;
+				let x = currentEvent.clientX - rect.left - parentWidth / 2; // Center the x-coordinate
+
+				// Initialize y at its maximum value (0, since we want to go from 0 to -15)
+				let y = 0;
+
+				// Calculate distance from the cursor to the left edge
+				const distToLeftEdge = currentEvent.clientX - rect.left;
+				// Calculate distance from the cursor to the right edge
+				const distToRightEdge = rect.right - currentEvent.clientX;
+
+				// If within 30px of the left edge, decrease y
+				if (distToLeftEdge < 30) {
+					y = -5 * (1 - (distToLeftEdge / 30));
+				}
+				// If within 30px of the right edge, decrease y
+				else if (distToRightEdge < 30) {
+					y = -5 * (1 - (distToRightEdge / 30));
+				}
+
+				// Round the x and y values
+				x = Math.round(x);
+				y = Math.round(y);
+
+				hoverParent.style.setProperty('--x', `${x}px`);
+				hoverParent.style.setProperty('--y', `${y}px`);
+			});
 		}, hoverParent);
 
 		// Set hoverElement as a property of the element
