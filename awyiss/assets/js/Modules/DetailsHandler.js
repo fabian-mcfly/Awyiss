@@ -74,7 +74,16 @@ export default class DetailsHandler {
 	 * @param {HTMLDetailsElement} detailsTag - The details element to observe
 	 */
 	initDetailElement(detailsTag) {
-		this.observer.addObserver(this.observeDetailElement.bind(this, detailsTag), detailsTag, {attributes: true});
+		this.observer.addObserver(
+			this.observeDetailElement.bind(this, detailsTag),
+			detailsTag,
+			{
+				attributes: true,
+				attributeFilter: ['open'],
+				childList: false,
+				subtree: false,
+			}
+		);
 	}
 
 	/**
