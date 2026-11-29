@@ -22,6 +22,21 @@ export default class FieldsetManager {
 	 */
 	fieldsets
 	/**
+	 * The number of fieldsets for each normalized class name.
+	 * @type {Map<string, number>}
+	 */
+	fieldsetClassCounts = new Map();
+	/**
+	 * The number of fieldsets for each serialized dataset.
+	 * @type {Map<string, number>}
+	 */
+	fieldsetDatasetCounts = new Map();
+	/**
+	 * Cached identifiers for fieldsets.
+	 * @type {WeakMap<HTMLElement, string|number>}
+	 */
+	fieldsetIdentifiers = new WeakMap();
+	/**
 	 * The fieldset statuses object.
 	 * @type {Object}
 	 */
@@ -57,6 +72,7 @@ export default class FieldsetManager {
 		}
 
 		this.fieldsets = Array.from(document.querySelectorAll(this.selector));
+		this.rebuildFieldsetIdentifierCache();
 
 		/** @var {HTMLFormElement} form */
 		const form = document.querySelector('#Content .Form form');
@@ -264,6 +280,7 @@ export default class FieldsetManager {
 		if (fieldsetsChanged) {
 			// Reset the fieldsets array
 			this.fieldsets = Array.from(document.querySelectorAll(this.selector));
+			this.rebuildFieldsetIdentifierCache();
 
 			// Set the initial collapse state of the fieldsets
 			this.setInitialCollapseState();
@@ -273,12 +290,41 @@ export default class FieldsetManager {
 	}
 
 	/**
+	 * Rebuild the fieldset identifier cache after the fieldset collection changes.
+	 */
+	rebuildFieldsetIdentifierCache() {
+		this.fieldsetClassCounts.clear();
+		this.fieldsetDatasetCounts.clear();
+		this.fieldsetIdentifiers = new WeakMap();
+
+		this.fieldsets.forEach(fieldset => {
+			const fieldsetClassName = Array.from(fieldset.classList)
+				.filter(className => className !== 'Collapsed')
+				.join(' ');
+			const serializedDataset = JSON.stringify(fieldset.dataset);
+
+			this.fieldsetClassCounts.set(
+				fieldsetClassName,
+				(this.fieldsetClassCounts.get(fieldsetClassName) || 0) + 1
+			);
+			this.fieldsetDatasetCounts.set(
+				serializedDataset,
+				(this.fieldsetDatasetCounts.get(serializedDataset) || 0) + 1
+			);
+		});
+	}
+
+	/**
 	 * Gets the identifier for a fieldset.
 	 * @param {HTMLElement} fieldset - The fieldset to get the identifier for.
 	 * @param {number} index - The index of the fieldset.
 	 * @returns {string|number} - The identifier for the fieldset.
 	 */
 	getFieldsetIdentifier(fieldset, index) {
+		if (this.fieldsetIdentifiers.has(fieldset)) {
+			return this.fieldsetIdentifiers.get(fieldset);
+		}
+
 		let fieldsetIdentifier = null;
 
 		// If the fieldset has an id, use it as the identifier as it should be unique
@@ -290,9 +336,7 @@ export default class FieldsetManager {
 		let fieldsetClassName = Array.from(fieldset.classList).filter(className => className !== 'Collapsed').join(' ');
 
 		// Use the class name as the identifier if there aren't multiple fieldsets with the same class name
-		if (
-			this.fieldsets.filter(fs => Array.from(fs.classList).filter(className => className !== 'Collapsed').join(' ') === fieldsetClassName).length === 1
-		) {
+		if (this.fieldsetClassCounts.get(fieldsetClassName) === 1) {
 			fieldsetIdentifier = fieldsetClassName;
 		}
 		else {
@@ -303,9 +347,7 @@ export default class FieldsetManager {
 			if (serializedDataset !== "{}") {
 				// Check if there are multiple fieldsets with the same serialized dataset
 				// if there aren't, use the serialized dataset as the identifier
-				if (
-					this.fieldsets.filter(fs => JSON.stringify(fs.dataset) === serializedDataset).length === 1
-				) {
+				if (this.fieldsetDatasetCounts.get(serializedDataset) === 1) {
 					fieldsetIdentifier = serializedDataset;
 				}
 			}
@@ -315,6 +357,8 @@ export default class FieldsetManager {
 		if (fieldsetIdentifier === null) {
 			fieldsetIdentifier = index;
 		}
+
+		this.fieldsetIdentifiers.set(fieldset, fieldsetIdentifier);
 
 		return fieldsetIdentifier;
 	}
