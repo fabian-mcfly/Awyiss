@@ -2,9 +2,24 @@
 
 /**
  * The FooterReveal class handles the visibility of a footer element based on the user's scroll position.
- * It reveals the footer when the user scrolls to the bottom of the page and hides it when the user scrolls up.
+ * It reveals the footer after an additional downward scroll at the end of the page and hides it when the user scrolls up.
  */
 export default class FooterReveal {
+	/**
+	 * The bound handleScroll method.
+	 * @type {function}
+	 */
+	boundHandleScroll;
+	/**
+	 * The bound handleTouchStart method.
+	 * @type {function}
+	 */
+	boundHandleTouchStart;
+	/**
+	 * The bound handleIntersection method.
+	 * @type {function}
+	 */
+	boundHandleIntersection;
 	/**
 	 * The bound requestTick method.
 	 * @type {function}
@@ -21,50 +36,108 @@ export default class FooterReveal {
 	 */
 	footerIsVisible = false;
 	/**
+	 * The hidden footer element.
+	 * @type {HTMLElement}
+	 */
+	footer;
+	/**
+	 * The sentinel used to detect when the page end enters the viewport.
+	 * @type {HTMLElement}
+	 */
+	footerSentinel;
+	/**
+	 * The observer used to detect when the page end enters the viewport.
+	 * @type {IntersectionObserver}
+	 */
+	footerObserver;
+	/**
+	 * Whether the page end sentinel is currently intersecting the viewport.
+	 * @type {boolean}
+	 */
+	pageEndReached = false;
+	/**
 	 * @property {number} lastScrollPosition - Stores the last scroll position of the window.
 	 * It is initially set to 0, representing the top of the page.
 	 */
 	lastScrollPosition = 0;
 	/**
-	 * @property {boolean} ticking - A flag used to optimize the scroll event handler.
-	 * It is used in conjunction with the requestAnimationFrame method to ensure that the scroll event handler
-	 * is not called more times than needed. It is initially set to false.
+	 * Whether a wheel or touchmove event is waiting for the next animation frame.
+	 * @type {boolean}
 	 */
 	ticking = false;
-
+	/**
+	 * The most recent wheel or touchmove event waiting to be processed.
+	 * @type {WheelEvent|TouchEvent|null}
+	 */
+	pendingEvent = null;
+	/**
+	 * The current touch position used to determine the scroll direction.
+	 * @type {number|null}
+	 */
+	lastTouchY = null;
+	/**
+	 * The timeout used to prevent immediate repeated footer transitions.
+	 * @type {number|null}
+	 */
+	eventTimeout = null;
+	/**
+	 * The duration of the footer reveal transition in milliseconds.
+	 * @type {number}
+	 */
+	footerRevealDuration = 300;
 	constructor() {
 		if (document.documentElement.classList.contains('👀')) {
 			return;
 		}
 
-		// Bind the requestTick method to the current instance
+		this.footer = document.getElementById('HiddenFooter');
+		if (!this.footer) {
+			return;
+		}
+
+		this.footerSentinel = document.createElement('div');
+		this.footerSentinel.setAttribute('aria-hidden', 'true');
+		this.footerSentinel.style.height = '1px';
+		this.footerSentinel.style.pointerEvents = 'none';
+		this.footer.before(this.footerSentinel);
+
+		this.boundHandleScroll = this.handleScroll.bind(this);
+		this.boundHandleTouchStart = this.handleTouchStart.bind(this);
+		this.boundHandleIntersection = this.handleIntersection.bind(this);
 		this.boundRequestTick = this.requestTick.bind(this);
 
-		// Add a scroll event listener to the window
-		this.eventHandler.add('scroll', this.boundRequestTick);
+		this.footerObserver = new IntersectionObserver(this.boundHandleIntersection);
+		this.footerObserver.observe(this.footerSentinel);
+
+		this.eventHandler.add('scroll', this.boundHandleScroll);
+		this.eventHandler.add('wheel', this.boundRequestTick);
+		this.eventHandler.add('touchstart', this.boundHandleTouchStart);
+		this.eventHandler.add('touchmove', this.boundRequestTick);
 	}
 
 	/**
 	 * Handles the scroll event. It checks if the user has scrolled to the bottom of the page.
 	 * If they have, it reveals the footer by adjusting a CSS variable and scrolls the page to the footer.
 	 * If the user scrolls up and the footer is visible, it hides the footer.
+	 * @param {Event} event - The event that triggered the scroll handling.
 	 */
 	handleScroll(event) {
-		const footer = document.getElementById('HiddenFooter');
-
-		if (!footer) {
-			return;
-		}
-
 		const body = document.body;
 		const currentScrollPosition = window.scrollY || document.documentElement.scrollTop;
 		const bodyHeight = document.body.offsetHeight + parseInt(document.body.style.marginBottom.replace('px', '') || 0);
+		const touchY = event?.type === 'touchmove' ? this.getTouchY(event) : null;
+		const touchDeltaY = touchY === null || this.lastTouchY === null ? 0 : this.lastTouchY - touchY;
+
+		if (touchY !== null) {
+			this.lastTouchY = touchY;
+		}
 
 		// Check if the event is a wheel or touchmove event and the user is scrolling up
 		// or if there is a timeout set. If so, return early, but not before setting the last scroll position.
 		if (
-			((event.type === 'wheel' || event.type === 'touchmove') && event.deltaY < 0) ||
-			event.deltaX ||
+			(event?.type === 'wheel' && event.deltaY < 0) ||
+			(event?.type === 'touchmove' && touchDeltaY < 0) ||
+			(event?.type === 'wheel' && event.deltaX) ||
 			this.eventTimeout ||
 			window.isAdjustingScroll
 		) {
@@ -77,62 +150,35 @@ export default class FooterReveal {
 		// Check if the user has scrolled to the bottom of the page
 		if (
 			!this.footerIsVisible &&
-			(window.innerHeight + window.scrollY) >= bodyHeight &&
-			currentScrollPosition >= this.lastScrollPosition
+			this.pageEndReached &&
+			((event?.type === 'wheel' && event.deltaY > 0) || (event?.type === 'touchmove' && touchDeltaY > 0))
 		) {
-			// If the user attempts to scroll further down after reaching the bottom, reveal the footer
-			if (currentScrollPosition !== this.lastScrollPosition) {
-				this.lastScrollPosition = currentScrollPosition;
-				this.ticking = false;
-
-				// Set a timeout to add event listeners for wheel and touchmove events
-				this.eventTimeout = setTimeout(() => {
-					this.eventTimeout = null;
-
-					// Add a wheel event listener to the window
-					window.addEventListener('wheel', this.boundRequestTick);
-
-					// Add a touchmove event listener to the window
-					window.addEventListener('touchmove', this.boundRequestTick);
-				}, 500);
-
-				return;
-			}
-
-			body.style.marginBottom = `${footer.offsetHeight * 1.25}px`;
-			body.style.setProperty('--bottomOffset', `${footer.offsetHeight}px`);
-			footer.style.setProperty('--bottomOffset', `${footer.offsetHeight * -1.25}px`);
+			body.style.marginBottom = `${this.footer.offsetHeight * 1.25}px`;
+			body.style.setProperty('--bottomOffset', `${this.footer.offsetHeight}px`);
+			this.footer.style.setProperty('--bottomOffset', `${this.footer.offsetHeight * -1.25}px`);
 
 			this.footerIsVisible = true;
+			this.footer.classList.add('Fixed');
 
-			// Calculate the position of the footer
-			const footerPosition = footer.offsetTop;
+			const footerSpace = this.footer.offsetHeight * 1.25;
+			const maximumScrollPosition = body.offsetHeight + footerSpace - window.innerHeight;
+			this.smoothScroll(Math.max(0, maximumScrollPosition), this.footerRevealDuration);
 
-			// Scroll to the footer
-			this.smoothScroll(footerPosition, 500);
-
-			footer.classList.add('Fixed');
-
-			// Remove the wheel event listener from the window
-			window.removeEventListener('wheel', this.boundRequestTick);
-
-			// Remove the touchmove event listener from the window
-			window.removeEventListener('touchmove', this.boundRequestTick);
 		}
 		// Check if the user is scrolling back up past a certain point in the document, and the footer is visible
 		else if (
 			this.footerIsVisible &&
 			currentScrollPosition < this.lastScrollPosition &&
-			window.scrollY + window.innerHeight <= bodyHeight + footer.offsetHeight
+			window.scrollY + window.innerHeight <= bodyHeight + this.footer.offsetHeight
 		) {
 			clearTimeout(this.eventTimeout);
 
 			body.style.marginBottom = '0px';
 			body.style.setProperty('--bottomOffset', '0px');
-			footer.style.setProperty('--bottomOffset', '0px');
+			this.footer.style.setProperty('--bottomOffset', '0px');
 
 			setTimeout(() => {
-				footer.classList.remove('Fixed');
+				this.footer.classList.remove('Fixed');
 			}, 500);
 
 			this.eventTimeout = setTimeout(() => {
@@ -147,18 +193,7 @@ export default class FooterReveal {
 	}
 
 	/**
-	 * Requests a frame if one has not been requested already.
-	 * This ensures that the handleScroll method is not called more times than needed.
-	 */
-	requestTick(event) {
-		if (!this.ticking) {
-			requestAnimationFrame(() => this.handleScroll(event));
-			this.ticking = true;
-		}
-	}
-
-	/**
-	 * Smoothly scrolls to a target position within a specified duration.
+	 * Smoothly scrolls to the target position while the footer space transition is running.
 	 * @param {number} target - The target position to scroll to.
 	 * @param {number} duration - The duration of the scrolling animation in milliseconds.
 	 */
@@ -172,19 +207,96 @@ export default class FooterReveal {
 				startTime = currentTime;
 			}
 
-			const timeElapsed = currentTime - startTime;
-			const run = ease(timeElapsed, start, distance, duration);
-			window.scrollTo(0, run);
+			const progress = Math.min((currentTime - startTime) / duration, 1);
+			window.scrollTo(0, start + distance * this.easeInOut(progress));
 
-			if (timeElapsed < duration) {
+			if (progress < 1) {
 				requestAnimationFrame(animation);
+			}
+		};
+
+		requestAnimationFrame(animation);
+	}
+
+	/**
+	 * Applies the CSS `ease-in-out` cubic Bézier curve used by the footer transition.
+	 * @param {number} progress - The linear animation progress between 0 and 1.
+	 * @returns {number} The eased animation progress between 0 and 1.
+	 */
+	easeInOut(progress) {
+		let lower = 0;
+		let upper = 1;
+
+		for (let iteration = 0; iteration < 10; iteration++) {
+			const parameter = (lower + upper) / 2;
+			const inverse = 1 - parameter;
+			const x = 3 * inverse ** 2 * parameter * .42 + 3 * inverse * parameter ** 2 * .58 + parameter ** 3;
+
+			if (x < progress) {
+				lower = parameter;
+			}
+			else {
+				upper = parameter;
 			}
 		}
 
-		const ease = (t, b, c, d) => {
-			return c * t / d + b;
+		const parameter = (lower + upper) / 2;
+		return 3 * (1 - parameter) * parameter ** 2 + parameter ** 3;
+	}
+
+	/**
+	 * Stores the latest wheel or touchmove event and requests a frame if one has not been requested already.
+	 * @param {WheelEvent|TouchEvent} event - The input event that triggered the request.
+	 */
+	requestTick(event) {
+		this.pendingEvent = event;
+
+		if (!this.ticking) {
+			this.ticking = true;
+			requestAnimationFrame(() => {
+				const pendingEvent = this.pendingEvent;
+				this.pendingEvent = null;
+				this.ticking = false;
+				this.handleScroll(pendingEvent);
+			});
+		}
+	}
+
+	/**
+	 * Stores the initial Y position of a touch gesture.
+	 * @param {TouchEvent} event - The touch event that started the gesture.
+	 */
+	handleTouchStart(event) {
+		this.lastTouchY = this.getTouchY(event);
+	}
+
+	/**
+	 * Returns the current Y position of the first touch point.
+	 * @param {TouchEvent} event - The touch event to read.
+	 * @returns {number|null} The touch point's client Y position.
+	 */
+	getTouchY(event) {
+		return event.touches?.[0]?.clientY ?? event.changedTouches?.[0]?.clientY ?? null;
+	}
+
+	/**
+	 * Updates the page-end state when the sentinel enters or leaves the viewport.
+	 * @param {IntersectionObserverEntry[]} entries - The observer entries to process.
+	 */
+	handleIntersection(entries) {
+		const pageEndReached = entries.some(entry => entry.isIntersecting);
+		if (pageEndReached === this.pageEndReached) {
+			return;
 		}
 
-		requestAnimationFrame(animation);
+		this.pageEndReached = pageEndReached;
+		if (!pageEndReached) {
+			return;
+		}
+
+		clearTimeout(this.eventTimeout);
+		this.eventTimeout = setTimeout(() => {
+			this.eventTimeout = null;
+		}, 500);
 	}
 }
