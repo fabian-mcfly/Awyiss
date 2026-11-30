@@ -1,79 +1,98 @@
 //noinspection JSUnusedGlobalSymbols
 
 /**
- * TitleAttributeSetter class.
- * This class is used to set the title attribute of HTML elements.
- * The title attribute is set to the trimmed text content of each element.
+ * TitleSetter class.
+ * Lazily sets the title attribute of matching elements to their full, whitespace-normalized text content.
+ * The title is only computed when the user hovers or focuses an element, so no work is done for elements nobody interacts with.
+ * Titles set by this class are marked with a data attribute and recomputed on every interaction, so they never go stale
+ * when the element's text changes. Titles that were set by other code are never overwritten.
  */
 export default class TitleSetter {
 	/**
-	 * The observer for the crop frame.
-	 * @type {Observer}
-	 */
-	observer = window.observer;
-	/**
-	 * @type {string} selector - The selector of the elements to set the title attribute for.
+	 * The selector of the elements that may receive a title attribute.
+	 * @type {string}
 	 */
 	selector = '.DataItem, .Button';
 
 	/**
-	 * @param {string} selector - The selector of the elements to set the title attribute for.
+	 * Marker attribute that identifies titles set by this class.
+	 * @type {string}
+	 */
+	autoAttribute = 'data-auto-title';
+
+	/**
+	 * Bound event handler, kept as a property so it can be removed again in destroy().
+	 * @type {function(Event): void}
+	 */
+	handler = (event) => this.update(event);
+
+	/**
+	 * @param {string} [selector] - The selector of the elements to set the title attribute for.
 	 */
 	constructor(selector) {
 		if (selector) {
 			this.selector = selector;
 		}
 
-		const elements = document.querySelectorAll(this.selector);
-		elements.forEach((element) => {
-			this.initElement(element);
-		});
-
-		this.observer.addObserver(this.observeMutations.bind(this));
+		document.addEventListener('pointerover', this.handler);
+		document.addEventListener('focusin', this.handler);
 	}
 
 	/**
-	 * Initialize the title attribute for the given element.
-	 *
-	 * @param {HTMLElement} element - The element to initialize.
+	 * Removes the event listeners again.
 	 */
-	initElement(element) {
-		if (element.title) {
-			// If the element already has a title, skip it
+	destroy() {
+		document.removeEventListener('pointerover', this.handler);
+		document.removeEventListener('focusin', this.handler);
+	}
+
+	/**
+	 * Event handler: resolves the matching element for the event target and updates its title.
+	 *
+	 * @param {PointerEvent|FocusEvent} event - The pointerover or focusin event.
+	 */
+	update(event) {
+		// Touch devices do not show tooltips, so there is nothing to do
+		if (event.pointerType === 'touch') {
 			return;
 		}
 
-		let text = element.textContent.trim();
+		if (!(event.target instanceof Element)) {
+			return;
+		}
 
-		// Replace all types of line breaks and tabs with a single space
-		text = text.replace(/[\r\n\t]+/g, ' ');
+		const element = event.target.closest(this.selector);
+		if (!element) {
+			return;
+		}
 
-		// Replace multiple spaces with a single space
-		text = text.replace(/ {2,}/g, ' ');
+		const isAuto = element.hasAttribute(this.autoAttribute);
 
-		element.setAttribute('title', text);
+		// Never overwrite a title that was set by someone else
+		if (element.hasAttribute('title') && !isAuto) {
+			return;
+		}
+
+		const text = this.getText(element);
+
+		if (text) {
+			element.title = text;
+			element.setAttribute(this.autoAttribute, '');
+		}
+		else if (isAuto) {
+			// The text became empty, so remove the outdated title again
+			element.removeAttribute('title');
+			element.removeAttribute(this.autoAttribute);
+		}
 	}
 
-	/*
-	 * Mutation Observer
+	/**
+	 * Returns the text content of the element with all line breaks, tabs and repeated spaces collapsed to a single space.
 	 *
-	 * @param {MutationRecord} mutation - The mutation to observe.
+	 * @param {HTMLElement} element - The element to read the text from.
+	 * @returns {string} The normalized text.
 	 */
-	observeMutations(mutation) {
-		const addedNodes = mutation.addedNodes || [];
-		addedNodes.forEach((node) => {
-			if (node.nodeType !== Node.ELEMENT_NODE) {
-				return;
-			}
-
-			if (node.matches(this.selector)) {
-				this.initElement(node);
-			}
-
-			const elements = node.querySelectorAll(this.selector);
-			elements.forEach((element) => {
-				this.initElement(element);
-			});
-		})
+	getText(element) {
+		return element.textContent.trim().replace(/\s+/g, ' ');
 	}
 }
