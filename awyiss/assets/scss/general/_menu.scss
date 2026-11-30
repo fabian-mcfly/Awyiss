@@ -383,9 +383,13 @@
 		background-color:var(--backgroundColorMenu);
 		border-radius:5px;
 		margin-top:4px;
-		position:absolute;
-		top:100%;
-		right:0;
+		border:0 none;
+		color:var(--colorText);
+		overflow:visible;
+		position:fixed;
+		position-anchor:--overflow-menu;
+		position-area:bottom span-left;
+		position-try-fallbacks:flip-inline;
 		opacity:0;
 		visibility:hidden;
 		scrollbar-color:var(--scrollbarColor);
@@ -394,20 +398,23 @@
 
 		@media screen and (width > 768px) and (height <= 660px),
 			screen and (width <= 768px) {
+			width:calc(100% - 40px);
 			max-height:calc(100vh - 100px);
 			padding-top:0;
 			position:fixed;
+			position-anchor:none;
 			inset:80px 20px 20px;
 			overscroll-behavior:contain;
 			overflow-y:auto;
 		}
 
 		@media screen and (width <= 540px) {
+			width:calc(100% - 20px);
 			max-height:calc(100vh - 85px);
 			inset:70px 10px 10px;
 		}
 
-		&.Visible {
+		&:popover-open {
 			display:flex;
 			opacity:inherit;
 			visibility:inherit;
@@ -420,45 +427,6 @@
 				height:fit-content;
 			}
 
-			~ .ShowMore {
-				background-color:var(--colorSuccess);
-			}
-		}
-
-		&.Narrow {
-			@media screen and (width > 768px) and (height > 660px) {
-				display:block;
-				max-height:calc(100vh - 100px);
-				padding-top:0;
-				overscroll-behavior:contain;
-				scrollbar-color:var(--scrollbarColor);
-				scrollbar-width:thin;
-
-				&:focus-visible {
-					box-shadow:0 0 10px var(--colorSuccess);
-					outline:2px solid var(--colorSuccess);
-					outline-offset:2px;
-				}
-
-				li.Level1 {
-					margin:2px 0 0 0;
-
-					&:nth-child(n+3) {
-						ul.Level2 {
-							top:auto;
-							bottom:0;
-						}
-					}
-				}
-
-				ul.Level2 {
-					height:fit-content;
-					margin:auto;
-					top:-999px;
-					left:100%;
-					bottom:-999px;
-				}
-			}
 		}
 
 		&:focus-visible {
@@ -499,29 +467,44 @@
 			}
 		}
 
-		ul:is(
+		ul {
+			&:is(
 			.Level2,
 			.Level3,
 			.Level4
 		) {
-			@media screen and (width > 768px) and (height <= 660px),
+				@media screen and (width > 768px) and (height <= 660px),
 				screen and (width <= 768px) {
-				display:none;
-				width:auto;
-				max-height:none;
-				margin-left:20px;
-				margin-bottom:10px;
-				opacity:inherit;
-				visibility:inherit;
-				position:relative;
-				top:0;
-				left:0;
+					display:none;
+					width:auto;
+					max-height:none;
+					margin-left:20px;
+					margin-bottom:10px;
+					opacity:inherit;
+					visibility:inherit;
+					position:relative;
+					top:0;
+					left:0;
+				}
+
+				&.Visible {
+					@media screen and (width > 768px) and (height <= 660px),
+					screen and (width <= 768px) {
+						display:block;
+					}
+				}
 			}
 
-			&.Visible {
-				@media screen and (width > 768px) and (height <= 660px),
-					screen and (width <= 768px) {
-					display:block;
+			&.Level2 {
+				@media screen and (width > 768px) and (height > 660px) {
+					scrollbar-color:var(--scrollbarColor);
+					scrollbar-width:thin;
+
+					&:focus-visible {
+						box-shadow:0 0 10px var(--colorSuccess);
+						outline:2px solid var(--colorSuccess);
+						outline-offset:2px;
+					}
 				}
 			}
 		}
@@ -531,25 +514,35 @@
 				screen and (width <= 768px) {
 				overflow:hidden;
 			}
-		}
 
-		li.Level1 {
-			@media screen and (width > 768px) and (height <= 660px),
-			screen and (width <= 768px) {
-				margin-top:2px;
-				margin-right:0;
+			&.Level1 {
+				@media screen and (width > 768px) and (height <= 660px),
+				screen and (width <= 768px) {
+					margin-top:2px;
+					margin-right:0;
+				}
 			}
-		}
 
-		ul.Level2 {
-			@media screen and (width > 768px) and (height > 660px) {
-				scrollbar-color:var(--scrollbarColor);
-				scrollbar-width:thin;
+			&.Level2 {
+				.Submenu-Toggle {
+					height:30px;
+					top:2px;
 
-				&:focus-visible {
-					box-shadow:0 0 10px var(--colorSuccess);
-					outline:2px solid var(--colorSuccess);
-					outline-offset:2px;
+					&::after {
+						font-size:20px;
+						line-height:30px;
+					}
+				}
+			}
+
+			&.Level3 {
+				.Submenu-Toggle {
+					height:24px;
+
+					&::after {
+						font-size:16px;
+						line-height:24px;
+					}
 				}
 			}
 		}
@@ -568,33 +561,10 @@
 			}
 		}
 
-		li.Level2 {
-			.Submenu-Toggle {
-				height:30px;
-				top:2px;
-
-				&::after {
-					font-size:20px;
-					line-height:30px;
-				}
-			}
-		}
-
 		a:is(.Level3, .Level4) {
 			@media screen and (width > 768px) and (height <= 660px),
 				screen and (width <= 768px) {
 				width:auto;
-			}
-		}
-
-		li.Level3 {
-			.Submenu-Toggle {
-				height:24px;
-
-				&::after {
-					font-size:16px;
-					line-height:24px;
-				}
 			}
 		}
 	}
@@ -613,10 +583,15 @@
 		text-align:center;
 		cursor:pointer;
 		flex:0 0 72px;
+		anchor-name:--overflow-menu;
 		transition:background-color .3s ease-in-out;
 
 		&.Visible {
 			display:block;
+		}
+
+		&:has(+ .Overflow:popover-open) {
+			background-color:var(--colorSuccess);
 		}
 
 		&:hover {

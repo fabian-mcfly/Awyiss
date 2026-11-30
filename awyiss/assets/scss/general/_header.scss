@@ -55,7 +55,7 @@
 		pointer-events:none;
 	}
 
-	&:has(#Menu-System .Overflow.Visible) {
+	&:has(#Menu-System .Overflow:popover-open) {
 		@media screen and (width <= 768px) {
 			position:fixed;
 		}

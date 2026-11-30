@@ -26,16 +26,6 @@ export default class OverflowMenu {
 	 * @type {string}
 	 */
 	overflowContainerClass = 'Overflow';
-	/**
-	 *
-	 * @type {null}
-	 */
-	resizeRafId = null;
-	/**
-	 * The class name for the visible class of the overflow container.
-	 * @type {string}
-	 */
-	visibleClass = 'Visible';
 
 	/**
 	 * Constructor for OverflowMenu class.
@@ -76,23 +66,25 @@ export default class OverflowMenu {
 		});
 
 		// Create the "Show more" button and append it to the menu
+		const overflowContainerId = `${this.menu.id}-Overflow`;
 		const button = document.createElement('button');
+		button.type = 'button';
 		button.classList.add(this.buttonClass);
+		button.setAttribute('aria-controls', overflowContainerId);
+		button.setAttribute('popovertarget', overflowContainerId);
 		button.textContent = 'Show more';
-		this.eventHandler.add('click', this.handleOverflowButtonClick.bind(this));
 		this.menu.appendChild(button);
 
 		// Create the overflow container and append it to the menu
 		this.overflowContainer = document.createElement('ul');
+		this.overflowContainer.id = overflowContainerId;
 		this.overflowContainer.classList.add(this.overflowContainerClass);
+		this.overflowContainer.setAttribute('popover', '');
 		this.menu.appendChild(this.overflowContainer);
 
 
-		// Debounce the resize event using requestAnimationFrame
-		this.eventHandler.add('resize', function () {
-			cancelAnimationFrame(this.resizeRafId);
-			this.resizeRafId = requestAnimationFrame(() => this.calculateWidths());
-		}.bind(this));
+		// The event handler schedules resize callbacks with requestAnimationFrame.
+		this.eventHandler.add('resize', () => this.calculateWidths());
 
 		// Calculate the widths of the items
 		this.calculateWidths();
@@ -130,7 +122,7 @@ export default class OverflowMenu {
 
 		// Add the overflow items back to the main menu
 		this.overflowItems.forEach(item => {
-			item.classList.remove(this.visibleClass);
+			item.classList.remove('.Visible');
 			this.overflowContainer.removeChild(item);
 			this.menu.querySelector('ul.Level1').appendChild(item);
 		});
@@ -143,13 +135,15 @@ export default class OverflowMenu {
 		availableWidth -= document.body.clientWidth > 540 ? 40 : 20;
 
 		// Calculate the total width of the items
+		const itemWidths = new Map(this.items.map(item => [item, item.offsetWidth]));
 		let itemsWidth = this.items.reduce((total, item) => {
 			// Hidden elements should not be counted
-			if (item.offsetWidth === 0) {
+			const itemWidth = itemWidths.get(item);
+			if (itemWidth === 0) {
 				return total;
 			}
 
-			return total + item.offsetWidth + 2; // Add 2 to account for the right margin of the item
+			return total + itemWidth + 2; // Add 2 to account for the right margin of the item
 		}, 0) - 2; // Subtract 2 to account for the right margin of the last item
 
 		// If the total width of the items is greater than the available width, move items to the overflow
@@ -158,67 +152,29 @@ export default class OverflowMenu {
 			// the available width must be reduced by the width of the overflow container. Oh no.
 			availableWidth -= showMoreButton.offsetWidth + 2; // Add 2 to account for the right margin of the button
 
-			this.items.reverse().forEach((item) => {
-				if (itemsWidth > availableWidth) {
-					itemsWidth -= item.offsetWidth;
-					item.classList.add(this.visibleClass);
-					//noinspection JSCheckFunctionSignatures
-					this.overflowContainer.insertBefore(item, this.overflowContainer.firstChild);
-					this.overflowItems.unshift(item);
+			const reversedItems = this.items.toReversed();
+			reversedItems.forEach((item) => {
+				if (itemsWidth <= availableWidth) {
+					return;
 				}
-			});
-			this.items.reverse();
 
-			this.checkConstraints();
+				itemsWidth -= itemWidths.get(item);
+				item.classList.add('.Visible');
+
+				this.overflowContainer.insertBefore(item, this.overflowContainer.firstChild);
+				this.overflowItems.unshift(item);
+			});
 		}
 
-		// If the overflow menu has no items, remove the Visible class
+		// If the overflow menu has no items, hide the button and close the popover
 		if (this.overflowItems.length === 0) {
 			showMoreButton.classList.remove('Visible');
-			this.overflowContainer.classList.remove('Visible');
+			if (this.overflowContainer.matches(':popover-open')) {
+				this.overflowContainer.hidePopover();
+			}
 		}
 
 		// Remove the class to show overflow
 		this.menu.classList.remove(this.calculatingClass);
-	}
-
-	/**
-	 * Toggles the visibility of the overflow items.
-	 * @param {Event} event - The click event.
-	 */
-	handleOverflowButtonClick(event) {
-		// If the target is not the button, close the overflow menu
-		if (!event.target.closest('#Menu-System')) {
-			//If not, hide the overflow container
-			this.overflowContainer.classList.remove('Narrow');
-			this.overflowContainer.classList.remove(this.visibleClass);
-
-			return;
-		}
-
-		if (event.target.classList.contains(this.buttonClass)) {
-			this.overflowContainer.classList.toggle(this.visibleClass);
-
-			this.checkConstraints();
-		}
-	}
-
-	/**
-	 * If the overflow container is visible, check if it fits inside the viewport
-	 */
-	checkConstraints() {
-		if (!this.overflowContainer.classList.contains(this.visibleClass)) {
-			return;
-		}
-
-		this.overflowContainer.classList.remove('Narrow')
-
-		// Get the right position of the overflow container
-		const rightPosition = this.overflowContainer.getBoundingClientRect().right;
-
-		// If the overflow container is wider than the available space to the left, add the "Narrow" class
-		if (rightPosition <= (this.overflowContainer.clientWidth + 30)) {
-			this.overflowContainer.classList.add('Narrow');
-		}
 	}
 }

@@ -104,7 +104,7 @@ body {
 		padding-bottom:0;
 	}
 
-	&:has(#Menu-System .Overflow.Visible) {
+	&:has(#Menu-System .Overflow:popover-open) {
 		@media screen and (width > 768px) and (height <= 660px),
 		screen and (width <= 768px) {
 			#Header {
