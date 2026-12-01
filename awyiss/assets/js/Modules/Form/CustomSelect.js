@@ -104,6 +104,12 @@ export default class CustomSelect {
 	scrolledSelects = new WeakSet();
 
 	/**
+	 * Counter used to create unique IDs for custom select instances.
+	 * @type {number}
+	 */
+	static idCounter = 0;
+
+	/**
 	 * Initialize the custom selects present on the page and observe for new ones.
 	 */
 	constructor() {
@@ -131,6 +137,18 @@ export default class CustomSelect {
 	}
 
 	/**
+	 * Create a unique identifier for generated custom select elements.
+	 *
+	 * @param {string} prefix
+	 * @returns {string}
+	 */
+	createUniqueId(prefix) {
+		CustomSelect.idCounter++;
+
+		return `${prefix}-${CustomSelect.idCounter}`;
+	}
+
+	/**
 	 * Initialize a select element as a custom select.
 	 *
 	 * @param {HTMLSelectElement} selectElement
@@ -145,6 +163,9 @@ export default class CustomSelect {
 			return;
 		}
 		this.initializedSelects.add(selectElement);
+		const selectId = this.createUniqueId('CustomSelect');
+		const optionsListId = `${selectId}-Listbox`;
+		const optionIdPrefix = `${selectId}-Option`;
 
 		// Create the custom select wrapper
 		const wrapper = document.createElement('div');
@@ -156,6 +177,7 @@ export default class CustomSelect {
 		button.classList.add(this.buttonClass);
 		button.setAttribute('aria-haspopup', 'listbox');
 		button.setAttribute('aria-expanded', 'false');
+		button.setAttribute('aria-controls', optionsListId);
 
 		// Create the dropdown container
 		const dropdown = document.createElement('div');
@@ -168,15 +190,20 @@ export default class CustomSelect {
 		filterInput.classList.add(this.filterClass);
 		filterInput.placeholder = selectElement.dataset.filterPlaceholder ?? 'Search...';
 		filterInput.setAttribute('aria-label', 'Filter options');
+		filterInput.setAttribute('role', 'combobox');
+		filterInput.setAttribute('aria-autocomplete', 'list');
+		filterInput.setAttribute('aria-controls', optionsListId);
+		filterInput.setAttribute('aria-expanded', 'false');
 		filterInput.autocomplete = 'off';
 
 		// Create the options list container
 		const optionsList = document.createElement('div');
 		optionsList.classList.add(this.optionsClass);
+		optionsList.id = optionsListId;
 		optionsList.setAttribute('role', 'listbox');
 
 		// Populate options from the select element
-		this.populateOptions(selectElement, optionsList);
+		this.populateOptions(selectElement, optionsList, optionIdPrefix);
 
 		// Assemble the dropdown
 		dropdown.appendChild(filterInput);
@@ -188,7 +215,7 @@ export default class CustomSelect {
 
 		// Insert the custom select wrapper before the original select element
 		selectElement.insertAdjacentElement('afterend', wrapper);
-		selectElement.addEventListener('blur', (event) => {
+		selectElement.addEventListener('blur', () => {
 			selectElement.customSelectData.wrapper.inert = false;
 			selectElement.inert = true;
 		});
@@ -200,6 +227,7 @@ export default class CustomSelect {
 			dropdown,
 			filterInput,
 			optionsList,
+			optionIdPrefix,
 		};
 		selectElement.inert = true;
 
@@ -224,8 +252,9 @@ export default class CustomSelect {
 	 *
 	 * @param {HTMLSelectElement} selectElement
 	 * @param {HTMLElement} optionsList
+	 * @param {string} optionIdPrefix
 	 */
-	populateOptions(selectElement, optionsList) {
+	populateOptions(selectElement, optionsList, optionIdPrefix) {
 		optionsList.innerHTML = '';
 		let optionIndex = 0;
 
@@ -246,7 +275,7 @@ export default class CustomSelect {
 
 				// Process options within the optgroup
 				child.querySelectorAll('option').forEach((option) => {
-					const optionDiv = this.createOptionDiv(option, optionIndex, selectElement);
+					const optionDiv = this.createOptionDiv(option, optionIndex, selectElement, optionIdPrefix);
 					optgroupDiv.appendChild(optionDiv);
 					optionIndex++;
 				});
@@ -254,7 +283,7 @@ export default class CustomSelect {
 				optionsList.appendChild(optgroupDiv);
 			} else if (child.tagName === 'OPTION') {
 				// Direct option (not in an optgroup)
-				const optionDiv = this.createOptionDiv(child, optionIndex, selectElement);
+				const optionDiv = this.createOptionDiv(child, optionIndex, selectElement, optionIdPrefix);
 				optionsList.appendChild(optionDiv);
 				optionIndex++;
 			}
@@ -267,9 +296,10 @@ export default class CustomSelect {
 	 * @param {HTMLOptionElement} option
 	 * @param {number} index
 	 * @param {HTMLSelectElement} selectElement
+	 * @param {string} optionIdPrefix
 	 * @returns {HTMLElement}
 	 */
-	createOptionDiv(option, index, selectElement) {
+	createOptionDiv(option, index, selectElement, optionIdPrefix) {
 		const optionDiv = document.createElement('div');
 		optionDiv.classList.add(this.optionClass);
 		optionDiv.textContent = option.textContent;
@@ -280,7 +310,9 @@ export default class CustomSelect {
 
 		optionDiv.setAttribute('data-value', option.value);
 		optionDiv.setAttribute('data-index', index + '');
+		optionDiv.id = `${optionIdPrefix}-${index}`;
 		optionDiv.setAttribute('role', 'option');
+		optionDiv.setAttribute('aria-selected', option.selected ? 'true' : 'false');
 		optionDiv.title = option.textContent;
 
 		if (option.selected) {
@@ -303,6 +335,32 @@ export default class CustomSelect {
 		const selectedOption = selectElement.querySelector('option:checked');
 		const button = selectElement.customSelectData.button;
 		button.textContent = selectedOption?.textContent ?? selectElement.dataset.placeholder ?? '';
+	}
+
+	/**
+	 * Synchronize the highlighted option with the keyboard focus state.
+	 *
+	 * @param {HTMLSelectElement} selectElement
+	 * @param {HTMLElement|null} option
+	 */
+	setHighlightedOption(selectElement, option) {
+		if (!selectElement.customSelectData) {
+			return;
+		}
+
+		const {filterInput, optionsList} = selectElement.customSelectData;
+		optionsList.querySelectorAll(`.${this.optionClass}`).forEach((currentOption) => {
+			currentOption.classList.toggle(this.highlightedClass, currentOption === option);
+		});
+
+		if (option) {
+			this.highlightedOptionMap.set(selectElement, option);
+			filterInput.setAttribute('aria-activedescendant', option.id);
+		}
+		else {
+			this.highlightedOptionMap.delete(selectElement);
+			filterInput.removeAttribute('aria-activedescendant');
+		}
 	}
 
 	/**
@@ -342,6 +400,7 @@ export default class CustomSelect {
 		openWrapper.classList.remove(this.openClass);
 		const openButton = openWrapper.querySelector(`.${this.buttonClass}`);
 		openButton.setAttribute('aria-expanded', 'false');
+		openWrapper.customSelectData.filterInput.setAttribute('aria-expanded', 'false');
 
 		openWrapper.customSelectData.selectElement.inert = true;
 		openWrapper.customSelectData.dropdown.inert = true;
@@ -350,6 +409,7 @@ export default class CustomSelect {
 		const selectElement = openWrapper.customSelectData.selectElement;
 		if (selectElement) {
 			this.highlightedOptionMap.delete(selectElement);
+			openWrapper.customSelectData.filterInput.removeAttribute('aria-activedescendant');
 		}
 
 		// Clear filter input
@@ -553,6 +613,7 @@ export default class CustomSelect {
 		// Clear and focus the filter input
 		const filterInput = wrapper.querySelector(`.${this.filterClass}`);
 		filterInput.value = '';
+		filterInput.setAttribute('aria-expanded', 'true');
 		filterInput.focus();
 
 		// Sync disabled options before opening
@@ -561,7 +622,7 @@ export default class CustomSelect {
 
 		// Set highlighted option to the active one
 		const activeItem = wrapper.customSelectData.optionsList.querySelector(`.${this.activeClass}`);
-		this.highlightedOptionMap.set(selectElement, activeItem);
+		this.setHighlightedOption(selectElement, activeItem);
 
 		if (activeItem && !this.scrolledSelects.has(selectElement)) {
 			activeItem.scrollIntoView({behavior: 'smooth', block: 'nearest'});
@@ -616,15 +677,10 @@ export default class CustomSelect {
 
 		// Remove active class from all options
 		optionsList.querySelectorAll(`.${this.optionClass}`).forEach((option) => {
-			option.classList.remove(this.activeClass);
+			const isSelected = option.getAttribute('data-value') === selectElement.value;
+			option.classList.toggle(this.activeClass, isSelected);
+			option.setAttribute('aria-selected', isSelected ? 'true' : 'false');
 		});
-
-		// Add active class to the selected option
-		const selectedValue = selectElement.value;
-		const selectedOption = optionsList.querySelector(`[data-value="${CSS.escape(selectedValue)}"]`);
-		if (selectedOption) {
-			selectedOption.classList.add(this.activeClass);
-		}
 	}
 
 	/**
@@ -713,8 +769,7 @@ export default class CustomSelect {
 
 			currentOption = optionsList.querySelector(`.${this.optionClass}:not(.Hidden, .Disabled)`);
 			if (currentOption) {
-				this.highlightedOptionMap.set(selectElement, currentOption);
-				currentOption.classList.add(this.highlightedClass);
+				this.setHighlightedOption(selectElement, currentOption);
 			}
 			return;
 		}
@@ -725,9 +780,7 @@ export default class CustomSelect {
 				let nextOption = this.getNextOption(currentOption, optionsList);
 
 				if (nextOption) {
-					currentOption.classList.remove(this.highlightedClass);
-					nextOption.classList.add(this.highlightedClass);
-					this.highlightedOptionMap.set(selectElement, nextOption);
+					this.setHighlightedOption(selectElement, nextOption);
 					nextOption.scrollIntoView({ block: 'nearest' });
 
 					// If the arrow down did not originate from the filter input but the button, use the new highlighted option
@@ -744,9 +797,7 @@ export default class CustomSelect {
 				let prevOption = this.getPreviousOption(currentOption, optionsList);
 
 				if (prevOption) {
-					currentOption.classList.remove(this.highlightedClass);
-					prevOption.classList.add(this.highlightedClass);
-					this.highlightedOptionMap.set(selectElement, prevOption);
+					this.setHighlightedOption(selectElement, prevOption);
 					prevOption.scrollIntoView({ block: 'nearest' });
 
 					// If the arrow down did not originate from the filter input but the button, use the new highlighted option
@@ -798,10 +849,7 @@ export default class CustomSelect {
 
 		// Clear highlighted option and remove highlight styling
 		if (selectElement) {
-			this.highlightedOptionMap.delete(selectElement);
-			optionsList.querySelectorAll(`.${this.optionClass}`).forEach((option) => {
-				option.classList.remove(this.highlightedClass);
-			});
+			this.setHighlightedOption(selectElement, null);
 		}
 
 		optionsList.scrollTo(0, 0);
@@ -894,7 +942,12 @@ export default class CustomSelect {
 		// Update affected selects
 		affectedSelects.forEach((selectElement) => {
 			if (selectElement.customSelectData) {
-				this.populateOptions(selectElement, selectElement.customSelectData.optionsList);
+				this.setHighlightedOption(selectElement, null);
+				this.populateOptions(
+					selectElement,
+					selectElement.customSelectData.optionsList,
+					selectElement.customSelectData.optionIdPrefix,
+				);
 				this.updateActiveOption(selectElement);
 				this.updateButtonText(selectElement);
 				this.syncDisabledOptions(selectElement);
