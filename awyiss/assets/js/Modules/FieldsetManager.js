@@ -84,6 +84,7 @@ export default class FieldsetManager {
 
 			const sidebar = document.querySelector('.Sidebar-Fieldsets');
 			const sidebarToggle = document.getElementById('Sidebar-Toggle');
+
 			if (sidebar && sidebarToggle) {
 				const draggable = new DraggableSidebarToggle(
 					sidebarToggle,
@@ -96,7 +97,7 @@ export default class FieldsetManager {
 					draggable.maxSize = window.innerHeight - 80;
 
 					// If the sidebar is inert but the toggle is not visible, make the sidebar accessible
-					if (!sidebarToggle.offsetParent) {
+					if (!sidebarToggle.checkVisibility({visibilityProperty: true})) {
 						clearTimeout(sidebar.timeout);
 						sidebar.timeout = setTimeout(() => {
 							// If the Sidebar is in the url, go back
@@ -119,7 +120,7 @@ export default class FieldsetManager {
 
 				setTimeout(() => {
 					// If the sidebar is not visible, check if it contains errors
-					if (sidebarToggle.offsetParent && !sidebar.classList.contains('Visible')) {
+					if (sidebarToggle.checkVisibility({visibilityProperty: true}) && !sidebar.classList.contains('Visible')) {
 						this.checkSidebarErrors(form, sidebar, sidebarToggle);
 					}
 				}, 100);
@@ -200,7 +201,7 @@ export default class FieldsetManager {
 
 		if (!event.target.matches('#Sidebar-Toggle')) {
 			sidebar.classList.remove('Visible');
-			sidebar.inert = !!document.getElementById('Sidebar-Toggle')?.offsetParent;
+			sidebar.inert = !!document.getElementById('Sidebar-Toggle')?.checkVisibility({visibilityProperty: true});
 
 			if (wasVisible) {
 				// Go back one step in the history
@@ -229,7 +230,7 @@ export default class FieldsetManager {
 			window.history.back();
 		}
 
-		sidebar.inert = !isVisible && document.getElementById('Sidebar-Toggle')?.offsetParent;
+		sidebar.inert = !isVisible && document.getElementById('Sidebar-Toggle')?.checkVisibility({visibilityProperty: true});
 	}
 
 
@@ -472,7 +473,7 @@ export default class FieldsetManager {
 		}
 
 		const isVisible = sidebar.classList.contains('Visible');
-		sidebar.inert = !isVisible && document.getElementById('Sidebar-Toggle')?.offsetParent;
+		sidebar.inert = !isVisible && document.getElementById('Sidebar-Toggle')?.checkVisibility({visibilityProperty: true});
 	}
 
 
@@ -490,7 +491,7 @@ export default class FieldsetManager {
 		}
 
 		sidebar.classList.toggle('Visible', hasSidebarHash);
-		sidebar.inert = !hasSidebarHash && document.getElementById('Sidebar-Toggle')?.offsetParent;
+		sidebar.inert = !hasSidebarHash && document.getElementById('Sidebar-Toggle')?.checkVisibility({visibilityProperty: true});
 	}
 
 	/**

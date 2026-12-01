@@ -49,7 +49,7 @@ export default class ButtonArea {
 					: (document.body.clientWidth <= 540 ? 290 : 300);
 
 				// If the button area is inert but the toggle is not visible, make the button area accessible
-				if (!buttonAreaToggle.offsetParent) {
+				if (!buttonAreaToggle.checkVisibility({visibilityProperty: true})) {
 					clearTimeout(this.buttonArea.timeout);
 					this.buttonArea.timeout = setTimeout(() => {
 						// If the ButtonArea is in the url, go back
@@ -96,7 +96,7 @@ export default class ButtonArea {
 
 		if (!event.target.matches('#ButtonArea-Toggle')) {
 			this.buttonArea.classList.remove('Visible');
-			this.buttonArea.inert = !!document.getElementById('ButtonArea-Toggle')?.offsetParent;
+			this.buttonArea.inert = !!document.getElementById('ButtonArea-Toggle')?.checkVisibility({visibilityProperty: true});
 
 			if (wasVisible) {
 				// Go back one step in the history
@@ -121,7 +121,7 @@ export default class ButtonArea {
 		}
 
 		// Set the inert attribute to true if the button area is not visible
-		this.buttonArea.inert = !isVisible && document.getElementById('ButtonArea-Toggle')?.offsetParent;
+		this.buttonArea.inert = !isVisible && document.getElementById('ButtonArea-Toggle')?.checkVisibility({visibilityProperty: true});
 	}
 
 	/**
@@ -132,7 +132,7 @@ export default class ButtonArea {
 		const hasButtonAreaHash = window.location.hash === '#ButtonArea';
 
 		this.buttonArea.classList.toggle('Visible', hasButtonAreaHash);
-		this.buttonArea.inert = !hasButtonAreaHash && document.getElementById('ButtonArea-Toggle')?.offsetParent;
+		this.buttonArea.inert = !hasButtonAreaHash && document.getElementById('ButtonArea-Toggle')?.checkVisibility({visibilityProperty: true});
 	}
 }
 

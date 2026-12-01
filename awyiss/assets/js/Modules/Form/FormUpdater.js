@@ -115,15 +115,12 @@ export default class FormUpdater {
 
 		// Check if the event target has the required data attribute
 		if (
-			!event.target.matches(`[${this.dataAttribute}="true"]`) &&
-			!event.target.closest(`[${this.dataAttribute}="1"]`)
+			!form ||
+			(
+				!event.target.matches(`[${this.dataAttribute}="true"]`) &&
+				!event.target.matches(`[${this.dataAttribute}="1"]`)
+			)
 		) {
-			return;
-		}
-
-		const dataAttributeValue = event.target.getAttribute(this.dataAttribute);
-
-		if (!form || !dataAttributeValue || dataAttributeValue === '0' || dataAttributeValue.toLowerCase() === 'false') {
 			return;
 		}
 
@@ -205,8 +202,7 @@ export default class FormUpdater {
 		const firstInvalidElement = invalidFields[0];
 
 		// Check if the first invalid element is not visible
-		// .offsetParent is null if the element is not visible
-		if (!firstInvalidElement.offsetParent) {
+		if (!firstInvalidElement.checkVisibility({visibilityProperty: true})) {
 			let fieldset;
 			// Expand all parent fieldsets
 			while (fieldset = firstInvalidElement.closest('fieldset.Collapsed')) {
@@ -223,7 +219,7 @@ export default class FormUpdater {
 
 			// Wait for the sidebar to be visible
 			setTimeout(() => {
-				if (!firstInvalidElement.offsetParent) {
+				if (!firstInvalidElement.checkVisibility({visibilityProperty: true})) {
 					window.formLeaveConfirmation.isFormSubmitting = true;
 					HTMLFormElement.prototype.submit.call(form);
 
@@ -237,7 +233,7 @@ export default class FormUpdater {
 
 		// If the first invalid element is still invisible, which should never happen,
 		// force the form to submit. The server will handle the validation.
-		if (!firstInvalidElement.offsetParent) {
+		if (!firstInvalidElement.checkVisibility({visibilityProperty: true})) {
 			window.formLeaveConfirmation.isFormSubmitting = true;
 			HTMLFormElement.prototype.submit.call(form);
 
