@@ -186,7 +186,7 @@ export default class FormUpdater {
 		// If the submiter has formnovalidate attribute, don't validate the form and submit it
 		if (submitter?.formNoValidate || form.checkValidity()) {
 			// If the form is valid, submit it. Use the native submit method to avoid issues with form elements named "submit"
-			window.formLeaveConfirmation.isFormSubmitting = true;
+			window.formLeaveConfirmation.setSubmitting(true);
 			HTMLFormElement.prototype.submit.call(form);
 
 			return;
@@ -220,7 +220,7 @@ export default class FormUpdater {
 			// Wait for the sidebar to be visible
 			setTimeout(() => {
 				if (!firstInvalidElement.checkVisibility({visibilityProperty: true})) {
-					window.formLeaveConfirmation.isFormSubmitting = true;
+					window.formLeaveConfirmation.setSubmitting(true);
 					HTMLFormElement.prototype.submit.call(form);
 
 					return;
@@ -234,7 +234,7 @@ export default class FormUpdater {
 		// If the first invalid element is still invisible, which should never happen,
 		// force the form to submit. The server will handle the validation.
 		if (!firstInvalidElement.checkVisibility({visibilityProperty: true})) {
-			window.formLeaveConfirmation.isFormSubmitting = true;
+			window.formLeaveConfirmation.setSubmitting(true);
 			HTMLFormElement.prototype.submit.call(form);
 
 			return;
@@ -255,7 +255,7 @@ export default class FormUpdater {
 		if (!isVisible || document.activeElement !== firstInvalidElement) {
 			// The browser was not able to focus the element or scroll it into view
 			// Since there's no practical way to do make it visible, submit the form
-			window.formLeaveConfirmation.isFormSubmitting = true;
+			window.formLeaveConfirmation.setSubmitting(true);
 			HTMLFormElement.prototype.submit.call(form);
 		}
 	}

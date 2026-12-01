@@ -458,7 +458,7 @@ export default class ButtonHandler {
 		}
 
 		document.body.appendChild(form);
-		window.formLeaveConfirmation.isFormSubmitting = true;
+		window.formLeaveConfirmation.setSubmitting(true);
 		HTMLFormElement.prototype.submit.call(form);
 	}
 

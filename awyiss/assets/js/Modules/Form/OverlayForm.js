@@ -103,7 +103,7 @@ export default class OverlayForm {
 			const closeButtons = document.getElementById('Content').querySelectorAll(':scope > .Form > .ButtonArea .Button-Close');
 			closeButtons.forEach(closeButton => {
 				this.eventHandler.add('click', () => {
-					if (window.formLeaveConfirmation.isFormChanged) {
+					if (window.formLeaveConfirmation.hasUnsavedChanges()) {
 						window.formLeaveConfirmation.showCustomDialog().then(confirmed => {
 							if (!confirmed) {
 								return;
@@ -162,7 +162,7 @@ export default class OverlayForm {
 		// Get the iframe's window
 		const iframeWindow = this.iframe.contentWindow;
 
-		if (!iframeWindow?.formLeaveConfirmation.isFormChanged) {
+		if (!iframeWindow?.formLeaveConfirmation.hasUnsavedChanges()) {
 			return;
 		}
 

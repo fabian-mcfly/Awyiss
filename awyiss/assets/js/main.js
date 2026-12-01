@@ -319,8 +319,7 @@ export function handlePaginationForm() {
 		event.preventDefault();
 		const target = event.target;
 		if (target instanceof HTMLSelectElement) {
-			const formLeaveConfirmation = window.formLeaveConfirmation;
-			formLeaveConfirmation.isFormSubmitting = true;
+			window.formLeaveConfirmation.setSubmitting(true);
 
 			target.form.submit();
 		}

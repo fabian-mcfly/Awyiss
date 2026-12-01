@@ -94,7 +94,7 @@ export default class LinkHelperDialog {
 
 			this.dialog.close();
 
-			window.formLeaveConfirmation.isFormChanged = this.isFormChanged;
+			window.formLeaveConfirmation.setUnsavedChanges(this.isFormChanged);
 		}, this.dialog.querySelector('.Button-Cancel'));
 
 		this.observer.addObserver(this.observeMutations.bind(this));
@@ -166,7 +166,7 @@ export default class LinkHelperDialog {
 
 		this.restoreLinkValue(this.element.value);
 
-		this.isFormChanged = window.formLeaveConfirmation.isFormChanged;
+		this.isFormChanged = window.formLeaveConfirmation.hasUnsavedChanges();
 
 		this.dialog.showModal();
 	}

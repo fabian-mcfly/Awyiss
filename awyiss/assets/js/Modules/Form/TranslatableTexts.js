@@ -224,7 +224,7 @@ export default class TranslatableTexts {
 			}
 
 			const submitFormFunction = Object.getPrototypeOf(form).submit;
-			window.formLeaveConfirmation.isFormSubmitting = true;
+			window.formLeaveConfirmation.setSubmitting(true);
 			submitFormFunction.call(form);
 		}
 		else {

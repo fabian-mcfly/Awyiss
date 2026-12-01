@@ -463,7 +463,7 @@ export default class NestedListHandler {
 				// If the dragged item is not part of a form, reset the form changed state
 				// Otherwise it is not possible to determine if anything else in the form has changed
 				if (!event.item.closest('form')) {
-					window.formLeaveConfirmation.isFormChanged = false;
+					window.formLeaveConfirmation.setUnsavedChanges(false);
 				}
 			}
 		}
@@ -857,7 +857,7 @@ export default class NestedListHandler {
 
 			this.defaultOrder = this.getOrderWithLevels();
 
-			window.formLeaveConfirmation.isFormChanged = false;
+			window.formLeaveConfirmation.setUnsavedChanges(false);
 		})
 		.catch(error => {
 			console.error('There has been a problem with the fetch operation:', error);

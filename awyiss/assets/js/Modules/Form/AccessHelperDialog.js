@@ -70,7 +70,7 @@ export default class AccessHelperDialog {
 
 			this.dialog.close();
 
-			window.formLeaveConfirmation.isFormChanged = this.isFormChanged;
+			window.formLeaveConfirmation.setUnsavedChanges(this.isFormChanged);
 		}, this.dialog.querySelector('.Button-Cancel'));
 
 		this.observer.addObserver(this.observeMutations.bind(this));
@@ -144,7 +144,7 @@ export default class AccessHelperDialog {
 
 		this.restoreAccessValue(scopeSelect, permissionSelect);
 
-		this.isFormChanged = window.formLeaveConfirmation.isFormChanged;
+		this.isFormChanged = window.formLeaveConfirmation.hasUnsavedChanges();
 
 		this.dialog.showModal();
 	}

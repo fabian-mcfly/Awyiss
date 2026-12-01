@@ -89,7 +89,7 @@ export default class AuditHistory {
 		this.form = element.closest('form') || element.closest('.Form').querySelector('form');
 
 		// Store the form changed status
-		this.isFormChanged = window.formLeaveConfirmation.isFormChanged;
+		this.isFormChanged = window.formLeaveConfirmation.hasUnsavedChanges();
 
 		if (!this.dialog) {
 			this.createDialog();
@@ -168,7 +168,7 @@ export default class AuditHistory {
 			}
 
 			// Reset the form changed status
-			window.formLeaveConfirmation.isFormChanged = this.isFormChanged;
+			window.formLeaveConfirmation.setUnsavedChanges(this.isFormChanged);
 		});
 
 		this.dialog.addEventListener('click', event => this.handleDialogClick(event));

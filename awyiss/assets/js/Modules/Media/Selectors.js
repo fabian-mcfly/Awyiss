@@ -326,7 +326,7 @@ export class MediaFolderSelect {
 			}
 
 			// Reset the form changed status
-			window.formLeaveConfirmation.isFormChanged = this.isFormChanged;
+			window.formLeaveConfirmation.setUnsavedChanges(this.isFormChanged);
 		});
 
 		this.dialog.addEventListener('click', event => this.handleDialogClick(event));
@@ -413,7 +413,7 @@ export class MediaFolderSelect {
 			return;
 		}
 
-		this.isFormChanged = window.formLeaveConfirmation.isFormChanged;
+		this.isFormChanged = window.formLeaveConfirmation.hasUnsavedChanges();
 		this.activeInput = event.target;
 
 		if (!this.dialog) {

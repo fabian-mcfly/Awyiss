@@ -21,12 +21,12 @@ export default class FormLeaveConfirmation {
 	 * A flag indicating whether a form has been changed.
 	 * @type {boolean}
 	 */
-	isFormChanged = false;
+	#isFormChanged = false;
 	/**
 	 * A flag indicating whether a form is currently being submitted.
 	 * @type {boolean}
 	 */
-	isFormSubmitting = false;
+	#isFormSubmitting = false;
 
 	constructor() {
 		// Listen for input changes on forms
@@ -50,6 +50,8 @@ export default class FormLeaveConfirmation {
 
 		// Listen for the beforeunload event to display a browser-native dialog
 		this.eventHandler.add('beforeunload', this.handleBeforeUnload.bind(this), window, {}, 999);
+
+		this.eventsBound = true;
 	}
 
 	/**
@@ -57,9 +59,47 @@ export default class FormLeaveConfirmation {
 	 */
 	formChanged() {
 		// Mark the form as changed if any input changes
-		this.isFormChanged = true;
+		this.#isFormChanged = true;
 
 		this.bindEvents();
+	}
+
+	/**
+	 * Get whether the form has unsaved changes.
+	 *
+	 * @returns {boolean}
+	 */
+	hasUnsavedChanges() {
+		return this.#isFormChanged;
+	}
+
+	/**
+	 * Set whether the form has unsaved changes.
+	 *
+	 * @param {boolean} value
+	 * @returns {void}
+	 */
+	setUnsavedChanges(value) {
+		this.#isFormChanged = Boolean(value);
+	}
+
+	/**
+	 * Get whether a form submission is currently in progress.
+	 *
+	 * @returns {boolean}
+	 */
+	isSubmitting() {
+		return this.#isFormSubmitting;
+	}
+
+	/**
+	 * Set whether a form submission is currently in progress.
+	 *
+	 * @param {boolean} value
+	 * @returns {void}
+	 */
+	setSubmitting(value) {
+		this.#isFormSubmitting = Boolean(value);
 	}
 
 	/**
@@ -68,7 +108,7 @@ export default class FormLeaveConfirmation {
 	 */
 	handleInputEvent(event) {
 		// Check if the input event is triggered by a form element
-		if (!event.target.form || this.isFormChanged) {
+		if (!event.target.form || this.#isFormChanged) {
 			return;
 		}
 
@@ -82,7 +122,7 @@ export default class FormLeaveConfirmation {
 	 */
 	async handleNavigationAttempt(event) {
 		const target = event.target.closest?.('a');
-		if (event.defaultPrevented || !target || this.isFormSubmitting || !this.isFormChanged) {
+		if (event.defaultPrevented || !target || this.#isFormSubmitting || !this.#isFormChanged) {
 			return;
 		}
 
@@ -93,7 +133,7 @@ export default class FormLeaveConfirmation {
 		event.preventDefault();
 
 		if (await this.showCustomDialog()) {
-			this.isFormSubmitting = true;
+			this.#isFormSubmitting = true;
 			target.click();
 		}
 	}
@@ -105,13 +145,13 @@ export default class FormLeaveConfirmation {
 	 * @returns {Promise<boolean>|undefined} The confirmation result when navigation requires confirmation.
 	 */
 	handleConfirmation(event, target) {
-		if (!this.isFormChanged || !target.matches('a') || target.closest('.jodit')) {
+		if (!this.#isFormChanged || !target.matches('a') || target.closest('.jodit')) {
 			return;
 		}
 
 		return this.showCustomDialog().then(confirmed => {
 			if (confirmed) {
-				this.isFormSubmitting = true;
+				this.#isFormSubmitting = true;
 			}
 
 			return confirmed;
@@ -128,7 +168,7 @@ export default class FormLeaveConfirmation {
 		}
 
 		// Only trigger the beforeunload event if a form submit is not taking place
-		if (this.isFormChanged && !this.isFormSubmitting) {
+		if (this.#isFormChanged && !this.#isFormSubmitting) {
 			event.returnValue = 'You have unsaved changes. Are you sure you want to leave?';
 		}
 	}
@@ -217,7 +257,7 @@ export default class FormLeaveConfirmation {
 	 */
 	unlock() {
 		// Method to programmatically allow navigation regardless of form changes
-		this.isFormChanged = false;
-		this.isFormSubmitting = false;
+		this.#isFormChanged = false;
+		this.#isFormSubmitting = false;
 	}
 }

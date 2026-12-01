@@ -184,12 +184,12 @@ export class SearchFilter {
 
 	handleShowEvent(event) {
 		if (event.newState === 'open') {
-			this.formState = window.formLeaveConfirmation.isFormChanged;
+			this.formState = window.formLeaveConfirmation.hasUnsavedChanges();
 		}
 	}
 
 	handleCloseEvent() {
-		window.formLeaveConfirmation.isFormChanged = this.formState;
+		window.formLeaveConfirmation.setUnsavedChanges(this.formState);
 	}
 
 	handleClickEvent(event) {
