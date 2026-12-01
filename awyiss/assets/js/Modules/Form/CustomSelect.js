@@ -92,6 +92,18 @@ export default class CustomSelect {
 	highlightedOptionMap = new Map();
 
 	/**
+	 * Select elements that have already been initialized by this instance.
+	 * @type {WeakSet<HTMLSelectElement>}
+	 */
+	initializedSelects = new WeakSet();
+
+	/**
+	 * Select elements whose active option has already been scrolled into view.
+	 * @type {WeakSet<HTMLSelectElement>}
+	 */
+	scrolledSelects = new WeakSet();
+
+	/**
 	 * Initialize the custom selects present on the page and observe for new ones.
 	 */
 	constructor() {
@@ -126,13 +138,13 @@ export default class CustomSelect {
 	initSelectElement(selectElement) {
 		// Avoid initializing the same select element multiple times
 		if (
-			selectElement.dataset.customSelectInitialized ||
+			this.initializedSelects.has(selectElement) ||
 			selectElement.multiple ||
 			selectElement.size > 1
 		) {
 			return;
 		}
-		selectElement.dataset.customSelectInitialized = 'true';
+		this.initializedSelects.add(selectElement);
 
 		// Create the custom select wrapper
 		const wrapper = document.createElement('div');
@@ -551,9 +563,9 @@ export default class CustomSelect {
 		const activeItem = wrapper.customSelectData.optionsList.querySelector(`.${this.activeClass}`);
 		this.highlightedOptionMap.set(selectElement, activeItem);
 
-		if (activeItem && !selectElement.dataset.scrolledIntoView) {
+		if (activeItem && !this.scrolledSelects.has(selectElement)) {
 			activeItem.scrollIntoView({behavior: 'smooth', block: 'nearest'});
-			selectElement.dataset.scrolledIntoView = 'true';
+			this.scrolledSelects.add(selectElement);
 		}
 	}
 

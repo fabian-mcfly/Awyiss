@@ -174,9 +174,6 @@ export default class InputListManager {
 
 		const selects = newRow.querySelectorAll('select');
 		selects.forEach((select) => {
-			// Remove the customSelectInitialized data attribute to reinitialize the custom select
-			select.removeAttribute('data-custom-select-initialized');
-
 			const customSelect = select.parentElement.querySelector('.CustomSelect');
 			if (customSelect) {
 				customSelect.remove();

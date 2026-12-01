@@ -30,10 +30,20 @@ export default class SurveysController {
 	 */
 	eventHandler = window.eventHandler;
 	/**
+	 * Diagram elements that have completed Mermaid initialization.
+	 * @type {WeakSet<HTMLElement>}
+	 */
+	initializedDiagrams = new WeakSet();
+	/**
 	 * The form element
 	 * @type {HTMLFormElement}
 	 */
 	form;
+	/**
+	 * Diagram elements that are currently being initialized.
+	 * @type {WeakSet<HTMLElement>}
+	 */
+	initializingDiagrams = new WeakSet();
 	/**
 	 * The observer instance.
 	 * @type {Observer}
@@ -490,19 +500,26 @@ export default class SurveysController {
 		this.reloadForm(() => {
 			/** @type {EnhancedDialog} */
 			const dialog = document.getElementById('SurveyForm').querySelector('.Questions-Diagram');
+			const diagram = dialog.querySelector('.Diagram');
 
 			dialog.showModal();
 
-			if (!dialog.querySelector('.Diagram').dataset.processed) {
+			if (!this.initializedDiagrams.has(diagram) && !this.initializingDiagrams.has(diagram)) {
+				this.initializingDiagrams.add(diagram);
 				setTimeout(async() => {
-					await mermaid.run({
-						querySelector: '.Questions-Diagram .Diagram',
-					}).then(() => {
+					try {
+						await mermaid.run({
+							querySelector: '.Questions-Diagram .Diagram',
+						});
+						this.initializedDiagrams.add(diagram);
 						this.initDiagramDialog(dialog);
-					});
+					}
+					finally {
+						this.initializingDiagrams.delete(diagram);
+					}
 				}, 300);
 			}
-			else if (!dialog.panzoom) {
+			else if (this.initializedDiagrams.has(diagram) && !dialog.panzoom) {
 				this.initPanzoom(dialog);
 			}
 		});
