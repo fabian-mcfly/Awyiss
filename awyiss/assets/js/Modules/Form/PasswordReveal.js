@@ -41,12 +41,17 @@ export default class PasswordReveal {
 	 * @param {HTMLInputElement} passwordField - The password field.
 	 */
 	addShowPasswordButton(passwordField) {
-		// Create a new button
-		let showPasswordButton = document.createElement('button');
-		showPasswordButton.textContent = passwordField.dataset.showPasswordLabel ?? 'Show Password';
-		showPasswordButton.classList.add('RevealPassword');
+		let showPasswordButton = passwordField.nextElementSibling?.classList.contains(this.buttonClass)
+			? passwordField.nextElementSibling
+			: document.createElement('button');
 
-		// Set the type of the button to 'button' to prevent form submission
+		if (showPasswordButton === passwordField.nextElementSibling) {
+			showPasswordButton.type = 'button';
+			return;
+		}
+
+		showPasswordButton.textContent = passwordField.dataset.showPasswordLabel ?? 'Show Password';
+		showPasswordButton.classList.add(this.buttonClass);
 		showPasswordButton.type = 'button';
 
 		// Append the button next to the password field
@@ -58,23 +63,43 @@ export default class PasswordReveal {
 	 * @param {Event} event - The event object.
 	 */
 	handleShowPasswordButtonClick(event) {
-		// Check if the event target is a RevealPassword button
-		if (!event.target.classList.contains(this.buttonClass)) {
+		const button = event.target instanceof Element ? event.target.closest(`.${this.buttonClass}`) : null;
+		if (!(button instanceof HTMLButtonElement)) {
 			return;
 		}
+		event.preventDefault();
 
-		// Get the password field associated with the button
-		const passwordField = event.target.previousSibling;
+		const passwordField = this.getPasswordField(button);
+		if (!passwordField) {
+			return;
+		}
 
 		// Toggle the type of the password field
 		if (passwordField.type === 'password') {
 			passwordField.type = 'text';
-			event.target.classList.add('Revealed');
+			button.classList.add('Revealed');
 		}
 		else {
 			passwordField.type = 'password';
-			event.target.classList.remove('Revealed');
+			button.classList.remove('Revealed');
 		}
+	}
+
+	/**
+	 * Find the password field associated with a reveal button.
+	 * @param {HTMLButtonElement} button
+	 * @returns {HTMLInputElement|null}
+	 */
+	getPasswordField(button) {
+		const container = button.closest('.FormInput');
+		const passwordField = container?.querySelector('input[type="password"], input[type="text"]')
+			?? button.previousElementSibling;
+
+		if (!(passwordField instanceof HTMLInputElement) || !['password', 'text'].includes(passwordField.type)) {
+			return null;
+		}
+
+		return passwordField;
 	}
 
 	/**
