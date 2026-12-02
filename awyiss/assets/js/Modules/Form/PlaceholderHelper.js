@@ -7,19 +7,28 @@ export default class PlaceholderHelper {
 	 */
 	eventHandler = window.eventHandler;
 	/**
-	 * The observer instance.
-	 * @type {Observer}
-	 */
-	observer = window.observer;
-	/**
 	 * The selector for the placeholder elements.
 	 * @type {string}
 	 */
 	selector = 'input[placeholder], textarea[placeholder]';
+	/**
+	 * Elements that already have their event listeners registered.
+	 * @type {WeakSet<HTMLElement>}
+	 */
+	initializedElements = new WeakSet();
+	/**
+	 * Apply buttons that already have their event listeners registered.
+	 * @type {WeakSet<HTMLButtonElement>}
+	 */
+	initializedButtons = new WeakSet();
+	/**
+	 * The observer instance.
+	 * @type {Observer}
+	 */
+	observer = window.observer;
 
 	constructor() {
-		const elements = document.querySelectorAll(this.selector);
-		elements.forEach((element) => {
+		document.querySelectorAll(this.selector).forEach((element) => {
 			this.initElement(element);
 		});
 
@@ -27,23 +36,60 @@ export default class PlaceholderHelper {
 	}
 
 	/**
-	 * Handle the focus and blur events for the element.
+	 * Register listeners for a placeholder element once.
 	 * @param {HTMLInputElement|HTMLTextAreaElement} element
 	 */
 	initElement(element) {
-		// Bind focus and blur events to the element
+		if (this.initializedElements.has(element)) {
+			return;
+		}
+
+		this.initializedElements.add(element);
 		this.eventHandler.add('focus', this.handleElement.bind(this), element);
 		this.eventHandler.add('blur', this.handleElement.bind(this), element);
 		this.eventHandler.add('keyup', this.handleElement.bind(this), element);
 		this.eventHandler.add('input', this.handleElement.bind(this), element);
+
+		const applyButton = element.nextElementSibling?.classList.contains('Button-ApplyPlaceholder')
+			? element.nextElementSibling
+			: null;
+
+		if (applyButton) {
+			this.initButton(applyButton, element);
+		}
+	}
+
+	/**
+	 * Register listeners for an apply button once.
+	 * @param {HTMLButtonElement} button
+	 * @param {HTMLInputElement|HTMLTextAreaElement} input
+	 */
+	initButton(button, input) {
+		button.input = input;
+		if (this.initializedButtons.has(button)) {
+			return;
+		}
+
+		this.initializedButtons.add(button);
+		this.eventHandler.add('click', this.handleButton.bind(this), button);
+		this.eventHandler.add('focus', this.handleButton.bind(this), button);
+		this.eventHandler.add('blur', this.handleButton.bind(this), button);
 	}
 
 	/**
 	 * Handle the events for the apply button.
+	 * @param {Event} event
 	 */
 	handleButton(event) {
-		const button = event.target;
-		const input = button.input;
+		const button = event.target instanceof Element ? event.target.closest('.Button-ApplyPlaceholder') : null;
+		if (!button) {
+			return;
+		}
+
+		const input = button.input ?? button.previousElementSibling;
+		if (!(input instanceof HTMLInputElement) && !(input instanceof HTMLTextAreaElement)) {
+			return;
+		}
 
 		if (event.type === 'blur') {
 			button.hideTimeout = setTimeout(() => {
@@ -77,10 +123,18 @@ export default class PlaceholderHelper {
 	}
 
 	/**
-	 * Handle the focus and blur events for the element.
+	 * Handle events for placeholder elements.
+	 * @param {Event} event
 	 */
 	handleElement(event) {
 		const input = event.target;
+		if (
+			(!(input instanceof HTMLInputElement) && !(input instanceof HTMLTextAreaElement))
+			|| !input.matches(this.selector)
+		) {
+			return;
+		}
+
 		let applyButton = input.applyButton;
 
 		if (
@@ -92,16 +146,18 @@ export default class PlaceholderHelper {
 		}
 
 		if (!applyButton) {
-			applyButton = document.createElement('button');
-			applyButton.type = 'button';
-			applyButton.classList.add('Button', 'Button-Save', 'Button-ApplyPlaceholder');
-			applyButton.input = input;
-			input.parentNode.insertBefore(applyButton, input.nextSibling);
+			applyButton = input.nextElementSibling?.classList.contains('Button-ApplyPlaceholder')
+				? input.nextElementSibling
+				: null;
 
-			this.eventHandler.add('click', this.handleButton.bind(this), applyButton);
-			this.eventHandler.add('focus', this.handleButton.bind(this), applyButton);
-			this.eventHandler.add('blur', this.handleButton.bind(this), applyButton);
+			if (!applyButton) {
+				applyButton = document.createElement('button');
+				applyButton.type = 'button';
+				applyButton.classList.add('Button', 'Button-Save', 'Button-ApplyPlaceholder');
+				input.parentNode.insertBefore(applyButton, input.nextSibling);
+			}
 
+			this.initButton(applyButton, input);
 			input.applyButton = applyButton;
 		}
 
@@ -167,9 +223,8 @@ export default class PlaceholderHelper {
 	}
 
 	/**
-	 * Observe mutations in the DOM and initialize the batch text area for new elements.
-	 *
-	 * @param {MutationRecord} mutation - The mutation to observe.
+	 * Initialize placeholder elements in newly added DOM subtrees.
+	 * @param {MutationRecord} mutation
 	 */
 	observeMutations(mutation) {
 		mutation.addedNodes.forEach((node) => {
