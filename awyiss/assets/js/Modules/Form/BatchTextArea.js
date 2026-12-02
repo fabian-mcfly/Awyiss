@@ -55,39 +55,44 @@ export default class BatchTextArea {
 
 	/**
 	 * The insertTab method inserts a tab character at the cursor position.
-	 * It destructures the selection start, selection end, and value properties from the element for easier access,
-	 * inserts a tab character at the cursor position, and updates the cursor position to be after the inserted tab.
+	 * It replaces the current selection and places the cursor after the inserted tab.
 	 * @returns {void}
 	 */
 	insertTab = () => {
-		//Destructure properties from the element for easier access
-		const {selectionStart: start, selectionEnd: end, value} = this.element;
-
-		//Insert a tab character at the cursor position
-		this.element.value = `${value.substring(0, start)}\t${value.substring(end)}`;
-		//Update the cursor position to be after the inserted tab
-		this.element.selectionStart = this.element.selectionEnd = start + 1;
+		const {selectionStart: start} = this.element;
+		this.replaceSelection('\t', start);
 	}
 
 	/**
 	 * The insertNewLineWithIndent method inserts a new line with the same indentation level as the previous line.
-	 * It gets the last line before the cursor to determine the indentation level,
-	 * counts the number of tab characters for indentation (nullish coalescing defaults to 0),
-	 * inserts a newline and repeats the tabs for indentation,
-	 * and updates the cursor position to be after the new line and indentation.
 	 * @returns {void}
 	 */
 	insertNewLineWithIndent = () => {
 		//Destructure properties from the element for easier access
-		const {selectionStart: start, selectionEnd: end, value} = this.element;
+		const {selectionStart: start, value} = this.element;
 		//Get the last line before the cursor to determine the indentation level
 		const lastLine = value.substring(0, start).split("\n").pop();
 		//Count the number of tab characters for indentation (nullish coalescing defaults to 0)
 		const indentLevel = lastLine.match(/\t/g)?.length ?? 0;
 
-		//Insert a newline and repeat the tabs for indentation
-		this.element.value = `${value.substring(0, start)}\n${"\t".repeat(indentLevel)}${value.substring(end)}`;
-		//Update the cursor position to be after the new line and indentation
-		this.element.selectionStart = this.element.selectionEnd = start + 1 + indentLevel;
+		this.replaceSelection(`\n${"\t".repeat(indentLevel)}`, start);
+	}
+
+	/**
+	 * Insert the replacement text at the current selection and move the cursor to the end of the inserted text.
+	 * @param {string} replacement
+	 * @param {number} start
+	 * @returns {void}
+	 */
+	replaceSelection = (replacement, start) => {
+		const caret = start + replacement.length;
+
+		/*
+		 * Using execCommand to insert text at the cursor position is the only way to keep the undo stack intact.
+		 * Using value manipulation would break the undo functionality.
+		 */
+		document.execCommand('insertText', false, replacement);
+
+		this.element.selectionStart = this.element.selectionEnd = caret;
 	}
 }
