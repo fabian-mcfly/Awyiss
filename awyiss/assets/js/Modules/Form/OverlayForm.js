@@ -60,6 +60,7 @@ export default class OverlayForm {
 
 		this.iframe = document.createElement('iframe');
 		this.dialog.appendChild(this.iframe);
+		this.eventHandler.add('load', this.focusFirstFormField.bind(this), this.iframe);
 
 		// Bind a click event to all links that should open their target in an overlay.
 		const elements = document.querySelectorAll(this.elementSelector);
@@ -176,6 +177,18 @@ export default class OverlayForm {
 	}
 
 	/**
+	 * Focuses the first input or select field in the loaded iframe form.
+	 */
+	focusFirstFormField() {
+		const iframeDocument = this.iframe.contentDocument;
+		const firstFormField = Array.from(iframeDocument?.querySelectorAll(
+			'form input:not([type="hidden"]):not([disabled]), form select:not([disabled])'
+		) || []).find(formField => formField.checkVisibility({visibilityProperty: true}));
+
+		firstFormField?.focus();
+	}
+
+	/**
 	 * Open the overlay and fetch the target URL.
 	 * Place the fetched content in the overlay, then show the overlay.
 	 * For consistency, the overlay will not show the h1 and only the "save and close" button.
@@ -194,8 +207,7 @@ export default class OverlayForm {
 		}
 		target += 'overlay-form:1/';
 
-		// Show the overlay and mark it as loading
-		this.dialog.classList.add('FetchInProgress');
+		// Show the overlay
 		this.dialog.showModal();
 
 		this.iframe.contentWindow.location.replace(target);

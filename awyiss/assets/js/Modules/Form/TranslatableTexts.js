@@ -341,7 +341,10 @@ export default class TranslatableTexts {
 		// Scroll the form to the top
 		this.dialog.form.scrollTo(0, 0);
 
-		this.dialog.focus();
+		const firstInputOrSelect = Array.from(this.dialog.querySelectorAll(
+			'input:not([type="hidden"]):not([disabled]), select:not([disabled])'
+		)).find(inputOrSelect => inputOrSelect.checkVisibility({visibilityProperty: true}));
+		(firstInputOrSelect || this.dialog).focus();
 	}
 
 	/**
