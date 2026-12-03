@@ -59,6 +59,18 @@ export default class DatePicker {
 			position: 'top center',
 			onlyTimepicker: type === 'time',
 			timepicker: type === 'time' || type === 'datetime-local',
+			/**
+			 * Dispatch an input event because AirDatepicker updates the field programmatically.
+			 *
+			 * @param {Object} data
+			 */
+			onSelect: function (data) {
+				const inputEvent = new Event('input', {
+					bubbles: true,
+					cancelable: true,
+				});
+				data.datepicker.$el.dispatchEvent(inputEvent);
+			},
 		};
 
 		datePickerInput.setAttribute('autocomplete', 'off');
@@ -66,7 +78,7 @@ export default class DatePicker {
 		const datePicker = new AirDatepicker(datePickerInput, settings);
 		const initialDate = this.parseDateValue(datePickerInput.value, datePicker.locale);
 		if (initialDate) {
-			datePicker.selectDate(initialDate);
+			datePicker.selectDate(initialDate, {silent: true});
 		}
 
 		// Remove the required attribute from the altField as it is hidden
