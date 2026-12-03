@@ -4,6 +4,7 @@
 namespace Awyiss\View\Widget;
 
 
+use Awyiss\Utility\Inflector;
 use Cake\View\Form\ContextInterface;
 use Cake\View\Widget\BasicWidget;
 
@@ -64,7 +65,7 @@ class TranslatableTextWidget extends BasicWidget {
 
 		$data['templateVars'] += [
 			'buttonTitle' => __d('System', 'translations_button_title'),
-			'dialogTitle' => __d('System', 'translations_dialog_title', $data['dialogTitle'] ?? __($data['name'])),
+			'dialogTitle' => __d('System', 'translations_dialog_title', $data['dialogTitle'] ?? __(Inflector::underscore($data['name']))),
 			'dialogApply' => __d('System', 'translations_dialog_apply'),
 			'dialogCancel' => __d('System', 'translations_dialog_cancel'),
 		];
