@@ -19,7 +19,7 @@
 
 			&:nth-child(n+2 of .FormInputType-ListItem) {
 				&::before {
-					@container (width <= 1024px) {
+					@container (width <= 860px) {
 						content:'';
 						height:2px;
 						border-radius:1px;
