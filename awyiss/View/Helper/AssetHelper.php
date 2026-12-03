@@ -863,17 +863,6 @@ class AssetHelper extends Helper {
 			}
 		}
 
-		foreach (static::$assets['all'] as $fileName => $assetOptions) {
-			if (($assetOptions['attributes']['type'] ?? null) !== 'module') {
-				continue;
-			}
-
-			$assetPath = $this->getAssetPath($fileName, $assetOptions);
-			if ($assetPath) {
-				$assetPaths[ $assetPath ] = true;
-			}
-		}
-
 		$tags = '';
 		foreach (array_keys($assetPaths) as $assetPath) {
 			$tags .= '<link rel="modulepreload" href="' . $assetPath . '" crossorigin>' . PHP_EOL;

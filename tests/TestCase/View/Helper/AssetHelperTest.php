@@ -1902,26 +1902,6 @@ class AssetHelperTest extends TestCase {
 	 * @see \Awyiss\View\Helper\AssetHelper::getModulePreloadTags()
 	 * @throws \Exception
 	 */
-	public function testGetModulePreloadTagsIncludesNormalModuleAssets(): void {
-		$this->helper->add('dummy.js', ['type' => 'module']);
-
-		$tags = $this->helper->getModulePreloadTags();
-
-		$fileMTime = filemtime(implode(DS, [ROOT, CUSTOM_DIR, 'assets', 'awyiss', 'js', 'dummy.js']));
-		$assetPath = 'http://localhost/assets/awyiss/js/dummy.' . $fileMTime . '.js';
-
-		$this->assertSame(
-			'<link rel="modulepreload" href="' . $assetPath . '" crossorigin>' . PHP_EOL,
-			$tags
-		);
-	}
-
-
-	/**
-	 * @return void
-	 * @see \Awyiss\View\Helper\AssetHelper::getModulePreloadTags()
-	 * @throws \Exception
-	 */
 	public function testGetModulePreloadTagsIgnoresClassicAssetsAndUnmarkedModules(): void {
 		$classicAsset = 'https://cdn.example.test/classic.js';
 		$unmarkedModule = 'https://cdn.example.test/unmarked-module.js';
