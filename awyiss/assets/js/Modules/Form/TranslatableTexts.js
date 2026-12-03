@@ -1,5 +1,7 @@
 //noinspection JSUnusedGlobalSymbols
 
+import setValue from 'Form/ControlValue';
+
 /**
  * Class to add a translate-button to an input element.
  * The button shows a dialog with all translations when clicked.
@@ -197,14 +199,11 @@ export default class TranslatableTexts {
 				}
 			}
 			else if (requiredInput.value === '') {
-				if (requiredInput.tagName === 'SELECT') {
-					requiredInput.selectedIndex = currentLanguageElement.selectedIndex;
-				}
-				else if (requiredInput.type === 'checkbox' || requiredInput.type === 'radio') {
-					requiredInput.checked = currentLanguageElement.checked;
+				if (requiredInput.type === 'checkbox' || requiredInput.type === 'radio') {
+					setValue(requiredInput, currentLanguageElement.checked, null);
 				}
 				else {
-					requiredInput.value = currentLanguageElement.value;
+					setValue(requiredInput, currentLanguageElement.value, null);
 				}
 			}
 		}
@@ -219,7 +218,7 @@ export default class TranslatableTexts {
 				const hiddenInput = document.createElement('input');
 				hiddenInput.type = 'hidden';
 				hiddenInput.name = submitButton.name;
-				hiddenInput.value = submitButton.value;
+				setValue(hiddenInput, submitButton.value, null);
 				form.appendChild(hiddenInput);
 			}
 
@@ -256,10 +255,7 @@ export default class TranslatableTexts {
 			}
 
 			if (inputField.type === 'checkbox' || inputField.type === 'radio') {
-				correspondingInputField.checked = inputField.checked;
-			}
-			else if (inputField.tagName === 'SELECT') {
-				correspondingInputField.selectedIndex = inputField.selectedIndex;
+				setValue(correspondingInputField, inputField.checked);
 			}
 			else if (inputField.tagName === 'TEXTAREA') {
 				if (inputField.tinymce) {
@@ -269,7 +265,7 @@ export default class TranslatableTexts {
 					else {
 						correspondingInputField.innerHTML = inputField.tinymce.getContent();
 					}
-					correspondingInputField.value = inputField.tinymce.getContent();
+					setValue(correspondingInputField, inputField.tinymce.getContent());
 				}
 				else if (inputField.jodit) {
 					if (correspondingInputField.jodit) {
@@ -278,20 +274,16 @@ export default class TranslatableTexts {
 					else {
 						correspondingInputField.innerHTML = inputField.jodit.getEditorValue();
 					}
-					correspondingInputField.value = inputField.jodit.getEditorValue();
+					setValue(correspondingInputField, inputField.jodit.getEditorValue());
 				}
 				else {
 					correspondingInputField.innerHTML = inputField.innerHTML;
-					correspondingInputField.value = inputField.value;
+					setValue(correspondingInputField, inputField.value);
 				}
 			}
 			else {
-				correspondingInputField.value = inputField.value;
+				setValue(correspondingInputField, inputField.value);
 			}
-
-			// Dispatch the input event on the corresponding form element
-			const event = new Event('input', {bubbles: true});
-			correspondingInputField.dispatchEvent(event);
 		});
 
 		// Close the dialog
@@ -386,10 +378,7 @@ export default class TranslatableTexts {
 
 		// Set the value of the cloned input field to the value of the original input field
 		if (originalInputField.type === 'checkbox' || originalInputField.type === 'radio') {
-			clonedInputField.checked = originalInputField.checked;
-		}
-		else if (originalInputField.tagName === 'SELECT') {
-			clonedInputField.selectedIndex = originalInputField.selectedIndex;
+			setValue(clonedInputField, originalInputField.checked, null);
 		}
 		else if (originalInputField.tagName === 'TEXTAREA') {
 			clonedInputField.innerHTML = originalInputField.innerHTML;
@@ -398,7 +387,7 @@ export default class TranslatableTexts {
 			}
 		}
 		else {
-			clonedInputField.value = originalInputField.value;
+			setValue(clonedInputField, originalInputField.value, null);
 		}
 
 		const editor = clonedInput.querySelector('.tox-tinymce, .jodit-container');

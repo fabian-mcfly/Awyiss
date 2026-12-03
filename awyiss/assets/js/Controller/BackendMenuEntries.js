@@ -1,5 +1,7 @@
 // noinspection JSUnusedGlobalSymbols
 
+import setValue from 'Form/ControlValue';
+
 
 export default class BackendMenuEntriesController {
 	/**
@@ -41,10 +43,9 @@ export default class BackendMenuEntriesController {
 				const parentIdSelect = form.querySelector('select[name="parentId"]');
 
 				// Reset the parentId select element to its first option
-				parentIdSelect.selectedIndex = 0;
+				setValue(parentIdSelect, parentIdSelect.options[0]?.value ?? '', null);
 			}
 		}, window, {}, 9);
-		// phpcs:enable
 	}
 
 	/**

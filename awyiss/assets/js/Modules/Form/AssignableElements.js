@@ -1,6 +1,7 @@
 // noinspection JSUnusedGlobalSymbols,NpmUsedModulesInstalled
 
 import Sortable from 'SortableJS/sortable';
+import setValue from 'Form/ControlValue';
 
 export default class AssignableElements {
 	/**
@@ -66,14 +67,12 @@ export default class AssignableElements {
 		const checkbox = item.querySelector('.Title input[type="checkbox"]');
 		// Check the checkbox if the fieldset isn't "unused", uncheck otherwise
 		setTimeout(function () {
-			checkbox.checked = targetFieldset.matches('.AssignmentList-Assigned');
+			setValue(checkbox, targetFieldset.matches('.AssignmentList-Assigned'));
 		}, 50);
 
 		this.lists.forEach(item => {
 			item.classList.remove('SortableDragging');
 		});
-
-		window.formLeaveConfirmation.formChanged();
 	}
 
 	/**

@@ -1,5 +1,7 @@
 //noinspection JSUnusedGlobalSymbols
 
+import setValue from 'Form/ControlValue';
+
 export default class UsergroupsController {
 	/**
 	 * The event handler instance.
@@ -94,7 +96,7 @@ export default class UsergroupsController {
 
 			// Check the appropriate radio
 			radios.forEach(radio => {
-				radio.checked = radio.value === targetValue;
+				setValue(radio, radio.value === targetValue);
 			});
 		}, document);
 
@@ -144,7 +146,7 @@ export default class UsergroupsController {
 					: (currentValue === '1' ? '' : '0');
 
 				// Apply the new value to this radio group
-				radios.forEach(radio => radio.checked = radio.value === newValue);
+				radios.forEach(radio => setValue(radio, radio.value === newValue));
 
 				// Animate the labels of the newly checked radio
 				const newCheckedRadio = radios.find(radio => radio.checked);
@@ -190,7 +192,7 @@ export default class UsergroupsController {
 				// Apply the new value to all radio buttons
 				Object.values(radioGroups).forEach(group => {
 					group.forEach(radio => {
-						radio.checked = radio.value === newValue;
+						setValue(radio, radio.value === newValue);
 
 						if (radio.checked) {
 							const labels = radio.parentElement.querySelector('.Labels');

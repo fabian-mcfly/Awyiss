@@ -2,6 +2,7 @@
 
 // Core SortableJS (without default plugins)
 import Sortable from 'SortableJS/sortable';
+import setValue from 'Form/ControlValue';
 
 /**
  * Class to manage FormInputType-List rows
@@ -198,39 +199,22 @@ export default class InputListManager {
 			if (input.type === 'select-one') {
 				// Check if an empty option exists
 				if (input.querySelector('option[value=""]')) {
-					input.value = '';
+					setValue(input, '');
 				}
 				else {
-					input.selectedIndex = 0;
+					setValue(input, input.options[0]?.value ?? '');
 				}
 
-				// Trigger a change event
-				const event = new InputEvent('change', {bubbles: true, target: input});
-				input.dispatchEvent(event);
 			}
 			else if (input.type === 'checkbox') {
-				input.checked = false;
-
-				// Trigger a change event
-				const event = new InputEvent('change', {bubbles: true, target: input});
-				input.dispatchEvent(event);
+				setValue(input, false);
 			}
 			else if (input.type !== 'hidden') {
-				input.value = '';
-
-				// Trigger a change event
-				const event = new InputEvent('change', {bubbles: true, target: input});
-				input.dispatchEvent(event);
+				setValue(input, '');
 			}
-			else {
-				// If the name ends in "][id]", remove the value as well as it's the id of an assigned entity
-				if (name.endsWith('][id]')) {
-					input.value = '';
-
-					// Trigger a change event
-					const event = new InputEvent('change', {bubbles: true, target: input});
-					input.dispatchEvent(event);
-				}
+			// If the name ends in "][id]", remove the value as well as it's the id of an assigned entity
+			else if (name.endsWith('][id]')) {
+				setValue(input, '');
 			}
 
 			// If the name contains "[_translations]", remove the placeholder
@@ -303,10 +287,7 @@ export default class InputListManager {
 
 			inputs.forEach((input) => {
 				// If the input is not hidden, clear the value
-				input.value = '';
-				// Trigger a change event
-				const event = new InputEvent('change', {bubbles: true, target: input});
-				input.dispatchEvent(event);
+				setValue(input, '', 'change');
 			});
 		}
 		else {

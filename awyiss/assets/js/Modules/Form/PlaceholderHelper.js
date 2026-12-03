@@ -1,5 +1,7 @@
 //noinspection JSUnusedGlobalSymbols
 
+import setValue from 'Form/ControlValue';
+
 export default class PlaceholderHelper {
 	/**
 	 * The event handler instance.
@@ -114,8 +116,7 @@ export default class PlaceholderHelper {
 		}
 
 		// If the input is empty, set the value to the placeholder
-		input.value = input.placeholder;
-		input.dispatchEvent(new Event('input', {bubbles: true}));
+		setValue(input, input.placeholder);
 		input.focus();
 
 		button.classList.remove('Visible');

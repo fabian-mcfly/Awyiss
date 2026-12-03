@@ -1,5 +1,7 @@
 // noinspection JSUnusedGlobalSymbols
 
+import setValue from 'Form/ControlValue';
+
 export default class LinkHelperDialog {
 	/**
 	 * The link input element.
@@ -59,9 +61,6 @@ export default class LinkHelperDialog {
 			const controller = this.dialog.querySelector('select[name="linkHelper[controller]"]').value;
 			const method = this.dialog.querySelector('select[name="linkHelper[method]"]').value;
 
-			// Set the value of the link input
-			this.element.value = `${controller}::${method}`;
-
 			// Get all keys and values
 			const keys = Array.from(this.dialog.querySelectorAll('input[name*="param["][name$="[key]"]'));
 			const values = Array.from(this.dialog.querySelectorAll('input[name*="param["][name$="[value]"]'));
@@ -79,10 +78,7 @@ export default class LinkHelperDialog {
 			const paramString = parameters.join('::');
 
 			// Set the value of the link input
-			this.element.value += paramString ? `::${paramString}` : '';
-
-			// Mark the form as changed
-			window.formLeaveConfirmation.formChanged();
+			setValue(this.element, `${controller}::${method}` + (paramString ? `::${paramString}` : ''));
 
 			// Close the dialog
 			this.dialog.close();
@@ -159,7 +155,7 @@ export default class LinkHelperDialog {
 				// Reset all input values
 				const parameters = listItem.querySelectorAll('input');
 				parameters.forEach(parameter => {
-					parameter.value = '';
+					setValue(parameter, '', null);
 				});
 			}
 		});
@@ -189,12 +185,12 @@ export default class LinkHelperDialog {
 			.find(optgroup => optgroup.label === controller);
 
 		if (controllerOptgroup) {
-			controllerSelect.value = controller;
+			setValue(controllerSelect, controller);
 			this.handleControllerSelectChange({target: controllerSelect});
 		}
 
 		if (Array.from(methodSelect.options).some(option => option.value === method)) {
-			methodSelect.value = method;
+			setValue(methodSelect, method);
 		}
 
 		this.restoreParameters(parts);
@@ -225,8 +221,8 @@ export default class LinkHelperDialog {
 			}
 
 			const row = list.querySelectorAll('.FormInputType-ListItem')[index];
-			row.querySelector('input[name$="[key]"]').value = parameter.key;
-			row.querySelector('input[name$="[value]"]').value = parameter.value;
+			setValue(row.querySelector('input[name$="[key]"]'), parameter.key);
+			setValue(row.querySelector('input[name$="[value]"]'), parameter.value);
 		});
 	}
 
@@ -243,9 +239,16 @@ export default class LinkHelperDialog {
 		// Get the optgroup with the selected controller from the helper select
 		const optgroup = this.helperSelect.querySelector(`optgroup[label="${CSS.escape(selectedController)}"]`);
 
+		methodSelect.innerHTML = '<option></option>';
+
+		if (!optgroup) {
+			methodSelect.disabled = true;
+
+			return;
+		}
+
 		// Get all options from the optgroup and put them in the method select
 		const options = optgroup.querySelectorAll('option');
-		methodSelect.innerHTML = '<option></option>';
 
 		options.forEach(option => {
 			const methodOption = document.createElement('option');

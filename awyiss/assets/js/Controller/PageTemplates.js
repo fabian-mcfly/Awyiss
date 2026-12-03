@@ -2,6 +2,7 @@
 
 // Core SortableJS (without default plugins)
 import Sortable from 'SortableJS/sortable';
+import setValue from 'Form/ControlValue';
 
 export default class PageTemplatesController {
 	/**
@@ -102,13 +103,8 @@ export default class PageTemplatesController {
 
 					setTimeout(() => {
 						const checkbox = target.querySelector('input[type="checkbox"]');
-						checkbox.checked = list.classList.contains('ContentAreas-List-Assigned');
+						setValue(checkbox, list.classList.contains('ContentAreas-List-Assigned'));
 					}, 50);
-
-
-					if (window.formLeaveConfirmation) {
-						window.formLeaveConfirmation.formChanged();
-					}
 				}
 			});
 		});

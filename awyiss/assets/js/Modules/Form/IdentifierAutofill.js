@@ -1,5 +1,7 @@
 //noinspection JSUnusedGlobalSymbols
 
+import setValue from 'Form/ControlValue';
+
 /**
  * Class to handle autofilling of an identifier input based on a title input
  */
@@ -181,7 +183,17 @@ export default class IdentifierAutofill {
 			}
 
 			// Sanitize the identifier input
-			target.value = this.sanitizeIdentifier(target.value, inputDataObject.replacementChar, inputDataObject.allowedChars, inputDataObject.identifierCase, false);
+			setValue(
+				target,
+				this.sanitizeIdentifier(
+					target.value,
+					inputDataObject.replacementChar,
+					inputDataObject.allowedChars,
+					inputDataObject.identifierCase,
+					false
+				),
+				null
+			);
 
 			// If the user input was an accented character, the cursor position will be moved forward by the length of the replacement
 			// noinspection JSUnresolvedReference
@@ -210,7 +222,16 @@ export default class IdentifierAutofill {
 		}
 
 		// Update the identifier field
-		inputDataObject.identifierInput.value = this.sanitizeIdentifier(target.value, inputDataObject.replacementChar, inputDataObject.allowedChars, inputDataObject.identifierCase);
+		setValue(
+			inputDataObject.identifierInput,
+			this.sanitizeIdentifier(
+				target.value,
+				inputDataObject.replacementChar,
+				inputDataObject.allowedChars,
+				inputDataObject.identifierCase
+			),
+			null
+		);
 	}
 
 	/**
@@ -224,7 +245,16 @@ export default class IdentifierAutofill {
 		const inputDataObject = this.inputs.find(input => input.identifierInput === event.target);
 
 		// Sanitize the identifier input
-		event.target.value = this.sanitizeIdentifier(event.target.value, inputDataObject.replacementChar, inputDataObject.allowedChars, inputDataObject.identifierCase);
+		setValue(
+			event.target,
+			this.sanitizeIdentifier(
+				event.target.value,
+				inputDataObject.replacementChar,
+				inputDataObject.allowedChars,
+				inputDataObject.identifierCase
+			),
+			null
+		);
 		this.eventHandler.remove('blur', inputDataObject.boundHandleBlur, event.target);
 		inputDataObject.blurListenerAdded = false;
 	}

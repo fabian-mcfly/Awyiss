@@ -1,5 +1,7 @@
 // noinspection JSUnusedGlobalSymbols
 
+import setValue from 'Form/ControlValue';
+
 /**
  * AddressFinder class
  *
@@ -137,8 +139,8 @@ export default class AddressFinder {
 		}
 
 		const address = data.addresses[0];
-		latInput.value = address.lat;
-		lngInput.value = address.lng;
+		setValue(latInput, address.lat);
+		setValue(lngInput, address.lng);
 	}
 
 
@@ -198,8 +200,8 @@ export default class AddressFinder {
 			list.appendChild(listItem);
 
 			listItem.addEventListener('click', () => {
-				latInput.value = item.lat;
-				lngInput.value = item.lng;
+				setValue(latInput, item.lat);
+				setValue(lngInput, item.lng);
 				dialog.close();
 			});
 		});

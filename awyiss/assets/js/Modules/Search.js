@@ -1,6 +1,7 @@
 // noinspection JSUnusedGlobalSymbols
 
 import AirDatepicker from 'AirDatepicker/AirDatepicker';
+import setValue from 'Form/ControlValue';
 
 /**
  * Search class
@@ -208,20 +209,19 @@ export class SearchFilter {
 
 			// Remove the operator
 			const operator = row.querySelector('select[name^="filter["][name$="][operator]"]');
-			operator.value = '';
-			operator.dispatchEvent(new Event('change', {bubbles: true}));
+			setValue(operator, '');
 
 			const valueInput = row.querySelector('input[name^="filter["][name$="][value]"]');
 			if (valueInput.matches('[type="radio"]')) {
 				// Set the value to the default value
-				valueInput.checked = true;
+				setValue(valueInput, true, null);
 			}
 			else {
-				valueInput.value = '';
+				setValue(valueInput, '', null);
 			}
 
 			const hiddenActiveInput = row.querySelector('input[name^="filter["][name$="][active]"]');
-			hiddenActiveInput.value = '0';
+			setValue(hiddenActiveInput, '0', null);
 
 			removeButton.setAttribute('tabindex', '-1');
 		}
@@ -264,7 +264,7 @@ export class SearchFilter {
 			}
 
 			const hiddenActiveInput = row.querySelector('input[name^="filter["][name$="][active]"]');
-			hiddenActiveInput.value = value !== '' ? '1' : '0';
+			setValue(hiddenActiveInput, value !== '' ? '1' : '0', null);
 		}
 
 		if (target.matches('input[name^="filter["][name$="][value]"]')) {
@@ -274,16 +274,16 @@ export class SearchFilter {
 
 			if (operatorSelect.value === '' && !target.matches('[type="radio"]')) {
 				// Set the operator to the default value
-				operatorSelect.value = '=';
+				setValue(operatorSelect, '=', null);
 			}
 
 			const hiddenActiveInput = row.querySelector('input[name^="filter["][name$="][active]"]');
-			hiddenActiveInput.value = '1';
+			setValue(hiddenActiveInput, '1', null);
 
 			const removeButton = row.querySelector('.RemoveColumn');
 
 			if (target.matches('[type="radio"]') && target.value === '') {
-				hiddenActiveInput.value = 0;
+				setValue(hiddenActiveInput, 0, null);
 
 				// Toggle the Active class of the row
 				row.classList.remove('Active');
@@ -319,7 +319,7 @@ export class SearchFilter {
 			const datePickerInput = valueInput.cloneNode(true);
 			datePickerInput.name = '';
 			datePickerInput.type = 'text';
-			datePickerInput.value = '';
+			setValue(datePickerInput, '', null);
 			valueInput.insertAdjacentElement('beforebegin', datePickerInput);
 
 			valueInput.setAttribute('autocomplete', 'off');

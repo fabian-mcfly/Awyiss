@@ -2,6 +2,7 @@
 
 import NestedListHandler from 'NestedListHandler';
 import Sortable from 'SortableJS/sortable';
+import setValue from 'Form/ControlValue';
 
 export default class Selectors {
 	/**
@@ -155,7 +156,7 @@ export default class Selectors {
 
 		const id = parseInt(media.getAttribute('id').replace(/\D/g, ''));
 		const mediaIdInput = mediaListItem.querySelector('input[name^="mediaAssignments"][name$="[]"]');
-		mediaIdInput.value = id;
+		setValue(mediaIdInput, id);
 
 		// Add the media item into the preview area but before the add button
 		// noinspection JSUnresolvedReference
@@ -201,7 +202,7 @@ export default class Selectors {
 		element.preview.appendChild(mediaListItem);
 
 		// noinspection JSUnresolvedReference
-		element.mediaIdInput.value = id;
+		setValue(element.mediaIdInput, id);
 
 		if (typeof window.formLeaveConfirmation === 'object') {
 			window.formLeaveConfirmation.formChanged();
@@ -221,7 +222,7 @@ export default class Selectors {
 			// noinspection JSUnresolvedReference
 			element.preview.querySelectorAll('.Media-ListItem').forEach(media => media.remove());
 			// noinspection JSUnresolvedReference
-			element.mediaIdInput.value = '';
+			setValue(element.mediaIdInput, '');
 
 			return;
 		}
@@ -337,7 +338,7 @@ export class MediaFolderSelect {
 				const checkbox = event.target.querySelector('input[type="checkbox"]');
 				const title = checkbox.parentElement.querySelector('.Title').textContent;
 
-				this.activeInput.value = checkbox.value || '';
+				setValue(this.activeInput, checkbox.value || '', 'input');
 				this.activeInput.parentElement.querySelector('output').textContent = title;
 				this.isFormChanged = true;
 
@@ -470,15 +471,10 @@ export class MediaFolderSelect {
 			const checkbox = this.dialog.querySelector('input[type="checkbox"]:checked');
 			const title = checkbox?.parentElement.querySelector('.Title').textContent;
 
-			this.activeInput.value = checkbox?.value || '';
+			setValue(this.activeInput, checkbox?.value || '', 'input');
 			this.activeInput.parentElement.querySelector('output').textContent = title;
 			this.isFormChanged = true;
 
-			// Trigger an input event
-			const inputEvent = new Event('input', {
-				bubbles: true,
-			});
-			this.activeInput.dispatchEvent(inputEvent);
 
 			this.dialog.close();
 
@@ -492,7 +488,7 @@ export class MediaFolderSelect {
 
 			for (const item of checked) {
 				if (item !== checkbox) {
-					item.checked = false;
+					setValue(item, false, null);
 				}
 			}
 		}

@@ -6,6 +6,7 @@ import Crop from 'Media/Crop';
 import Selectors from 'Media/Selectors';
 import Sortable from 'Media/Sortable';
 import Upload from 'Media/Upload';
+import setValue from 'Form/ControlValue';
 import {Sortable as SortableJS} from 'SortableJS/sortable';
 
 export default class Overlay {
@@ -126,7 +127,7 @@ export default class Overlay {
 			const newValue = event.target.checked ? 'true' : 'false';
 
 			// Revert the checkbox state to the opposite of the new value
-			event.target.checked = newValue !== 'true';
+			setValue(event.target, newValue !== 'true', null);
 
 			const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
@@ -143,7 +144,7 @@ export default class Overlay {
 			.then(response => {
 				if (response.success) {
 					// Only now we can set the checkbox state to the new value
-					event.target.checked = newValue === 'true';
+					setValue(event.target, newValue === 'true', null);
 					label.title = event.target.checked ? label.dataset.titleActive : label.dataset.titleInactive;
 				}
 			});

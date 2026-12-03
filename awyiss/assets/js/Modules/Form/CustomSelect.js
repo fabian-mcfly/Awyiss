@@ -1,5 +1,7 @@
 // noinspection JSUnusedGlobalSymbols
 
+import setValue from 'Form/ControlValue';
+
 /**
  * The CustomSelect class replaces standard HTML select elements with custom-styled dropdowns.
  *
@@ -415,7 +417,7 @@ export default class CustomSelect {
 		// Clear filter input
 		const filterInput = openWrapper.querySelector(`.${this.filterClass}`);
 		if (filterInput) {
-			filterInput.value = '';
+			setValue(filterInput, '', null);
 		}
 
 		const optionsList = openWrapper.querySelector(`.${this.optionsClass}`);
@@ -612,7 +614,7 @@ export default class CustomSelect {
 
 		// Clear and focus the filter input
 		const filterInput = wrapper.querySelector(`.${this.filterClass}`);
-		filterInput.value = '';
+		setValue(filterInput, '', null);
 		filterInput.setAttribute('aria-expanded', 'true');
 		filterInput.focus();
 
@@ -644,11 +646,7 @@ export default class CustomSelect {
 		}
 
 		// Update the original select element
-		selectElement.value = optionDiv.getAttribute('data-value');
-
-		// Update UI
-		this.updateButtonText(selectElement);
-		this.updateActiveOption(selectElement);
+		setValue(selectElement, optionDiv.getAttribute('data-value'));
 
 		// Close the dropdown
 		wrapper.classList.remove(this.openClass);
@@ -656,9 +654,6 @@ export default class CustomSelect {
 		button.setAttribute('aria-expanded', 'false');
 		button.focus();
 
-		// Trigger change and input events
-		selectElement.dispatchEvent(new Event('input', { bubbles: true, target: selectElement }));
-		selectElement.dispatchEvent(new Event('change', { bubbles: true, target: selectElement }));
 
 		this.closeWrapper(wrapper);
 	}

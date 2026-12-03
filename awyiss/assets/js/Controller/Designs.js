@@ -1,5 +1,7 @@
 // noinspection JSUnusedGlobalSymbols
 
+import setValue from 'Form/ControlValue';
+
 export default class DesignsController {
 	/**
 	 * Event handler
@@ -179,7 +181,7 @@ export default class DesignsController {
 		}, fontSelect);
 
 		// Trigger update
-		fontSelect.dispatchEvent(new Event('input'));
+		setValue(fontSelect, fontSelect.value, 'input');
 	}
 
 
@@ -203,7 +205,7 @@ export default class DesignsController {
 		const unitSelect = formInput.querySelector(`select[name="${name}Unit"]`);
 
 		this.eventHandler.add('input', () => {
-			input.value = rangeInput.value;
+			setValue(input, rangeInput.value, null);
 		}, rangeInput);
 
 		this.eventHandler.add('input', () => {
@@ -221,7 +223,7 @@ export default class DesignsController {
 					const unit = input.value.replace(/[^a-zA-Z]/g, '').toLowerCase();
 					const option = unitSelect.querySelector(`option[value="${unit}"]`);
 					if (unit && option) {
-						unitSelect.value = option.value;
+						setValue(unitSelect, option.value, null);
 
 						// Update the range input's attributes
 						this.updateRangeInput(unitSelect, rangeInput);
@@ -230,8 +232,8 @@ export default class DesignsController {
 
 				value = this.normalizeRangeValue(rangeInput, value);
 
-				input.value = value;
-				rangeInput.value = value;
+				setValue(input, value, null);
+				setValue(rangeInput, value, null);
 			}, 500);
 		}, input);
 
@@ -243,8 +245,8 @@ export default class DesignsController {
 
 				value = this.normalizeRangeValue(rangeInput, value);
 
-				input.value = value;
-				rangeInput.value = value;
+				setValue(input, value, null);
+				setValue(rangeInput, value, null);
 			}, unitSelect);
 
 			// Trigger update

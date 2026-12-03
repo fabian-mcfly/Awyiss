@@ -17,6 +17,7 @@
 
 import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
 import Panzoom from 'Panzoom/panzoom';
+import setValue from 'Form/ControlValue';
 
 export default class SurveysController {
 	/**
@@ -363,9 +364,7 @@ export default class SurveysController {
 				const targetIdentifier = target.querySelector('input[name^="surveySurveyQuestions["][name$="[identifier]"]').value;
 				const nextActionSelect = activeButton.closest('.Settings').querySelector('select[name^="surveySurveyQuestions["][name$="[nextActionTarget]"]');
 				if (nextActionSelect) {
-					nextActionSelect.value = targetIdentifier;
-					nextActionSelect.dispatchEvent(new Event('input', { bubbles: true }));
-					nextActionSelect.dispatchEvent(new Event('change', { bubbles: true }));
+					setValue(nextActionSelect, targetIdentifier);
 				}
 
 				setTimeout(() => {

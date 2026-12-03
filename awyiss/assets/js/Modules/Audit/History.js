@@ -1,6 +1,7 @@
 //noinspection JSUnusedGlobalSymbols,NpmUsedModulesInstalled
 
 import HistoryTables from 'Audit/HistoryTables';
+import setValue from 'Form/ControlValue';
 
 /**
  * Class to handle the loading of audit history for a given element.
@@ -255,13 +256,6 @@ export default class AuditHistory {
 				this.useOldValue(input, inputName, row);
 			}
 
-			// Force a form reload
-			if (typeof window.formUpdater === 'object') {
-				this.isFormChanged = true;
-				window.formLeaveConfirmation.formChanged();
-				window.formUpdater.sendRequest(this.form);
-			}
-
 			this.dialog.close();
 
 			return;
@@ -340,20 +334,12 @@ export default class AuditHistory {
 		if (input) {
 			const originalValue = row.querySelector('input').value;
 
-			if (input.type === 'hidden') {
-				// If the input is hidden, and the next sibling is a checkbox, update the checkbox
-				if (input.nextElementSibling && input.nextElementSibling.type === 'checkbox') {
-					input.nextElementSibling.checked = originalValue === '1';
-				}
-				else {
-					input.value = originalValue;
-				}
-			}
-			else if (input.type === 'checkbox') {
-				input.checked = originalValue === '1';
+			// If the input is hidden, and the next sibling is a checkbox, update the checkbox
+			if (input.type === 'hidden' && input.nextElementSibling && input.nextElementSibling.type === 'checkbox') {
+				setValue(input.nextElementSibling, originalValue);
 			}
 			else {
-				input.value = originalValue;
+				setValue(input, originalValue);
 			}
 		}
 		else {

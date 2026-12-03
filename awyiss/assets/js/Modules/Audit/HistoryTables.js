@@ -1,3 +1,5 @@
+import setValue from 'Form/ControlValue';
+
 export default class HistoryTables {
 	/**
 	 * Whether sliding the tables should change the URL.
@@ -51,19 +53,23 @@ export default class HistoryTables {
 		// If the url contains a hash, scroll to the corresponding table
 		const hash = window.location.hash;
 
-		if (hash) {
-			const timestamp = hash.substring(1);
-			const table = document.querySelector(`[data-timestamp="${timestamp}"]`);
-
-			if (table) {
-				const slider = table.closest('.AuditHistory-Slider');
-				const range = slider.parentElement.querySelector('.AuditHistory-Slider-Range');
-				const index = Array.from(slider.children).indexOf(table);
-
-				this.updateSlider(slider, range.max - index);
-				range.value = range.max - index;
-			}
+		if (!hash) {
+			return;
 		}
+
+		const timestamp = hash.substring(1);
+		const table = document.querySelector(`[data-timestamp="${timestamp}"]`);
+
+		if (!table) {
+			return;
+		}
+
+		const slider = table.closest('.AuditHistory-Slider');
+		const range = slider.parentElement.querySelector('.AuditHistory-Slider-Range');
+		const index = Array.from(slider.children).indexOf(table);
+
+		this.updateSlider(slider, range.max - index);
+		setValue(range, range.max - index, null);
 	}
 
 	/**
@@ -111,7 +117,7 @@ export default class HistoryTables {
 		range.type = 'range';
 		range.min = 0;
 		range.max = slider.children.length - 1;
-		range.value = range.max;
+		setValue(range, range.max, null);
 		range.classList.add('AuditHistory-Slider-Range');
 		range.style.setProperty('--stepCount', slider.children.length);
 		controls.appendChild(range);
@@ -229,7 +235,7 @@ export default class HistoryTables {
 
 		const checkbox = document.createElement('input');
 		checkbox.type = 'checkbox';
-		checkbox.checked = checked;
+		setValue(checkbox, checked, null);
 		checkbox.id = 'AuditHistory-ColumnSelector-' + type.charAt(0).toUpperCase() + type.slice(1);
 		formElement.appendChild(checkbox);
 
@@ -341,7 +347,7 @@ export default class HistoryTables {
 			}
 		}
 
-		select.value = storedReference;
+		setValue(select, storedReference, null);
 		wrapper.classList.add('ReferenceColumn-' + storedReference.charAt(0).toUpperCase() + storedReference.slice(1));
 
 		// Add event listener

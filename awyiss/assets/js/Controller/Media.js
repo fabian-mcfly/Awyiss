@@ -3,6 +3,7 @@
 import Crop from 'Media/Crop';
 import Sortable from 'Media/Sortable';
 import Upload from 'Media/Upload';
+import setValue from 'Form/ControlValue';
 
 export default class MediaController {
 	/**
@@ -190,7 +191,7 @@ export default class MediaController {
 			const newValue = event.target.checked ? 'true' : 'false';
 
 			// Revert the checkbox state to the opposite of the new value
-			event.target.checked = newValue !== 'true';
+			setValue(event.target, newValue !== 'true', null);
 
 			const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
@@ -207,7 +208,7 @@ export default class MediaController {
 			.then(response => {
 				if (response.success) {
 					// Only now we can set the checkbox state to the new value
-					event.target.checked = newValue === 'true';
+					setValue(event.target, newValue === 'true', null);
 
 					// Set the label title to the active or inactive title
 					labels.forEach(label => {

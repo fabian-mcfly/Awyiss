@@ -1,5 +1,7 @@
 //noinspection JSUnusedGlobalSymbols
 
+import setValue from 'Form/ControlValue';
+
 /**
  * ButtonHandler class
  * This class is used to handle mouseenter and mouseleave events on a set of elements.
@@ -473,7 +475,7 @@ export default class ButtonHandler {
 		const input = document.createElement('input');
 		input.type = 'hidden';
 		input.name = name;
-		input.value = value;
+		setValue(input, value, null);
 		form.appendChild(input);
 	}
 

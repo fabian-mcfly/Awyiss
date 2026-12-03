@@ -1,6 +1,7 @@
 // noinspection JSUnusedGlobalSymbols
 
 import CodeCup from 'CodeCup/CodeCup';
+import setValue from 'Form/ControlValue';
 
 export default class CodeEditor {
 	/**
@@ -53,7 +54,7 @@ export default class CodeEditor {
 
 		element.codeCup.onUpdate(code => {
 			if (element.codeCupInitialized) {
-				element.value = code;
+				setValue(element, code, null);
 			}
 		});
 

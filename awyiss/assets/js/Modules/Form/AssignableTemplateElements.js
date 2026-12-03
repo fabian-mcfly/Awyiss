@@ -1,6 +1,7 @@
 // noinspection JSUnusedGlobalSymbols
 
 import Sortable from 'SortableJS/sortable';
+import setValue from 'Form/ControlValue';
 
 export default class AssignableTemplateElements {
 	/**
@@ -80,13 +81,13 @@ export default class AssignableTemplateElements {
 		const checkbox = item.querySelector('.Title input[type="checkbox"]');
 		// Check the checkbox if the fieldset isn't "unused", uncheck otherwise
 		setTimeout(function () {
-			checkbox.checked = targetFieldset !== 'unused';
+			setValue(checkbox, targetFieldset !== 'unused');
 		}, 50);
 
 		// Find the select element
 		const select = item.querySelector('select');
 		// Set the selected option to the target fieldset
-		select.value = targetFieldset;
+		setValue(select, targetFieldset);
 
 		// Update the add/remove button based on the target fieldset
 		const addRemoveButton = item.querySelector('.Button-AddRemove');
@@ -106,8 +107,6 @@ export default class AssignableTemplateElements {
 		this.lists.forEach(item => {
 			item.classList.remove('SortableDragging');
 		});
-
-		window.formLeaveConfirmation.formChanged();
 	}
 
 	/**

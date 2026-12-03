@@ -2,6 +2,7 @@
 
 import ResizableContents from 'ResizableContents';
 import SeoAnalyzeDialog from 'SeoAnalyzeDialog';
+import setValue from 'Form/ControlValue';
 
 /**
  * Class to handle the contents overview and form.
@@ -244,14 +245,8 @@ export class DuplicateOfConfiguration {
 			if (event.target.matches('label')) {
 				const checkbox = event.target.querySelector('input[type="checkbox"]');
 
-				this.duplicateOfInput.value = checkbox.value || '';
+				setValue(this.duplicateOfInput, checkbox.value || '', 'input');
 				this.isFormChanged = true;
-
-				// Trigger an input event
-				const inputEvent = new Event('input', {
-					bubbles: true,
-				});
-				this.duplicateOfInput.dispatchEvent(inputEvent);
 
 				this.dialog.close();
 			}
@@ -365,16 +360,10 @@ export class DuplicateOfConfiguration {
 		if (event.target.matches('.Button-Success.Button-Save')) {
 			event.preventDefault();
 
-			// Get the ckecked checkbox and use its value
+			// Get the checked checkbox and use its value
 			const checked = this.dialog.querySelector('input[type="checkbox"]:checked');
-			this.duplicateOfInput.value = checked?.value || '';
+			setValue(this.duplicateOfInput, checked?.value || '', 'input');
 			this.isFormChanged = true;
-
-			// Trigger an input event
-			const inputEvent = new Event('input', {
-				bubbles: true,
-			});
-			this.duplicateOfInput.dispatchEvent(inputEvent);
 
 			this.dialog.close();
 
@@ -388,9 +377,11 @@ export class DuplicateOfConfiguration {
 
 			for (const item of checked) {
 				if (item !== checkbox) {
-					item.checked = false;
+					setValue(item, false, null);
 				}
 			}
+
+			return;
 		}
 
 		if (event.target.matches('.Button-Close')) {

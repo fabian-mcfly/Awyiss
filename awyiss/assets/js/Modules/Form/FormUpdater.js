@@ -1,5 +1,7 @@
 //noinspection JSUnusedGlobalSymbols
 
+import setValue from 'Form/ControlValue';
+
 /**
  * FormUpdater class
  * This class is used to handle form updates and reloads.
@@ -52,8 +54,6 @@ export default class FormUpdater {
 		// Attach a single event listener to the document
 		this.eventHandler.add('input', this.handleInputEvent.bind(this));
 
-		this.eventHandler.add('change', this.handleChangeEvent.bind(this));
-
 		const forms = document.querySelectorAll('form');
 		forms.forEach((form) => {
 			form.noValidate = true;
@@ -65,28 +65,21 @@ export default class FormUpdater {
 
 
 	/**
-	 * Handles the change event and checks if the target is a checkbox or radio button.
-	 *
-	 * @param {Event} event - The event object.
-	 */
-	handleChangeEvent(event) {
-		const target = event.target;
-		if (
-			!target.closest('form') &&
-			(target.type === 'checkbox' || target.type === 'radio')
-		) {
-			this.handleInputEvent(event);
-		}
-	}
-
-
-	/**
 	 * Handles the input event by sending a request if the event target is within a form.
 	 *
 	 * @param {Event} event - The event object.
 	 */
 	handleInputEvent(event) {
-		const form = event.target.form || event.target.closest('form');
+		let form = event.target.form || event.target.closest('form');
+
+		// If no form is found, check if the event target has the `form` attribute and find the form by its id
+		if (!form && event.target.hasAttribute('form')) {
+			form = document.getElementById(event.target.getAttribute('form'));
+		}
+
+		if (!form) {
+			return;
+		}
 
 		this.hideFlashMessages(form);
 
@@ -95,18 +88,17 @@ export default class FormUpdater {
 			const targetInput = document.getElementById(targetInputId);
 
 			if (targetInput) {
+				targetInput.instantUpdate = true;
+
 				// If the target input allows multiple values, concat the new value
 				if (targetInput.dataset.allowMultipleValues === 'true') {
-					targetInput.value += (targetInput.value ? ', ' : '') + event.target.value;
+					setValue(targetInput, targetInput.value + (targetInput.value ? ', ' : '') + event.target.value, 'input');
 				}
 				else {
-					targetInput.value = event.target.value;
+					setValue(targetInput, event.target.value, 'input');
 				}
-				event.target.value = ''; // reset the select dropdown
+				setValue(event.target, '', null); // reset the select dropdown
 
-				targetInput.instantUpdate = true;
-				//Create a new 'change' event and dispatch it on the target input
-				targetInput.dispatchEvent(new Event('input', {bubbles: true}));
 				targetInput.instantUpdate = false;
 			}
 
@@ -181,7 +173,7 @@ export default class FormUpdater {
 		}
 
 		hiddenInput.name = submitter?.name ?? 'submitType';
-		hiddenInput.value = submitter?.value ?? '';
+		setValue(hiddenInput, submitter?.value ?? '', null);
 
 		// If the submiter has formnovalidate attribute, don't validate the form and submit it
 		if (submitter?.formNoValidate || form.checkValidity()) {

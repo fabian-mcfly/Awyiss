@@ -1,5 +1,7 @@
 // noinspection JSUnusedGlobalSymbols
 
+import setValue from 'Form/ControlValue';
+
 /**
  * Class for cropping an image within a container.
  * The size of the resulting image is calculated based on the natural size of the image
@@ -113,7 +115,7 @@ export default class ImageCropper {
 			}
 
 			this.focusPoint = this.highlightedSection;
-			this.inputs.focusPoint.value = this.focusPoint.join(',');
+			setValue(this.inputs.focusPoint, this.focusPoint.join(','), null);
 
 			this.clearFrame();
 			this.drawCropFrame();
@@ -163,12 +165,12 @@ export default class ImageCropper {
 			const realSize = this.getCropFrameRealSize();
 
 			// Update the input values
-			this.inputs.x.value = Math.round(realSize.x);
-			this.inputs.y.value = Math.round(realSize.y);
-			this.inputs.width.value = Math.round(realSize.width);
-			this.inputs.height.value = Math.round(realSize.height);
-			this.inputs.resizeWidth.value = Math.round(realSize.width);
-			this.inputs.resizeHeight.value = Math.round(realSize.height);
+			setValue(this.inputs.x, Math.round(realSize.x), null);
+			setValue(this.inputs.y, Math.round(realSize.y), null);
+			setValue(this.inputs.width, Math.round(realSize.width), null);
+			setValue(this.inputs.height, Math.round(realSize.height), null);
+			setValue(this.inputs.resizeWidth, Math.round(realSize.width), null);
+			setValue(this.inputs.resizeHeight, Math.round(realSize.height), null);
 
 			if (container.dataset.resetCropArea === 'true') {
 				// Reset the crop frame to the size of the image
@@ -222,10 +224,10 @@ export default class ImageCropper {
 			this.resizeWasModified = true;
 
 			if (resizeWidthInput.value * 1 > resizeWidthInput.max * 1) {
-				resizeWidthInput.value = resizeWidthInput.max;
+				setValue(resizeWidthInput, resizeWidthInput.max, null);
 			}
 			if (resizeHeightInput.value * 1 > resizeHeightInput.max * 1) {
-				resizeHeightInput.value = resizeHeightInput.max;
+				setValue(resizeHeightInput, resizeHeightInput.max, null);
 			}
 
 			// The aspect ratio of the crop frame must be maintained for the resize inputs as well
@@ -236,11 +238,11 @@ export default class ImageCropper {
 			// Depending on the input that was changed, adjust the other input to maintain the aspect ratio
 			if (event.target === resizeWidthInput) {
 				height = width / aspectRatio;
-				resizeHeightInput.value = Math.round(height);
+				setValue(resizeHeightInput, Math.round(height), null);
 			}
 			else {
 				width = height * aspectRatio;
-				resizeWidthInput.value = Math.round(width);
+				setValue(resizeWidthInput, Math.round(width), null);
 			}
 
 			return;
@@ -251,11 +253,11 @@ export default class ImageCropper {
 		const maxHeight = this.container.dataset.imageHeight * 1 - realSize.y;
 
 		if (widthInput.value * 1 > maxWidth) {
-			widthInput.value = maxWidth;
+			setValue(widthInput, maxWidth, null);
 		}
 
 		if (heightInput.value * 1 > maxHeight) {
-			heightInput.value = maxHeight;
+			setValue(heightInput, maxHeight, null);
 		}
 
 		let width = widthInput.value;
@@ -530,10 +532,10 @@ export default class ImageCropper {
 		const realSize = this.getCropFrameRealSize();
 
 		// Update the input values
-		this.inputs.x.value = Math.round(realSize.x);
-		this.inputs.y.value = Math.round(realSize.y);
-		this.inputs.width.value = Math.round(realSize.width);
-		this.inputs.height.value = Math.round(realSize.height);
+		setValue(this.inputs.x, Math.round(realSize.x), null);
+		setValue(this.inputs.y, Math.round(realSize.y), null);
+		setValue(this.inputs.width, Math.round(realSize.width), null);
+		setValue(this.inputs.height, Math.round(realSize.height), null);
 
 		// Update the maximum values for the width and height inputs
 		let maxWidth = this.container.dataset.imageWidth - realSize.x;
@@ -549,16 +551,16 @@ export default class ImageCropper {
 		this.inputs.resizeHeight.max = Math.round(maxResizeHeight);
 
 		if (!this.resizeWasModified) {
-			this.inputs.resizeWidth.value = Math.round(maxResizeWidth);
-			this.inputs.resizeHeight.value = Math.round(maxResizeHeight);
+			setValue(this.inputs.resizeWidth, Math.round(maxResizeWidth), null);
+			setValue(this.inputs.resizeHeight, Math.round(maxResizeHeight), null);
 		}
 		else {
 			// Update the resize inputs
 			if (this.inputs.resizeWidth.value * 1 > maxResizeWidth * 1) {
-				this.inputs.resizeWidth.value = Math.round(maxResizeWidth);
+					setValue(this.inputs.resizeWidth, Math.round(maxResizeWidth), null);
 			}
 			if (this.inputs.resizeHeight.value * 1 > maxResizeHeight * 1) {
-				this.inputs.resizeHeight.value = Math.round(maxResizeHeight);
+					setValue(this.inputs.resizeHeight, Math.round(maxResizeHeight), null);
 			}
 		}
 	}

@@ -1,5 +1,7 @@
 // noinspection JSUnusedGlobalSymbols
 
+import setValue from 'Form/ControlValue';
+
 export default class AccessHelperDialog {
 	/**
 	 * The event handler instance.
@@ -55,10 +57,7 @@ export default class AccessHelperDialog {
 			const permission = this.dialog.querySelector('select[name="accessHelper[permission]"]').value;
 
 			// Set the value of the access input
-			this.openerElement.value = `{"scope":"${scope}","identifier":"${permission}"}`;
-
-			// Mark the form as changed
-			window.formLeaveConfirmation.formChanged();
+			setValue(this.openerElement, `{"scope":"${scope}","identifier":"${permission}"}`);
 
 			// Close the dialog
 			this.dialog.close();
@@ -137,7 +136,7 @@ export default class AccessHelperDialog {
 				// Reset all input values
 				const parameters = listItem.querySelectorAll('input');
 				parameters.forEach(parameter => {
-					parameter.value = '';
+					setValue(parameter, '', null);
 				});
 			}
 		});
@@ -167,11 +166,11 @@ export default class AccessHelperDialog {
 			return;
 		}
 
-		scopeSelect.value = access.scope;
+		setValue(scopeSelect, access.scope);
 		this.handleControllerSelectChange({target: scopeSelect});
 
 		if (access.identifier && Array.from(permissionSelect.options).some(option => option.value === access.identifier)) {
-			permissionSelect.value = access.identifier;
+			setValue(permissionSelect, access.identifier);
 		}
 	}
 

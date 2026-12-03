@@ -1,5 +1,7 @@
 // noinspection JSUnusedGlobalSymbols
 
+import setValue from 'Form/ControlValue';
+
 export default class MediaElementsController {
 	/**
 	 * The event handler instance.
@@ -27,56 +29,58 @@ export default class MediaElementsController {
 	initForm(form) {
 		const assignableModelsFieldset = form.querySelector('.Fieldset-AssignableModels');
 
-		window.eventHandler.add('input', function (event) {
-			if (!event.target.matches('[name$="[scope]"]')) {
-				return;
-			}
+		window.eventHandler.add('input', this.handleInputEvent.bind(this), assignableModelsFieldset);
+	}
 
-			const scope = event.target.value;
-			const entitySelect = event.target.closest('.FormInputType-ListItem').querySelector('[name$="[foreignKey]"]');
+	handleInputEvent(event) {
+		if (!event.target.matches('[name$="[scope]"]')) {
+			return;
+		}
 
-			if (!entitySelect) {
-				return;
-			}
+		const scope = event.target.value;
+		const entitySelect = event.target.closest('.FormInputType-ListItem').querySelector('[name$="[foreignKey]"]');
 
-			const oldSelectedValue = entitySelect.value;
+		if (!entitySelect) {
+			return;
+		}
 
-			entitySelect.disabled = !scope || !assignableModelEntities[scope]
-			entitySelect.required = scope && assignableModelEntities[scope];
-			entitySelect.innerHTML = '<option value=""></option>';
+		const oldSelectedValue = entitySelect.value;
 
-			if (!scope || !assignableModelEntities[scope]) {
-				return;
-			}
+		entitySelect.disabled = !scope || !assignableModelEntities[scope]
+		entitySelect.required = scope && assignableModelEntities[scope];
+		entitySelect.innerHTML = '<option value=""></option>';
 
-			const options = Object.entries(assignableModelEntities[scope]);
-			options.forEach(([key, value]) => {
-				if (typeof value === 'object' && value !== null) {
-					// Create optgroup for object values
-					const optgroup = document.createElement('optgroup');
-					optgroup.label = key;
+		if (!scope || !assignableModelEntities[scope]) {
+			return;
+		}
 
-					// Create options for each key-value pair in the object
-					Object.entries(value).forEach(([subKey, subValue]) => {
-						const option = document.createElement('option');
-						option.value = subKey;
-						option.text = subValue;
-						optgroup.appendChild(option);
-					});
+		const options = Object.entries(assignableModelEntities[scope]);
+		options.forEach(([key, value]) => {
+			if (typeof value === 'object' && value !== null) {
+				// Create optgroup for object values
+				const optgroup = document.createElement('optgroup');
+				optgroup.label = key;
 
-					entitySelect.appendChild(optgroup);
-				}
-				else {
-					// Create option for non-object values
+				// Create options for each key-value pair in the object
+				Object.entries(value).forEach(([subKey, subValue]) => {
 					const option = document.createElement('option');
-					option.value = key;
-					option.text = value;
-					entitySelect.appendChild(option);
-				}
-			});
+					option.value = subKey;
+					option.text = subValue;
+					optgroup.appendChild(option);
+				});
 
-			entitySelect.value = oldSelectedValue;
-		}, assignableModelsFieldset);
+				entitySelect.appendChild(optgroup);
+			}
+			else {
+				// Create option for non-object values
+				const option = document.createElement('option');
+				option.value = key;
+				option.text = value;
+				entitySelect.appendChild(option);
+			}
+		});
+
+		setValue(entitySelect, oldSelectedValue, null);
 	}
 }
 

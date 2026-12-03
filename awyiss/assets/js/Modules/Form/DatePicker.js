@@ -1,6 +1,7 @@
 // noinspection JSUnusedGlobalSymbols,NpmUsedModulesInstalled
 
 import AirDatepicker from 'AirDatepicker/AirDatepicker';
+import setValue from 'Form/ControlValue';
 
 export default class DatePicker {
 	/**
@@ -88,16 +89,16 @@ export default class DatePicker {
 
 		window.eventHandler.add('change', () => {
 			if (!datePickerInput.value) {
-				input.value = '';
+				setValue(input, '', null);
 			}
 			else {
 				const selectedDate = this.parseDateValue(datePickerInput.value, datePicker.locale);
 				if (!selectedDate) {
-					input.value = '';
+					setValue(input, '', null);
 					return;
 				}
 
-				input.value = datePicker.formatDate(selectedDate, altFieldDateFormat);
+				setValue(input, datePicker.formatDate(selectedDate, altFieldDateFormat), null);
 				datePicker.selectDate(selectedDate, {updateTime: true});
 				datePicker.setViewDate(selectedDate);
 			}

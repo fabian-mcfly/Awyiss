@@ -1,5 +1,7 @@
 //noinspection JSUnusedGlobalSymbols
 
+import setValue from 'Form/ControlValue';
+
 export default class UsersController {
 	/**
 	 * The event handler instance.
@@ -71,8 +73,8 @@ export default class UsersController {
 		const passwordFieldConfirm = form.querySelector('input[name="passwordConfirm"]');
 
 		passwordField.type = 'text';
-		passwordField.value = password;
-		passwordFieldConfirm.value = password;
+		setValue(passwordField, password);
+		setValue(passwordFieldConfirm, password);
 	}
 
 	/**
