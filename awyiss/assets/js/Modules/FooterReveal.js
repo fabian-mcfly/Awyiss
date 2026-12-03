@@ -122,6 +122,13 @@ export default class FooterReveal {
 	 * @param {Event} event - The event that triggered the scroll handling.
 	 */
 	handleScroll(event) {
+		if (this.isDialogOpen()) {
+			this.ticking = false;
+			this.pendingEvent = null;
+
+			return;
+		}
+
 		const body = document.body;
 		const currentScrollPosition = window.scrollY || document.documentElement.scrollTop;
 		const bodyHeight = document.body.offsetHeight + parseInt(document.body.style.marginBottom.replace('px', '') || 0);
@@ -203,6 +210,10 @@ export default class FooterReveal {
 		let startTime = null;
 
 		const animation = (currentTime) => {
+			if (this.isDialogOpen()) {
+				return;
+			}
+
 			if (startTime === null) {
 				startTime = currentTime;
 			}
@@ -277,6 +288,23 @@ export default class FooterReveal {
 	 */
 	getTouchY(event) {
 		return event.touches?.[0]?.clientY ?? event.changedTouches?.[0]?.clientY ?? null;
+	}
+
+	/**
+	 * Returns whether a dialog currently prevents page scrolling.
+	 *
+	 * @returns {boolean}
+	 */
+	isDialogOpen() {
+		if (document.querySelector('dialog[open], .jodit-dialog.active')) {
+			return true;
+		}
+
+		return [...document.querySelectorAll('.tox-dialog[role="dialog"]')].some((dialog) => {
+			return dialog.getAttribute('aria-hidden') !== 'true' &&
+				!dialog.closest('[aria-hidden="true"]') &&
+				dialog.checkVisibility?.({visibilityProperty: true});
+		});
 	}
 
 	/**
