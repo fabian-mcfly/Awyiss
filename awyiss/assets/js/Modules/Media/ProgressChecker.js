@@ -107,6 +107,13 @@ export default class ProgressChecker {
 		}
 
 		elements = Array.from(elements).map(element => {
+			if (type === 'preview') {
+				const image = element.matches('img') ? element : element.querySelector('img');
+				if (image?.dataset.awaitingPreview) {
+					return parseInt(image.dataset.awaitingPreview);
+				}
+			}
+
 			if (element.id) {
 				return parseInt(element.id.replace(/^\D+/g, ''));
 			}
@@ -169,45 +176,29 @@ export default class ProgressChecker {
 	handlePreviewMessage(data) {
 		const completed = data.completed || [];
 		completed.forEach(elementId => {
-			const element = document.getElementById(`AwaitingPreview${elementId}`);
-			if (element) {
-				element.classList.remove('AwaitingPreview');
+			const images = document.querySelectorAll(`img[data-awaiting-preview="${elementId}"]`);
+			images.forEach(image => {
+				const wrapper = image.closest('.AwaitingPreview');
+				(wrapper || image).classList.remove('AwaitingPreview');
+				image.src = image.dataset.src;
+				image.removeAttribute('data-awaiting-preview');
 
-				let image;
-				// If the element is an image, use it for the image
-				if (element.tagName === 'IMG') {
-					image = element;
+				if (wrapper) {
+					// Replace the preview wrapper with the completed image.
+					wrapper.replaceWith(image);
 				}
-				else if (element.querySelector('img')) {
-					image = element.querySelector('img');
-				}
-
-				// If there is an image, set the src attribute
-				if (image) {
-					image.src = image.dataset.src;
-
-					if (element.parentElement.classList.contains('AwaitingPreview')) {
-						// Replace the parent element with the image
-						element.parentElement.replaceWith(image);
-					}
-				}
-			}
+			});
 		});
 
 		// For all the elements that have been checked but failed, remove the AwaitingPreview class and the image
 		// noinspection JSUnresolvedReference
 		const failed = data.failed || [];
 		failed.forEach(elementId => {
-			const element = document.getElementById(`AwaitingPreview${elementId}`);
-			if (element) {
-				// Check if the element or its parent has the AwaitingPreview class and remove it
-				element.parentElement.classList.remove('AwaitingPreview');
-
-				// If the element is an image, remove it
-				if (element.tagName === 'IMG') {
-					element.remove();
-				}
-			}
+			const images = document.querySelectorAll(`img[data-awaiting-preview="${elementId}"]`);
+			images.forEach(image => {
+				image.closest('.AwaitingPreview')?.classList.remove('AwaitingPreview');
+				image.remove();
+			});
 		});
 
 		if (data.message === 'done') {
