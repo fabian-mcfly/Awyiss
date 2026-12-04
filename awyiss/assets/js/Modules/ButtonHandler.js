@@ -300,7 +300,23 @@ export default class ButtonHandler {
 	 * @returns {Promise<boolean>} Whether the additional confirmation was accepted.
 	 */
 	requestConfirmation(message) {
+		this.cleanupConfirmHandler();
+
+		// Use the form leave confirmation dialog if it exists, otherwise use default values
+		const formLeaveDialog = window.formLeaveConfirmation?.dialog;
+
+		this.dialog.dataset.title = formLeaveDialog?.dataset.title || 'Confirm';
+
+		this.dialog.confirmYes.textContent = formLeaveDialog?.confirmLeave.textContent || 'Leave page';
+		this.dialog.confirmYes.title = this.dialog.confirmYes.textContent;
+		this.dialog.confirmYes.className = formLeaveDialog?.confirmLeave.className || 'Button Button-Error';
+
+		this.dialog.confirmNo.textContent = formLeaveDialog?.confirmStay.textContent || 'Stay on page';
+		this.dialog.confirmNo.title = this.dialog.confirmNo.textContent;
+		this.dialog.confirmNo.className = formLeaveDialog?.confirmStay.className || 'Button';
+
 		this.dialog.message.textContent = message;
+
 		this.dialog.showModal();
 		this.dialog.focus();
 
