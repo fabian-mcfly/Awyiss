@@ -78,6 +78,11 @@
 			opacity:0;
 			transition:opacity .3s ease-in-out;
 
+			html:is(.Scale-Medium, .Scale-Small) & {
+				font-size:0;
+				line-height:0;
+			}
+
 			&::after {
 				margin-left:0;
 			}
@@ -215,6 +220,11 @@
 			right:5px;
 			opacity:0;
 			transition:opacity .3s ease-in-out;
+
+			html:is(.Scale-Medium, .Scale-Small) & {
+				font-size:0;
+				line-height:0;
+			}
 
 			&::after {
 				margin-left:0;
