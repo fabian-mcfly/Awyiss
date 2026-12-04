@@ -227,6 +227,7 @@ export class DuplicateOfConfiguration {
 			// Prevent a response received after closing from repopulating the cleared dialog.
 			this.requestController?.abort();
 			this.requestController = null;
+			this.isFetching = false;
 
 			// Remove all children from the dialog
 			while (this.dialog.firstChild) {
@@ -328,7 +329,12 @@ export class DuplicateOfConfiguration {
 			const formWrapper = await this.fetchDuplicateConfiguration(requestController.signal);
 
 			// The response may race with close; never add content to a closed or cancelled dialog.
-			if (!formWrapper || requestController.signal.aborted || !this.dialog.open) {
+			if (
+				!formWrapper ||
+				requestController.signal.aborted ||
+				this.requestController !== requestController ||
+				!this.dialog.open
+			) {
 				return;
 			}
 
@@ -342,11 +348,10 @@ export class DuplicateOfConfiguration {
 			}
 		}
 		finally {
-			// Do not clear a controller that may already belong to a later request.
 			if (this.requestController === requestController) {
 				this.requestController = null;
+				this.isFetching = false;
 			}
-			this.isFetching = false;
 		}
 	}
 

@@ -107,7 +107,12 @@ export default class AuditHistory {
 			const history = await this.fetchHistory(element.href, requestController.signal);
 
 			// The response may race with close; never add content to a closed or cancelled dialog.
-			if (!history || requestController.signal.aborted || !this.dialog.open) {
+			if (
+				!history ||
+				requestController.signal.aborted ||
+				this.requestController !== requestController ||
+				!this.dialog.open
+			) {
 				return;
 			}
 
@@ -126,11 +131,10 @@ export default class AuditHistory {
 			}
 		}
 		finally {
-			// Do not clear a controller that may already belong to a later request.
 			if (this.requestController === requestController) {
 				this.requestController = null;
+				this.isFetching = false;
 			}
-			this.isFetching = false;
 		}
 	}
 
@@ -162,6 +166,7 @@ export default class AuditHistory {
 			// Prevent a response received after closing from repopulating the cleared dialog.
 			this.requestController?.abort();
 			this.requestController = null;
+			this.isFetching = false;
 
 			// Remove all children from the dialog
 			while (this.dialog.firstChild) {
