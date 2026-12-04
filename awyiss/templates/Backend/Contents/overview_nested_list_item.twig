@@ -55,6 +55,7 @@
 		{%- endif %}
 		data-content-area-ids="{{ (contentTemplate.contentAreaIds ?? [])|jsonEncode }}"
 		data-column-width-class="{{ entity.column.width.cssClass }}"
+		data-column-width="{{ entity.column.width.fraction }}"
 		data-max-column-width="{{ 1 - entity.column.indent.percentage }}"
 		>
 		{% block nestedListItemInner %}

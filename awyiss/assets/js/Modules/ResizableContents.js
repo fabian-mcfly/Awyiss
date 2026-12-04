@@ -16,6 +16,11 @@ export default class ResizableContents {
 	 */
 	boundStop;
 	/**
+	 * The bound mutation observer method.
+	 * @type {function|null}
+	 */
+	boundObserveMutations;
+	/**
 	 * The definitions for the columns in the resizable content.
 	 * Each object in the array should have "cssClass", "numerator", "denominator", "label" properties.
 	 * @type {Array.<{cssClass: string, numerator: number, denominator: number, label: string, calculated: number}>}
@@ -60,6 +65,21 @@ export default class ResizableContents {
 	 * @type {number|null}
 	 */
 	startWidth = null;
+	/**
+	 * The column width before resizing started.
+	 * @type {string|null}
+	 */
+	previousColumnWidth = null;
+	/**
+	 * The column width class before resizing started.
+	 * @type {string|null}
+	 */
+	previousColumnWidthClass = null;
+	/**
+	 * The resize label before resizing started.
+	 * @type {string|null}
+	 */
+	previousResizeInfo = null;
 
 	/**
 	 * Constructor for the ResizableContents class.
@@ -82,9 +102,10 @@ export default class ResizableContents {
 		// Select all list items and initialize them
 		this.listItems = document.querySelectorAll('.ListItem');
 
-		if (!this.listItems.length) {
-			return;
-		}
+		// Bind the resize, stop, and mutation observer methods to this instance
+		this.boundResize = this.onResize.bind(this);
+		this.boundStop = this.onEnd.bind(this);
+		this.boundObserveMutations = this.observeMutations.bind(this);
 
 		this.listItems.forEach(item => {
 			if (item.dataset.resizable === 'false') {
@@ -94,11 +115,7 @@ export default class ResizableContents {
 			this.initListItem(item);
 		});
 
-		// Bind the resize and stop methods to this instance
-		this.boundResize = this.onResize.bind(this);
-		this.boundStop = this.onEnd.bind(this);
-
-		this.observer.addObserver(this.observeMutations.bind(this));
+		this.observer.addObserver(this.boundObserveMutations);
 	}
 
 	/**
@@ -106,20 +123,32 @@ export default class ResizableContents {
 	 * @param {HTMLElement} listItem - The list item to initialize.
 	 */
 	initListItem(listItem) {
-		// Create a new div for the resize info and add it to the list item
-		const resizeInfo = document.createElement('div');
-		resizeInfo.classList.add('ResizeInfo');
-		listItem.resizeInfo = resizeInfo;
-		listItem.querySelector('.ListItem-Inner').appendChild(resizeInfo);
+		if (listItem.dataset.resizable === 'false') {
+			return;
+		}
 
-		// Create a new div for the resizer and add it to the list item
-		const resizer = document.createElement('div');
-		resizer.classList.add('Resizer');
-		this.eventHandler.add('mousedown', event => {
-			this.onStart(event, listItem);
-		}, resizer);
+		if (!listItem.resizeInfo) {
+			// Cache the resize information element so repeated initialization reuses the existing overlay.
+			const resizeInfo = document.createElement('div');
+			resizeInfo.classList.add('ResizeInfo');
+			listItem.resizeInfo = resizeInfo;
+			listItem.querySelector('.ListItem-Inner').appendChild(resizeInfo);
+		}
+
+		let resizer = listItem.querySelector(':scope > .Resizer');
+		if (!resizer) {
+			resizer = document.createElement('div');
+			resizer.classList.add('Resizer');
+			listItem.appendChild(resizer);
+		}
+
 		listItem.resizer = resizer;
-		listItem.appendChild(resizer);
+		if (!listItem.resizerHandler) {
+			listItem.resizerHandler = event => {
+				this.onStart(event, listItem);
+			};
+		}
+		this.eventHandler.add('mousedown', listItem.resizerHandler, resizer);
 	}
 
 	/**
@@ -140,6 +169,9 @@ export default class ResizableContents {
 		this.startX = event.clientX;
 		this.startWidth = listItem.offsetWidth;
 		this.maxWidth = parentList.offsetWidth;
+		this.previousColumnWidth = listItem.dataset.columnWidth ?? null;
+		this.previousColumnWidthClass = listItem.dataset.columnWidthClass ?? null;
+		this.previousResizeInfo = listItem.resizeInfo.innerHTML;
 
 		const maxColumnWidth = listItem.dataset.maxColumnWidth;
 
@@ -147,6 +179,7 @@ export default class ResizableContents {
 		this.columnDefinitions.forEach(function (col) {
 			// noinspection JSUnresolvedReference
 			if (maxColumnWidth && col.percentage > maxColumnWidth) {
+				// Mark widths above the item's configured limit as unavailable for this resize operation.
 				col.calculated = false;
 			}
 			else {
@@ -200,6 +233,7 @@ export default class ResizableContents {
 		columnDefinitions = columnDefinitions.filter(col => col.calculated !== false);
 
 		// Find the closest column width
+		// Keep available widths ordered so neighboring presets can be compared reliably.
 		let previousWidth = columnDefinitions[0].calculated;
 		const columnDefinitionsLength = columnDefinitions.length;
 		for (let i = 0; i < columnDefinitionsLength; i++) {
@@ -220,7 +254,7 @@ export default class ResizableContents {
 				// noinspection JSUnresolvedReference
 				const resizeInfo = this.element.resizeInfo;
 
-				// Update the element with the new column class and width
+				// Store the closest preset as pending state until the resize operation finishes.
 				resizeInfo.innerHTML = columnDefinitions[usedIndex].label;
 				this.element.dataset.columnWidthClass = columnDefinitions[usedIndex].cssClass;
 				this.element.dataset.columnWidth = `${columnDefinitions[usedIndex].numerator}/${columnDefinitions[usedIndex].denominator}`;
@@ -229,7 +263,7 @@ export default class ResizableContents {
 			}
 		}
 
-		// If the width is smaller than the last column, use the last column
+		// Clamp the visual width to the smallest available preset when the drag is below the supported range.
 		if (width < columnDefinitions[0].calculated) {
 			width = columnDefinitions[0].calculated;
 		}
@@ -240,19 +274,35 @@ export default class ResizableContents {
 
 	/**
 	 * Stop the resizing process.
+	 * @returns {void}
 	 */
 	onEnd() {
+		const element = this.element;
+		const previousColumnWidth = this.previousColumnWidth;
+		const previousColumnWidthClass = this.previousColumnWidthClass;
+		const previousResizeInfo = this.previousResizeInfo;
+		const nextColumnWidth = element.dataset.columnWidth;
+		const elements = Array.from(document.querySelectorAll(`${this.selector}.Level1`));
+
 		// Remove the event listeners
 		window.eventHandler.remove('mousemove', this.boundResize);
 		window.eventHandler.remove('mouseup', this.boundStop);
 
 		// Reset the element's width and update its class
-		this.element.style.width = null;
-		this.element.classList.remove('Resizing');
-		this.element.classList.add(this.element.dataset.columnWidthClass);
+		element.style.width = null;
+		element.classList.remove('Resizing');
+		if (element.dataset.columnWidthClass) {
+			element.classList.add(element.dataset.columnWidthClass);
+		}
+
+		// Do not save an unchanged width
+		if (nextColumnWidth === previousColumnWidth) {
+			document.body.classList.remove('NoTextSelect');
+			this.element = undefined;
+			return;
+		}
 
 		// Add a class to the element(s) to show that a reload operation is in progress
-		const elements = Array.from(document.querySelectorAll(`${this.selector}.Level1`));
 		elements.forEach(element => {
 			element.classList.add('FetchInProgress');
 		});
@@ -272,13 +322,45 @@ export default class ResizableContents {
 				'X-CSRF-Token': csrfToken,
 			},
 			body: JSON.stringify({
-				id: parseInt(this.element.id.replace(/^\D+/g, '')),
-				width: this.element.dataset.columnWidth,
+				id: parseInt(element.id.replace(/^\D+/g, '')),
+				width: element.dataset.columnWidth,
 				method: 'ajax'
 			})
 		})
+		.then(response => {
+			if (!response.ok) {
+				throw new Error(`Saving column width failed with status ${response.status}`);
+			}
+
+			return response.json();
+		})
+		.then(response => {
+			if (response.success !== true) {
+				throw new Error('Saving column width was not successful');
+			}
+		})
 		.catch(error => {
 			console.error('There has been a problem with the fetch operation:', error);
+			// Restore the captured metadata and label when the server rejects or cannot process the save.
+			if (previousColumnWidth === null) {
+				delete element.dataset.columnWidth;
+			}
+			else {
+				element.dataset.columnWidth = previousColumnWidth;
+			}
+
+			if (element.dataset.columnWidthClass) {
+				element.classList.remove(element.dataset.columnWidthClass);
+			}
+			if (previousColumnWidthClass === null) {
+				delete element.dataset.columnWidthClass;
+			}
+			else {
+				element.dataset.columnWidthClass = previousColumnWidthClass;
+				element.classList.add(previousColumnWidthClass);
+			}
+
+			element.resizeInfo.innerHTML = previousResizeInfo;
 		})
 		.finally(() => {
 			// Remove the class from the element(s) to show that the save operation is complete
@@ -292,11 +374,11 @@ export default class ResizableContents {
 
 		// Add the 'NoTextSelect' class to the body
 		document.body.classList.remove('NoTextSelect');
+		this.element = undefined;
 	}
 
 	/**
-	 * Find elements with the given selector in the
-	 * added nodes and bind events to them
+	 * Initialize list items in added nodes and bind their resize events.
 	 *
 	 * @param {MutationRecord} mutation - The mutation to observe.
 	 */
@@ -307,28 +389,10 @@ export default class ResizableContents {
 				return;
 			}
 
-			// If the node matches the element selector, bind the events
-			if (node.matches('.ListItem')) {
-				const resizer = node.querySelector(':scope > .Resizer');
-				if (resizer) {
-					this.eventHandler.add('mousedown', event => {
-						this.onStart(event, node);
-					}, resizer);
-				}
-			}
-
-			const elements = node.querySelectorAll('.ListItem');
-			elements.forEach(node => {
-				const resizer = node.querySelector(':scope > .Resizer');
-
-				if (!resizer) {
-					return;
-				}
-
-				this.eventHandler.add('mousedown', event => {
-					this.onStart(event, node);
-				}, resizer);
-			});
+			const elements = node.matches('.ListItem') ? [node] : [];
+			// Include the added node itself because querySelectorAll only returns descendants.
+			elements.push(...node.querySelectorAll('.ListItem'));
+			elements.forEach(listItem => this.initListItem(listItem));
 		});
 	}
 }

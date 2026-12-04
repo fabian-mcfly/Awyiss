@@ -54,6 +54,7 @@
 			data-resizable="false"
 		{%- endif %}
 		data-column-width-class="{{ entity.column.width.cssClass }}"
+		data-column-width="{{ entity.column.width.fraction }}"
 		data-max-column-width="{{ 1 - entity.column.indent.percentage }}"
 		>
 		{% block nestedListItemInner %}
