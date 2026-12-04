@@ -82,7 +82,7 @@ export default class MediaController {
 		if (mediaList) {
 			this.sortable = new Sortable(mediaList, {
 				deleteButtons: document.querySelectorAll('.ButtonArea .Button-Delete'),
-				saveSystemOrderButtons: document.querySelectorAll('.Button-SaveSystemOrder')
+				saveOrderButtons: document.querySelectorAll('.ButtonArea .Button-SaveSystemOrder')
 			});
 
 			// No add button? Most likely not authorized to add media items
