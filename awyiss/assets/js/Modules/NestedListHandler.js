@@ -235,11 +235,6 @@ export default class NestedListHandler {
 	 * @param {HTMLLIElement} item - The list item to create the handle for
 	 */
 	createSortableHandle(item) {
-		// Create a new handle
-		const handle = document.createElement('div');
-		handle.className = 'SortableHandle';
-		handle.textContent = '::'; // Or any other content you want the handle to have
-
 		// Select the .ListItem-Inner child of the list item
 		let listItemInner = item.querySelector(':scope > .ListItem-Inner');
 		if (!listItemInner) {
@@ -247,10 +242,17 @@ export default class NestedListHandler {
 			listItemInner = item.querySelector(':scope > [class*="-Inner"]');
 		}
 
-		if (listItemInner) {
-			// Prepend the handle to the .ListItem-Inner child
-			listItemInner.prepend(handle);
+		if (!listItemInner || listItemInner.querySelector(':scope > .SortableHandle')) {
+			return;
 		}
+
+		// Create a new handle
+		const handle = document.createElement('div');
+		handle.className = 'SortableHandle';
+		handle.textContent = '::'; // Or any other content you want the handle to have
+
+		// Prepend the handle to the .ListItem-Inner child
+		listItemInner.prepend(handle);
 	}
 
 	/**
@@ -333,7 +335,13 @@ export default class NestedListHandler {
 				return;
 			}
 
-			// Create a new button
+			// Select the .ListItem-Inner child of the list element
+			const listItemInner = element.querySelector('.ListItem-Inner');
+			if (!listItemInner || listItemInner.querySelector(':scope > .NestedListToggle')) {
+				return;
+			}
+
+			// Create a new button only when the list item does not already provide one.
 			const button = document.createElement('div');
 			button.textContent = 'Toggle';
 			button.classList.add('NestedListToggle');
@@ -341,12 +349,8 @@ export default class NestedListHandler {
 			// Set the type attribute to 'button' to prevent form submission
 			button.type = 'button';
 
-			// Select the .ListItem-Inner child of the list element
-			const listItemInner = element.querySelector('.ListItem-Inner');
-			if (listItemInner) {
-				// Prepend the handle to the .ListItem-Inner child
-				listItemInner.prepend(button);
-			}
+			// Prepend the handle to the .ListItem-Inner child
+			listItemInner.prepend(button);
 
 			// Set the initial state
 			const state = this.nestedListStates[element.id];
@@ -363,8 +367,8 @@ export default class NestedListHandler {
 					button.classList.add('Collapsed');
 					childList.classList.add('Collapsed');
 				}
-					// If the stored state is not 'Collapsed' and the child list is not empty, remove the 'Collapsed' class from both the button and the child list
-				// unless the list element has the data attribute "collapsedInitial" set to "true"
+				// If the stored state is not 'Collapsed' and the child list is not empty, remove the 'Collapsed' class from both the button
+				// and the child list unless the list element has the data attribute "collapsedInitial" set to "true"
 				else {
 					// noinspection JSUnresolvedReference
 					if (!element.dataset.collapsedInitial) {
@@ -635,24 +639,23 @@ export default class NestedListHandler {
 	 */
 	handleToggleButtonClick(event) {
 		// Check if the event target is a NestedListToggle button
-		if (!event.target.classList.contains('NestedListToggle')) {
+		const toggle = event.target.closest('.NestedListToggle');
+		if (!toggle) {
 			return;
 		}
 
 		// Get the parent list item and child list associated with the button
-		const listItem = event.target.closest('.ListItem');
-		const childList = listItem.querySelector('.NestedList');
+		const listItem = toggle.closest('.ListItem');
+		const childList = Array.from(listItem.children).find(child => child.tagName === 'UL');
 
 		// If the childList is empty, return
 		if (!childList.children.length) {
-			event.target.classList.remove('Collapsed');
-			event.target.classList.add('Hidden');
+			toggle.classList.remove('Collapsed');
+			toggle.classList.add('Hidden');
 			childList.classList.remove('Collapsed');
 
 			return;
 		}
-
-		event.target.classList.toggle('Collapsed');
 
 		this.toggleListState(listItem, childList);
 
@@ -661,7 +664,7 @@ export default class NestedListHandler {
 			const childLists = Array.from(childList.querySelectorAll('.NestedList'));
 			childLists.forEach(childList => {
 				const listItem = childList.closest('.ListItem');
-				this.toggleListState(listItem, childList, event.target.classList.contains('Collapsed'));
+				this.toggleListState(listItem, childList, toggle.classList.contains('Collapsed'));
 			});
 		}
 	}
@@ -676,6 +679,11 @@ export default class NestedListHandler {
 	toggleListState(listItem, childList, forceState = null) {
 		// Toggle the visibility of the child list
 		childList.classList.toggle('Collapsed', forceState ?? undefined);
+
+		// Keep the toggle state synchronized with the child list
+		const listItemInner = listItem.querySelector('.ListItem-Inner');
+		const toggle = listItemInner?.querySelector(':scope > .NestedListToggle');
+		toggle?.classList.toggle('Collapsed', childList.classList.contains('Collapsed'));
 
 		// Update the state in nestedListStates
 		this.nestedListStates[ listItem.id ] = childList.classList.contains('Collapsed') ? 'Collapsed' : 'Expanded';
@@ -720,7 +728,7 @@ export default class NestedListHandler {
 		let order = [];
 
 		// Select all first level lists
-		const lists = document.querySelectorAll(this.selector);
+		const lists = document.querySelectorAll(`${this.selector}.Level1`);
 
 		// Loop through each list
 		lists.forEach(list => {
@@ -733,7 +741,7 @@ export default class NestedListHandler {
 				const id = item.id;
 
 				// Get the nesting level of the list item
-				const level = this.getNestingLevel(item);
+				const level = this.getNestingLevel(item, list);
 
 				// Get the parent identifier of the list item
 				const parentIdentifier = item.parentElement.getAttribute(this.parentIdentifierAttribute);
@@ -749,14 +757,15 @@ export default class NestedListHandler {
 	/**
 	 * Get the nesting level of a list item
 	 * @param {HTMLElement} item - The list item
+	 * @param {HTMLElement} rootList - The first level list containing the item
 	 * @returns {number}
 	 */
-	getNestingLevel(item) {
+	getNestingLevel(item, rootList) {
 		let level = 0;
 		let parent = item.parentElement;
 
 		// Traverse up the DOM tree and increment the level for each parent list
-		while (parent && parent !== document.querySelector(this.selector)) {
+		while (parent && parent !== rootList) {
 			if (parent.tagName === 'UL') {
 				level++;
 			}
