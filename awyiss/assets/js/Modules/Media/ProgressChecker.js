@@ -12,10 +12,16 @@ export default class ProgressChecker {
 	 */
 	observer = window.observer;
 	/**
-	 * The service worker registration object
+	 * The service worker registration object.
 	 * @type {ServiceWorkerRegistration}
 	 */
-	worker;
+	registration;
+	/**
+	 * Whether the worker message listener is bound.
+	 *
+	 * @type {boolean}
+	 */
+	workerMessageListenerBound = false;
 	/**
 	 * Whether the worker message listener is bound
 	 * @type {{preview: boolean, resize: boolean, webp: boolean}}
@@ -32,7 +38,7 @@ export default class ProgressChecker {
 		// Register the service worker for checking the progress of file creation
 		navigator.serviceWorker?.register(workerUrl, {scope: `${baseUrl}`})
 		.then((registration) => {
-			this.worker = registration;
+			this.registration = registration;
 
 			// Check if there are elements that need to be checked
 			let elements = document.querySelectorAll('.AwaitingPreview');
@@ -66,18 +72,26 @@ export default class ProgressChecker {
 	 */
 	startChecking(type) {
 		// Make sure the worker is active, or wait for it to become active
-		if (this.worker?.active?.state === 'activated') {
+		if (this.registration?.active?.state === 'activated') {
 			this.#_startChecking(type);
 		}
 		else if (!this.workerStateListenerBound[type]) {
-			const worker = this.worker?.installing ?? this.worker?.waiting ?? this.worker?.active;
+			const serviceWorker = this.registration?.installing ?? this.registration?.waiting ?? this.registration?.active;
 
-			if (!worker) {
+			if (!serviceWorker) {
+				if (this.registration) {
+					this.registration.addEventListener('updatefound', () => {
+						this.workerStateListenerBound[type] = false;
+						this.startChecking(type);
+					}, {once: true});
+					this.workerStateListenerBound[type] = true;
+				}
+
 				return;
 			}
 
-			worker.addEventListener('statechange', () => {
-				if (worker.state === 'activated') {
+			serviceWorker.addEventListener('statechange', () => {
+				if (serviceWorker.state === 'activated') {
 					this.#_startChecking(type);
 				}
 			});
@@ -136,7 +150,7 @@ export default class ProgressChecker {
 		}
 
 		// Send a message to the worker to start checking
-		this.worker.active.postMessage({
+		this.registration.active.postMessage({
 			command: 'startChecking',
 			elements: elements,
 			type: type,
@@ -283,9 +297,9 @@ export default class ProgressChecker {
 	 */
 	unregisterWorker() {
 		// Check if the worker is defined
-		if (this.worker) {
+		if (this.registration) {
 			// Unregister the service worker
-			this.worker.unregister()
+			this.registration.unregister()
 			.then((success) => {
 				if (!success) {
 					console.error('Unregistration of the Service Worker failed.');
