@@ -65,6 +65,11 @@ export default class MediaController {
 		const fileInput = form.querySelector('input[type="file"]');
 		fileInput.addEventListener('change', () => {
 			const fieldset = cropArea.closest('fieldset');
+			// Release listeners, queued resize work, and mutation observation before removing the DOM subtree.
+			form.crop?.destroy();
+			// Drop the reference so the detached crop instance cannot be reused accidentally.
+			form.crop = null;
+
 			// Remove the crop area if it exists
 			if (fieldset) {
 				fieldset.remove();

@@ -89,6 +89,12 @@ export default class ImageCropper {
 	 */
 	resizing = false;
 	/**
+	 * The pending canvas resize animation frame.
+	 *
+	 * @type {number|null}
+	 */
+	resizeFrame = null;
+	/**
 	 * Whether the resize inputs were manually modified.
 	 * @type {boolean}
 	 */
@@ -98,17 +104,11 @@ export default class ImageCropper {
 	 * @param {HTMLElement} container
 	 */
 	constructor(container) {
-		if (container) {
-			this.initCropArea(container);
-		}
-
-		// Add event listeners for mouse events
-		this.canvas.addEventListener('mousedown', this.onMouseDown.bind(this));
-		this.canvas.addEventListener('mouseup', this.onMouseUp.bind(this));
-		this.canvas.addEventListener('mousemove', this.onMouseMove.bind(this));
-		this.canvas.addEventListener('mouseleave', this.onMouseLeave.bind(this));
-
-		this.canvas.addEventListener('click', () => {
+		this.canvasMouseDownHandler = this.onMouseDown.bind(this);
+		this.canvasMouseUpHandler = this.onMouseUp.bind(this);
+		this.canvasMouseMoveHandler = this.onMouseMove.bind(this);
+		this.canvasMouseLeaveHandler = this.onMouseLeave.bind(this);
+		this.canvasClickHandler = () => {
 			// Make sure the click event is not triggered by a drag operation
 			if (Date.now() - this.mouseDownTime > 200 || !this.highlightedSection) {
 				return;
@@ -119,11 +119,26 @@ export default class ImageCropper {
 
 			this.clearFrame();
 			this.drawCropFrame();
-		});
+		};
+		this.resizeHandler = this.handleResize;
+		this.mutationObserverHandler = this.observeMutations.bind(this);
 
-		window.eventHandler.add('resize', this.handleResize.bind(this));
+		if (container) {
+			this.initCropArea(container);
+		}
 
-		this.observer.addObserver(this.observeMutations.bind(this), this.canvas.closest('.Form'));
+		// Add event listeners for mouse events
+		this.canvas.addEventListener('mousedown', this.canvasMouseDownHandler);
+		this.canvas.addEventListener('mouseup', this.canvasMouseUpHandler);
+		this.canvas.addEventListener('mousemove', this.canvasMouseMoveHandler);
+		this.canvas.addEventListener('mouseleave', this.canvasMouseLeaveHandler);
+		this.canvas.addEventListener('click', this.canvasClickHandler);
+
+		window.eventHandler.add('resize', this.resizeHandler);
+
+		this.observerTarget = this.canvas.closest('.Form');
+		// Observe the form so dynamically inserted crop areas receive the same initialization.
+		this.observer.addObserver(this.mutationObserverHandler, this.observerTarget);
 	}
 
 	/**
@@ -150,7 +165,7 @@ export default class ImageCropper {
 
 		this.container.appendChild(this.canvas);
 
-		this.image.onload = () => {
+		this.imageLoadHandler = () => {
 			// Set the natural size of the image as data attributes if they're not set
 			if (!container.dataset.imageWidth) {
 				this.container.dataset.imageWidth = this.image.naturalWidth;
@@ -179,6 +194,7 @@ export default class ImageCropper {
 				delete container.dataset.resetCropArea;
 			}
 		};
+		this.image.onload = this.imageLoadHandler;
 
 		this.image.src = this.imageSrc;
 
@@ -187,7 +203,7 @@ export default class ImageCropper {
 		fullscreenButton.type = 'button';
 		fullscreenButton.textContent = 'Fullscreen';
 		fullscreenButton.classList.add('Button', 'Button-Small', 'Button-Fullscreen');
-		fullscreenButton.addEventListener('click', () => {
+		this.fullscreenButtonHandler = () => {
 			if (document.fullscreenElement) {
 				// noinspection JSIgnoredPromiseFromCall
 				document.exitFullscreen();
@@ -196,12 +212,16 @@ export default class ImageCropper {
 				// noinspection JSIgnoredPromiseFromCall
 				this.container.requestFullscreen();
 			}
-		});
+		};
+		fullscreenButton.addEventListener('click', this.fullscreenButtonHandler);
+		this.fullscreenButton = fullscreenButton;
 		this.container.appendChild(fullscreenButton);
 
 		this.measurementsContainer = this.container.querySelector('.Measurements');
-		window.eventHandler.add('input', this.handleInput.bind(this), this.measurementsContainer);
-		window.eventHandler.add('keydown', this.handleKeyDown.bind(this), this.measurementsContainer);
+		this.inputHandler = this.handleInput.bind(this);
+		this.keydownHandler = this.handleKeyDown.bind(this);
+		window.eventHandler.add('input', this.inputHandler, this.measurementsContainer);
+		window.eventHandler.add('keydown', this.keydownHandler, this.measurementsContainer);
 	}
 
 	/**
@@ -288,14 +308,71 @@ export default class ImageCropper {
 	 * Handle the resize event.
 	 */
 	handleResize = () => {
-		requestAnimationFrame(this.resizeCanvas.bind(this));
+		if (!this.container?.isConnected) {
+			return;
+		}
+
+		// Coalesce rapid resize events so the canvas is recalculated at most once per animation frame.
+		if (this.resizeFrame !== null) {
+			cancelAnimationFrame(this.resizeFrame);
+		}
+
+		this.resizeFrame = requestAnimationFrame(() => {
+			this.resizeFrame = null;
+			// The container may have been detached while the resize callback was waiting.
+			if (this.container?.isConnected) {
+				this.resizeCanvas();
+			}
+		});
+	}
+
+	/**
+	 * Remove all event handlers and observers owned by this crop instance.
+	 *
+	 * @returns {void}
+	 */
+	destroy() {
+		if (this.resizeFrame !== null) {
+			// Cancel queued rendering work so a detached crop area is not accessed later.
+			cancelAnimationFrame(this.resizeFrame);
+			this.resizeFrame = null;
+		}
+
+		// Remove listeners registered outside the canvas to prevent callbacks and retained references after destruction.
+		this.canvas.removeEventListener('mousedown', this.canvasMouseDownHandler);
+		this.canvas.removeEventListener('mouseup', this.canvasMouseUpHandler);
+		this.canvas.removeEventListener('mousemove', this.canvasMouseMoveHandler);
+		this.canvas.removeEventListener('mouseleave', this.canvasMouseLeaveHandler);
+		this.canvas.removeEventListener('click', this.canvasClickHandler);
+
+		window.eventHandler.remove('resize', this.resizeHandler);
+		if (this.measurementsContainer) {
+			window.eventHandler.remove('input', this.inputHandler, this.measurementsContainer);
+			window.eventHandler.remove('keydown', this.keydownHandler, this.measurementsContainer);
+		}
+
+		if (this.fullscreenButton) {
+			this.fullscreenButton.removeEventListener('click', this.fullscreenButtonHandler);
+		}
+
+		if (this.observerTarget) {
+			// Remove only this callback; the shared observer may still be needed by other form components.
+			this.observer.removeObserver(this.mutationObserverHandler, this.observerTarget);
+		}
+
+		// Prevent a late image load from reinitializing an instance that is being destroyed.
+		this.image.onload = null;
+		this.container = null;
 	}
 
 	/**
 	 * Handle the resize event and redraw the image on the canvas.
 	 */
 	resizeCanvas() {
-		this.canvas.remove();
+		// Ignore delayed resize events after the crop area has been removed from the document.
+		if (!this.container?.isConnected) {
+			return;
+		}
 
 		// Define the margin
 		const margin = 40;
@@ -315,7 +392,7 @@ export default class ImageCropper {
 			drawWidth = drawHeight * imageRatio;
 		}
 
-		// Ensure the image never becomes larger than its original size
+		// Avoid upscaling the source image, which would reduce visual quality.
 		drawWidth = Math.min(drawWidth, this.container.dataset.imageWidth);
 		drawHeight = Math.min(drawHeight, this.container.dataset.imageHeight);
 
@@ -326,9 +403,8 @@ export default class ImageCropper {
 		// Copy the current image data
 		const currentImageOnCanvas = {...this.imageOnCanvas};
 
-		// Reattach the canvas to its parent element
-		this.container.appendChild(this.canvas);
 
+		// Resizing the canvas clears its drawing buffer, so the image and crop frame must be rendered again.
 		this.canvas.width = containerWidth;
 		this.canvas.height = containerHeight;
 
@@ -340,7 +416,7 @@ export default class ImageCropper {
 			this.cropFrame = {...this.imageOnCanvas};
 		}
 		else {
-			// Update the crop frame to keep the same position and size, relative to the image
+			// Preserve the user's selection in image-relative coordinates when the canvas size changes.
 			// Calculate the scale factors for width and height
 			const scaleX = this.imageOnCanvas.width / currentImageOnCanvas.width;
 			const scaleY = this.imageOnCanvas.height / currentImageOnCanvas.height;
@@ -1002,10 +1078,11 @@ export default class ImageCropper {
 			}
 
 			if (node.matches('.CropArea')) {
+				// Initialize a directly inserted crop area as soon as it appears in the observed form.
 				this.initCropArea(node);
 			}
 
-			// Also check the children of the node
+			// Fragments can contain crop areas below their root, so initialize those descendants as well.
 			node.querySelectorAll('.CropArea').forEach((childNode) => {
 				this.initCropArea(childNode);
 			});

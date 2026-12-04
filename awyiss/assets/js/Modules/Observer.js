@@ -9,6 +9,12 @@ export default class Observer {
 	// Map to hold callbacks organized by target element
 	// Key: target element, Value: Array of callback functions
 	observersByTarget = new Map();
+	/**
+	 * Native MutationObserver instances organized by target and configuration.
+	 *
+	 * @type {Map<Node, Map<string, MutationObserver>>}
+	 */
+	nativeObserversByTarget = new Map();
 
 	// Default configuration for MutationObserver
 	defaultConfig = {childList: true, subtree: true};
@@ -22,6 +28,7 @@ export default class Observer {
 	 * @param {string} configKey - The configuration key to identify the correct set of callbacks.
 	 */
 	handleMutations(mutationsList, observer, target, configKey) {
+		// A mutation may be delivered after removal; ignore it when the callback group no longer exists.
 		if (
 			!this.observersByTarget.has(target) ||
 			!this.observersByTarget.get(target).has(configKey)
@@ -54,7 +61,7 @@ export default class Observer {
 
 		const configKey = JSON.stringify(mergedConfig);
 
-		// Check if we already have an observer for this target
+		// Keep callbacks with different effective configurations isolated from one another.
 		if (
 			!this.observersByTarget.has(target) ||
 			!this.observersByTarget.get(target).has(configKey)
@@ -67,14 +74,65 @@ export default class Observer {
 
 			targetMap.set(configKey, []);
 
-			// First observer for this target - create new MutationObserver and start observing
+			// Share one native observer per target/configuration pair to avoid duplicate DOM observation work.
 			const mutationObserver = new MutationObserver((mutationsList, observer) => {
 				this.handleMutations(mutationsList, observer, target, configKey);
 			});
 			mutationObserver.observe(target, mergedConfig);
+
+			let nativeObserverMap = this.nativeObserversByTarget.get(target);
+			if (!nativeObserverMap) {
+				nativeObserverMap = new Map();
+				this.nativeObserversByTarget.set(target, nativeObserverMap);
+			}
+
+			nativeObserverMap.set(configKey, mutationObserver);
 		}
 
 		// Add the callback to the target's callbacks array
 		this.observersByTarget.get(target).get(configKey).push(callback);
+	}
+
+	/**
+	 * Removes an observer callback and disconnects its native observer when unused.
+	 *
+	 * @param {function} callback - The observer callback to remove.
+	 * @param {Node} [target=document.body] - The observed target element.
+	 * @param {MutationObserverInit} [config={}] - The observer configuration.
+	 */
+	removeObserver(callback, target = document.body, config = {}) {
+		const mergedConfig = {...this.defaultConfig, ...config};
+		const configKey = JSON.stringify(mergedConfig);
+		const targetMap = this.observersByTarget.get(target);
+		const callbacks = targetMap?.get(configKey);
+
+		if (!callbacks) {
+			return;
+		}
+
+		const index = callbacks.indexOf(callback);
+		if (index === -1) {
+			return;
+		}
+
+		callbacks.splice(index, 1);
+		if (callbacks.length > 0) {
+			// Keep the native observer alive while other callbacks still use this target/configuration pair.
+			return;
+		}
+
+		targetMap.delete(configKey);
+		// Disconnect the native observer only after the last callback is gone.
+		const nativeObserver = this.nativeObserversByTarget.get(target)?.get(configKey);
+		nativeObserver?.disconnect();
+		this.nativeObserversByTarget.get(target)?.delete(configKey);
+
+		if (targetMap.size === 0) {
+			this.observersByTarget.delete(target);
+		}
+		if (this.nativeObserversByTarget.get(target)?.size === 0) {
+			// Remove empty entries so unused targets and observers are no longer retained.
+			this.nativeObserversByTarget.delete(target);
+		}
 	}
 }
