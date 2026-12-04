@@ -27,6 +27,7 @@ use Intervention\Image\Format;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Interfaces\ImageInterface;
 use Symfony\Component\Process\Process;
+use Throwable;
 
 
 /**
@@ -1252,25 +1253,38 @@ class ConvertFilesCommand extends Command {
 	 * @return int
 	 */
 	protected function cropImages(ResultSetInterface $files, ConsoleIo $io): int {
+		$processedFiles = [];
+
 		/** @var \Awyiss\Model\Entity\Media $file */
 		foreach ($files as $file) {
 			$io->out(sprintf('Cropping file `%s`', $file->path));
 
-			$this->cropImage($file, $io);
+			try {
+				if ($this->cropImage($file, $io)) {
+					$processedFiles[] = $file;
+				}
+			}
+			catch (Throwable $ex) {
+				$io->error('Status: ' . $ex->getMessage());
+			}
 
 			$io->hr();
+		}
+
+		if (!$processedFiles) {
+			return static::CODE_SUCCESS;
 		}
 
 		/** @var \Awyiss\Model\Table\MediaTable $mediaTable */
 		$mediaTable = $this->fetchTable('Media');
 
-		$mediaTable->updateAll(function (QueryExpression $expression) use ($files) {
+		$mediaTable->updateAll(function (QueryExpression $expression) use ($processedFiles) {
 			$widthCases = $expression->case();
 			$heightCases = $expression->case();
 			$cropCases = $expression->case();
 
 			/** @var \Awyiss\Model\Entity\Media $file */
-			foreach ($files as $file) {
+			foreach ($processedFiles as $file) {
 				$widthCases
 					->when(['id = ' . $file->id])
 					->then($file->width, 'float')
@@ -1291,9 +1305,7 @@ class ConvertFilesCommand extends Command {
 				'crop' => $cropCases,
 			];
 		}, [
-			'id IN' => $files
-				->extract('id')
-				->toArray(),
+			'id IN' => array_map(static fn(Media $file): mixed => $file->id, $processedFiles),
 		]);
 
 		return static::CODE_SUCCESS;
