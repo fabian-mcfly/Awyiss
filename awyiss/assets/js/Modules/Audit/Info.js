@@ -56,8 +56,8 @@ export default class AuditInfo {
 		}
 
 		elements.forEach(element => {
-			this.eventHandler.add('mouseenter', this.handleMouseOver.bind(this), element, true);
-			this.eventHandler.add('mouseleave', this.handleMouseOut.bind(this), element, true);
+			this.eventHandler.add('mouseenter', this.handleMouseOver.bind(this), element);
+			this.eventHandler.add('mouseleave', this.handleMouseOut.bind(this), element);
 		});
 	}
 
@@ -70,13 +70,17 @@ export default class AuditInfo {
 	 * @param {Event} event - The 'mouseover' event.
 	 */
 	handleMouseOver(event) {
-		const element = event.target.closest(this.elementSelector);
-
-		if (!element) {
+		const element = event.currentTarget;
+		if (!(element instanceof HTMLElement)) {
 			return;
 		}
 
-		element.timeoutId = setTimeout(() => this.loadAuditInfo(element), this.mouseOverTimeout);
+		// Replace an existing delayed load so repeated entries cannot queue duplicate requests.
+		clearTimeout(element.timeoutId);
+		element.timeoutId = setTimeout(() => {
+			delete element.timeoutId;
+			this.loadAuditInfo(element);
+		}, this.mouseOverTimeout);
 	}
 
 	/**
@@ -88,13 +92,14 @@ export default class AuditInfo {
 	 * @param {Event} event - The 'mouseover' event.
 	 */
 	handleMouseOut(event) {
-		const element = event.target.closest(this.elementSelector);
+		const element = event.currentTarget;
 
-		if (!element || !element.timeoutId) {
+		if (!(element instanceof HTMLElement) || !element.timeoutId) {
 			return;
 		}
 
 		clearTimeout(element.timeoutId);
+		delete element.timeoutId;
 	}
 
 	/**
@@ -111,6 +116,12 @@ export default class AuditInfo {
 
 		//noinspection CssInvalidHtmlTagReference
 		const auditInfoList = element.querySelector(`${this.elementSelector}List`);
+		if (!auditInfoList) {
+			this.processedElements.delete(element);
+
+			return;
+		}
+
 		const loader = document.createElement('li');
 		loader.classList.add('Loader');
 		auditInfoList.appendChild(loader);
@@ -131,8 +142,15 @@ export default class AuditInfo {
 				'X-Requested-With': 'XMLHttpRequest'
 			}
 		})
-		.then(response => response.json())
+		.then(response => {
+			if (!response.ok) {
+				throw new Error(`Audit info request failed with HTTP ${response.status}.`);
+			}
+
+			return response.json();
+		})
 		.then(data => {
+			// Remove the loader before measuring so its temporary height is not stored in the final layout size.
 			loader.remove();
 
 			const keys = ['created', 'changed'];
@@ -159,6 +177,13 @@ export default class AuditInfo {
 			setTimeout(() => {
 				element.classList.remove('NoDelay');
 			}, 500);
+		})
+		.catch(error => {
+			this.processedElements.delete(element);
+			console.error('Audit info fetch failed:', error);
+		})
+		.finally(() => {
+			loader.remove();
 		});
 	}
 
