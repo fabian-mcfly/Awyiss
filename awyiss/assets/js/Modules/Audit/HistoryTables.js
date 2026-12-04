@@ -418,9 +418,9 @@ export default class HistoryTables {
 
 		if (!current.htmlInitialized) {
 			// noinspection JSUnresolvedReference
-			clearTimeout(slider.htmlInitialized);
+			clearTimeout(slider.htmlInitializationTimer);
 
-			slider.htmlInitialized = setTimeout(() => {
+			slider.htmlInitializationTimer = setTimeout(() => {
 				/**
 				 * For each `tr.ValueIsHtml`, create an iframe and set the content inside
 				 * the `TableCell-OldValue`- and `TableCell-CurrentValue`-cells
