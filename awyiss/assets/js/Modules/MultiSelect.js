@@ -12,6 +12,11 @@ export default class MultiSelect {
 	 */
 	element;
 	/**
+	 * Whether the click immediately following a completed drag should be ignored
+	 * @type {boolean}
+	 */
+	suppressNextClick = false;
+	/**
 	 * The event handler instance.
 	 * @type {EventHandler}
 	 */
@@ -57,10 +62,15 @@ export default class MultiSelect {
 	 */
 	selectionRectangle = null;
 	/**
-	 * The map of items that are within the selection rectangle
-	 * @type {Map<any, any>}
+	 * The selected items at the beginning of the current rectangle drag
+	 * @type {Set<HTMLElement>}
 	 */
-	withinRectangleStates = new Map();
+	selectionStartSelectedItems = new Set();
+	/**
+	 * Whether the current rectangle drag started with the ctrl key pressed
+	 * @type {boolean}
+	 */
+	selectionStartWithCtrl = false;
 
 	/**
 	 * Create a new instance of the MultiSelect class.
@@ -105,6 +115,12 @@ export default class MultiSelect {
 	 * @param {MouseEvent} event
 	 */
 	handleClick(event) {
+		if (this.suppressNextClick) {
+			// A drag also produces a click; ignoring it prevents the committed rectangle selection from being toggled again.
+			this.suppressNextClick = false;
+			return;
+		}
+
 		if (event.defaultPrevented) {
 			return;
 		}
@@ -178,12 +194,15 @@ export default class MultiSelect {
 
 	/**
 	 * Handle the mouse down event.
-	 * Store the initial position of the mouse, and create a selection rectangle.
+	 * Store the initial position of the mouse and create a selection rectangle for primary-button drags.
 	 *
 	 * @param {MouseEvent} event
 	 */
 	handleMouseDown(event) {
-		this.withinRectangleStates.clear();
+		const target = event.target instanceof Element ? event.target : null;
+		if (event.button !== 0 || target?.closest('button, input, select, textarea, a, [role="button"], .Button')) {
+			return;
+		}
 
 		this.initialPosition = {
 			x: event.clientX/* + window.scrollX*/,
@@ -207,13 +226,13 @@ export default class MultiSelect {
 	 * Handle the mouse move event.
 	 * If the user is dragging the mouse, create a selection rectangle.
 	 *
-	 * If the ctrl key is pressed, toggle the selected state of each item within the rectangle.
-	 * If the ctrl key is not pressed, add the selected class to each item within the rectangle.
+	 * If the ctrl key was pressed when dragging started, toggle the selected state of each item within the rectangle.
+	 * If the ctrl key was not pressed when dragging started, select only items within the rectangle.
 	 *
 	 * @param {MouseEvent} event
 	 */
 	handleMouseMove(event) {
-		if (!this.selectionRectangle) {
+		if (!this.selectionRectangle || !this.initialPosition) {
 			return;
 		}
 
@@ -223,13 +242,10 @@ export default class MultiSelect {
 			Math.abs(this.initialPosition.y - (event.clientY/* + window.scrollY*/)) > 10
 		)) {
 			this.isDragging = true;
-
-			// If the ctrl key isn't pressed, remove the selected class from all items
-			if (!event.ctrlKey) {
-				this.getSelectedItems().forEach(item => {
-					item.classList.remove('Selected');
-				});
-			}
+			// The baseline allows the preview to be recalculated from scratch when the rectangle is resized.
+			this.selectionStartSelectedItems = new Set(this.getSelectedItems());
+			// Keeping the modifier state stable prevents changing the selection mode halfway through a drag.
+			this.selectionStartWithCtrl = event.ctrlKey;
 		}
 
 		if (!this.isDragging) {
@@ -250,41 +266,35 @@ export default class MultiSelect {
 			left,
 		});
 
-		// Update the selection state of each item
+		// Read all geometry before changing classes to avoid forcing layout recalculation between reads and writes.
 		let items = this.element.querySelectorAll(this.itemSelector);
 
 		// Filter out items that should not be selected
 		items = Array.from(items).filter(item => !item.matches(this.filterItemSelector));
 
-		items.forEach(item => {
-			const rect1 = item.getBoundingClientRect();
-			const rect2 = this.selectionRectangle.getBoundingClientRect();
+		// The rectangle is identical for every item in this mousemove event, so read it only once.
+		const selectionRect = this.selectionRectangle.getBoundingClientRect();
+		const itemStates = items.map(item => {
+			const itemRect = item.getBoundingClientRect();
+			const isWithinRectangle = itemRect.left < selectionRect.right
+				&& itemRect.right > selectionRect.left
+				&& itemRect.top < selectionRect.bottom
+				&& itemRect.bottom > selectionRect.top;
 
-			// Determine if the item is currently within the rectangle
-			const isWithinRectangle = rect1.left < rect2.right && rect1.right > rect2.left &&
-				rect1.top < rect2.bottom && rect1.bottom > rect2.top;
+			// With Ctrl, the rectangle acts as a toggle against the selection from the start of the drag.
+			const shouldBeSelected = this.selectionStartWithCtrl
+				? this.selectionStartSelectedItems.has(item) !== isWithinRectangle
+				: isWithinRectangle;
 
-			// Retrieve the previous state of the item being within the rectangle
-			const wasWithinRectangle = this.withinRectangleStates.get(item) || false;
+			return {
+				item,
+				shouldBeSelected,
+			};
+		});
 
-			// Check if there is a transition
-			if (isWithinRectangle !== wasWithinRectangle) {
-				if (isWithinRectangle) {
-					// If the ctrl key is pressed, toggle the selected state of the item
-					if (event.ctrlKey) {
-						item.classList.toggle('Selected');
-					}
-					// If the ctrl key is not pressed, add the selected class to the item
-					else {
-						item.classList.add('Selected');
-					}
-				}
-				else if (!event.ctrlKey) {
-					item.classList.remove('Selected');
-				}
-
-				// Update the within-rectangle state for future reference
-				this.withinRectangleStates.set(item, isWithinRectangle);
+		itemStates.forEach(({item, shouldBeSelected}) => {
+			if (item.classList.contains('Selected') !== shouldBeSelected) {
+				item.classList.toggle('Selected', shouldBeSelected);
 			}
 		});
 	}
@@ -302,7 +312,8 @@ export default class MultiSelect {
 			}
 
 			this.element.classList.remove('NoTextSelect');
-			this.withinRectangleStates.clear();
+			this.initialPosition = null;
+			this.selectionStartSelectedItems.clear();
 
 			// Handle mouse up
 			this.eventHandler.remove('mouseup', this.boundHandleMouseUp);
@@ -323,7 +334,12 @@ export default class MultiSelect {
 
 		// Allow text selection
 		this.element.classList.remove('NoTextSelect');
-		this.withinRectangleStates.clear();
+		this.initialPosition = null;
+		this.suppressNextClick = true;
+		setTimeout(() => {
+			this.suppressNextClick = false;
+		}, 100);
+		this.selectionStartSelectedItems.clear();
 
 		// Seems like the user was dragging the mouse
 		// Send a custom event to notify that the selection has changed
