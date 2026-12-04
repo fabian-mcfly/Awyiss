@@ -148,7 +148,7 @@
 		{% endblock %}
 	{% else %}
 		{% if isAjax %}
-			<dialog id="MediaOverlay" tabindex="-1">
+			<dialog id="MediaOverlay" tabindex="-1" data-unsaved-order-message="{{ __d('Media', 'form_leave_confirmation_dialog_message') }}">
 				<div class="ButtonArea">
 					{{ block('overviewButtonAutoOverwritePreferenceInput') }}
 

@@ -77,6 +77,12 @@ export default class Overlay {
 	 * @type {Selectors}
 	 */
 	selectors = null;
+	/**
+	 * The controller for the current folder request.
+	 *
+	 * @type {AbortController|null}
+	 */
+	folderRequestController = null;
 
 	/**
 	 * Initialize the media overlay.
@@ -153,7 +159,7 @@ export default class Overlay {
 
 	/**
 	 * Bind a click event to the close button.
-	 * When the close button is clicked, the overlay will be hidden.
+	 * When the close button is clicked, the overlay will be hidden after confirming unsaved ordering changes.
 	 *
 	 * @return {void}
 	 */
@@ -161,27 +167,58 @@ export default class Overlay {
 		this.closeButton = this.element.querySelector('.Button-Close');
 
 		// Bind a click event to the close button
-		window.eventHandler.add('click', () => {
-			this.element.close();
-
-			// If the url contains the media hash, remove it by going back to the previous state
-			if (window.location.hash === '#Media') {
-				window.history.back();
-			}
-
-			// Check if the OverlayForm is visible and contains the media folders form
-			const overlayForm = document.querySelector('#OverlayForm');
-			if (
-				overlayForm?.open &&
-				(
-					overlayForm.querySelector('.Media.Form') ||
-					overlayForm.querySelector('.MediaFolders.Form')
-				)
-			) {
-				// Close the overlay form
-				window.overlayForm.closeOverlay();
-			}
+		window.eventHandler.add('click', event => {
+			this.closeOverlay(event);
 		}, this.closeButton);
+	}
+
+	/**
+	 * Close the media overlay after confirming unsaved ordering changes.
+	 *
+	 * @param {Event|null} event
+	 * @returns {Promise<boolean>}
+	 */
+	async closeOverlay(event = null) {
+		if (!event?.detail?.skipOrderConfirmation && !await this.confirmUnsavedOrder()) {
+			return false;
+		}
+
+		this.folderRequestController?.abort();
+		this.folderRequestController = null;
+		this.element.close();
+
+		// If the url contains the media hash, remove it by going back to the previous state
+		if (window.location.hash === '#Media') {
+			window.history.back();
+		}
+
+		// Check if the OverlayForm is visible and contains the media folders form
+		const overlayForm = document.querySelector('#OverlayForm');
+		if (
+			overlayForm?.open &&
+			(
+				overlayForm.querySelector('.Media.Form') ||
+				overlayForm.querySelector('.MediaFolders.Form')
+			)
+		) {
+			// Close the overlay form
+			window.overlayForm.closeOverlay();
+		}
+
+		return true;
+	}
+
+	/**
+	 * Ask whether an unsaved media ordering change may be discarded.
+	 *
+	 * @returns {Promise<boolean>}
+	 */
+	async confirmUnsavedOrder() {
+		if (!this.sortable || this.sortable.isDefaultOrder()) {
+			return true;
+		}
+
+		return window.buttonHandler.requestConfirmation(this.element.dataset.unsavedOrderMessage);
 	}
 
 	/**
@@ -392,7 +429,11 @@ export default class Overlay {
 	 * @param {HTMLElement} button
 	 */
 	addUseButtonEvents(button) {
-		this.eventHandler.add('click', () => {
+		this.eventHandler.add('click', async () => {
+			if (!await this.confirmUnsavedOrder()) {
+				return;
+			}
+
 			if (typeof this.opener === 'function') {
 				// Find all selected items
 				const firstSelectedItem = this.mediaList.querySelector('.Media-ListItem.Selected');
@@ -408,7 +449,7 @@ export default class Overlay {
 				this.opener(href);
 
 				// Close the overlay
-				this.closeButton.dispatchEvent(new MouseEvent('click'));
+				this.closeButton.dispatchEvent(new CustomEvent('click', {detail: {skipOrderConfirmation: true}}));
 
 				return;
 			}
@@ -428,7 +469,7 @@ export default class Overlay {
 			});
 
 			// Close the overlay
-			this.closeButton.dispatchEvent(new MouseEvent('click'));
+			this.closeButton.dispatchEvent(new CustomEvent('click', {detail: {skipOrderConfirmation: true}}));
 		}, button);
 	}
 
@@ -536,6 +577,10 @@ export default class Overlay {
 			) {
 				// If the includeHidden state is different from the current state, fetch the folder list again
 				this.fetchFolderList(this.activeFolderId, languageShortcode, event.ctrlKey || event.metaKey).then(html => {
+					if (!html) {
+						return;
+					}
+
 					// noinspection JSCheckFunctionSignatures
 					this.replaceMediaList(html, false);
 				});
@@ -664,7 +709,17 @@ export default class Overlay {
 		}
 
 		// If the folder doesn't exist, fetch the folder list again
-		this.fetchFolderList(folderId, languageShortcode).then(html => {
+		this.confirmUnsavedOrder().then(confirmed => {
+			if (!confirmed) {
+				return null;
+			}
+
+			return this.fetchFolderList(folderId, languageShortcode);
+		}).then(html => {
+			if (!html) {
+				return;
+			}
+
 			// noinspection JSCheckFunctionSignatures
 			this.replaceMediaList(html, false);
 		});
@@ -674,8 +729,9 @@ export default class Overlay {
 	 * Fetch the media items of a folder.
 	 *
 	 * @param {MouseEvent} event
+	 * @returns {Promise<void>}
 	 */
-	fetchFolderFiles(event) {
+	async fetchFolderFiles(event) {
 		if (event.target.matches('.NestedListToggle')) {
 			return;
 		}
@@ -685,8 +741,15 @@ export default class Overlay {
 
 		const listItem = event.currentTarget;
 		const folderId = parseInt(listItem.id.replace(/^\D+/g, ''));
+		if (!await this.confirmUnsavedOrder()) {
+			return;
+		}
 
-		this._fetchFolderFiles(folderId, listItem.dataset.languageShortcode || languageShortcode).then(() => {
+		this._fetchFolderFiles(folderId, listItem.dataset.languageShortcode || languageShortcode).then(html => {
+			if (!html || this.activeFolderId !== folderId) {
+				return;
+			}
+
 			listItem.classList.add('Active');
 			listItem.sortable.option('disabled', true);
 		});
@@ -699,14 +762,19 @@ export default class Overlay {
 	 * @param {string} languageShortcode
 	 * @param {boolean} includeHidden
 	 *
-	 * @returns {Promise<void>}
+	 * @returns {Promise<string|null>}
 	 */
 	fetchFolderList(folderId, languageShortcode, includeHidden = false) {
+		this.folderRequestController?.abort();
+		const requestController = new AbortController();
+		this.folderRequestController = requestController;
+
 		// noinspection JSValidateTypes
 		includeHidden = includeHidden ? 'include-hidden:1/' : '';
 
 		// noinspection JSValidateTypes
 		return fetch(`${baseUrl}backend/${languageShortcode}/media/overview/media-folder-id:${folderId}/paginate:false/${includeHidden}`, {
+			signal: requestController.signal,
 			headers: {
 				'X-Requested-With': 'XMLHttpRequest',
 			},
@@ -718,6 +786,9 @@ export default class Overlay {
 			const doc = parser.parseFromString(html, 'text/html');
 
 			const folderList = doc.querySelector('#MediaFolders-List');
+			if (requestController.signal.aborted || this.folderRequestController !== requestController) {
+				return null;
+			}
 
 			this.folderList.replaceWith(folderList);
 
@@ -730,6 +801,18 @@ export default class Overlay {
 			this.initSortableReceiver();
 
 			return html;
+		})
+		.catch(error => {
+			if (error.name === 'AbortError') {
+				return null;
+			}
+
+			throw error;
+		})
+		.finally(() => {
+			if (this.folderRequestController === requestController) {
+				this.folderRequestController = null;
+			}
 		});
 	}
 
@@ -738,12 +821,12 @@ export default class Overlay {
 	 *
 	 * @param {int} folderId
 	 * @param {string} languageShortcode
-	 * @returns {Promise<void>}
+	 * @returns {Promise<string|null>}
 	 */
 	async _fetchFolderFiles(folderId, languageShortcode) {
-		if (this.mediaList.classList.contains('FetchInProgress')) {
-			return;
-		}
+		this.folderRequestController?.abort();
+		const requestController = new AbortController();
+		this.folderRequestController = requestController;
 
 		// Disable the delete buttons
 		this.sortable.deleteButtons.forEach(button => {
@@ -761,12 +844,17 @@ export default class Overlay {
 
 		// noinspection JSValidateTypes
 		return fetch(`${baseUrl}backend/${languageShortcode}/media/overview/media-folder-id:${folderId}/paginate:false/`, {
+			signal: requestController.signal,
 			headers: {
 				'X-Requested-With': 'XMLHttpRequest',
 			},
 		})
 		.then(response => response.text())
 		.then(html => {
+			if (requestController.signal.aborted || this.folderRequestController !== requestController) {
+				return null;
+			}
+
 			this.replaceMediaList(html);
 
 			// Update the media folder ID in the data attribute
@@ -776,11 +864,25 @@ export default class Overlay {
 			this.activeFolderId = folderId;
 
 			return html;
+		})
+		.catch(error => {
+			if (error.name === 'AbortError') {
+				return null;
+			}
+
+			throw error;
+		})
+		.finally(() => {
+			if (this.folderRequestController === requestController) {
+				this.folderRequestController = null;
+				this.mediaList.classList.remove('FetchInProgress');
+			}
 		});
 	}
 
 	/**
 	 * Extract the media items from the HTML string and replace the current media list with the new one.
+	 * The new list becomes the sortable baseline because it represents a different folder.
 	 *
 	 * @param {string} html
 	 * @param {boolean} removeActiveStatus - If true, the active status of the folder will be removed.
@@ -794,6 +896,7 @@ export default class Overlay {
 
 		// Remove all children from the media list and replace them with the children of the new media list
 		this.mediaList.innerHTML = newMediaList?.innerHTML || '';
+		this.sortable.isDefaultOrder(true);
 
 		this.mediaList.classList.remove('FetchInProgress');
 
@@ -833,9 +936,13 @@ export default class Overlay {
 	 * Handle the double click event on a media item.
 	 *
 	 * @param {MouseEvent} event
+	 * @returns {Promise<void>}
 	 */
-	handleMediaItemDoubleClick(event) {
+	async handleMediaItemDoubleClick(event) {
 		if (!event.target.closest('.Media-ListItem') || !this.opener) {
+			return;
+		}
+		if (!await this.confirmUnsavedOrder()) {
 			return;
 		}
 
@@ -852,7 +959,7 @@ export default class Overlay {
 			this.opener(href);
 
 			// Close the overlay
-			this.closeButton.dispatchEvent(new MouseEvent('click'));
+			this.closeButton.dispatchEvent(new CustomEvent('click', {detail: {skipOrderConfirmation: true}}));
 
 			return;
 		}
@@ -868,7 +975,7 @@ export default class Overlay {
 			selectedItems.forEach(item => item.classList.remove('Selected'));
 
 			// Close the overlay
-			this.closeButton.dispatchEvent(new MouseEvent('click'));
+			this.closeButton.dispatchEvent(new CustomEvent('click', {detail: {skipOrderConfirmation: true}}));
 		}
 	}
 
@@ -1030,7 +1137,6 @@ export default class Overlay {
 		else {
 			// If the media overlay is open, close it
 			if (this.element?.open) {
-				this.element.close();
 				this.closeButton.dispatchEvent(new MouseEvent('click'));
 			}
 		}

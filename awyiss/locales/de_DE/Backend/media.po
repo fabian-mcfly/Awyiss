@@ -3,9 +3,9 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: 0.1.1\n"
+"Project-Id-Version: 0.4.0\n"
 "POT-Creation-Date: 2024-05-11 19:35+0000\n"
-"PO-Revision-Date: 2026-09-07 20:08+0000\n"
+"PO-Revision-Date: 2026-12-04 11:33+0000\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -289,3 +289,6 @@ msgstr "ImageMagick"
 
 msgid "driver_gd"
 msgstr "GD"
+
+msgid "form_leave_confirmation_dialog_message"
+msgstr "Sie haben ungespeicherte Änderungen. Sind Sie sicher, dass Sie diese verwerfen möchten?"
