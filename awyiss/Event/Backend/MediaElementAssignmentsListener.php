@@ -9,6 +9,7 @@ use Awyiss\Model\Entity\MediaElementAssignment;
 use Awyiss\Utility\Inflector;
 use Cake\Event\Event;
 use Cake\Event\EventListenerInterface;
+use Cake\ORM\Exception\MissingTableClassException;
 use Cake\ORM\Locator\LocatorAwareTrait;
 use ReflectionClass;
 
@@ -39,7 +40,32 @@ class MediaElementAssignmentsListener implements EventListenerInterface {
 	 */
 	public function afterDelete(Event $event, MediaElementAssignment $entity): void {
 		$scope = $entity->scope;
-		$table = $this->fetchTable(Inflector::camelize($scope));
+		try {
+			$table = $this->fetchTable(Inflector::camelize($scope));
+		}
+		catch (MissingTableClassException) {
+			// If the table class does not exist, we cannot proceed with the deletion of related media assignments
+			// but still allow the deletion of the media element assignment itself to continue.
+			/** @var \Awyiss\Model\Table\MediaElementAssignmentsTable $mediaAssignmentsTable */
+			$mediaAssignmentsTable = $this->fetchTable('MediaAssignments');
+			$records = $mediaAssignmentsTable
+				->find('all')
+				->where([
+					'scope' => $scope,
+				])
+				->all()
+			;
+
+			if (!$records->count()) {
+				return;
+			}
+
+			$mediaAssignmentsTable->deleteMany($records, [
+				'transaction' => false,
+			]);
+
+			return;
+		}
 
 		$reflection = new ReflectionClass($table);
 
