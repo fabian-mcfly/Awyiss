@@ -63,7 +63,7 @@
 					{% block formControlRedirectLink %}
 						{% set helperFormControl %}
 							{{ FormHelper.select('linkHelperOptions', linkTargets.printer('label', 'link', '- ') ?? [], {
-								'data-options-for': 'GlobalContent-Link',
+								'data-options-for': 'Page-RedirectLink',
 							}) }}
 						{% endset %}
 
