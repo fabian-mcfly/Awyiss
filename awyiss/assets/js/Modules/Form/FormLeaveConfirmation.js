@@ -112,6 +112,10 @@ export default class FormLeaveConfirmation {
 			return;
 		}
 
+		if (!event.target.name || event.target.matches('select[data-options-for]')) {
+			return;
+		}
+
 		this.formChanged();
 	}
 
