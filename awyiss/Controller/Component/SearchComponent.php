@@ -4,6 +4,7 @@
 namespace Awyiss\Controller\Component;
 
 
+use Awyiss\Awyiss;
 use Awyiss\Model\Enum\ComparisonOperator;
 use Awyiss\Utility\Inflector;
 use Cake\Controller\Component;
@@ -171,6 +172,14 @@ class SearchComponent extends Component {
 	protected function handlePostFilterSettings(string $name, string $tableName, array $vars): void {
 		$request = $this->getController()->getRequest();
 		$postData = $request->getData('filter.' . $name);
+		$redirectUrl = [
+			'_name' => Awyiss::REALM_BACKEND,
+			'lang' => $request->getParam('lang'),
+			'controller' => $request->getParam('controller'),
+			'action' => $request->getParam('action'),
+			// Never allow the page no. to be set in a redirect to avoid incorrect page numbers after a filter change
+			'page' => false,
+		] + ($request->getParam('parts') ?? []);
 
 		$table = $this->getController()->fetchTable($tableName);
 		$sessionIdentifier = $table->getBehavior('Search')->getConfig('sessionIdentifier');
@@ -179,7 +188,7 @@ class SearchComponent extends Component {
 			$request->getSession()->delete($sessionIdentifier);
 
 			// Redirect to the same page to prevent resubmission
-			$this->getController()->redirect([]);
+			$this->getController()->redirect($redirectUrl);
 
 			return;
 		}
@@ -234,7 +243,7 @@ class SearchComponent extends Component {
 		}
 
 		// Redirect to the same page to prevent resubmission
-		$this->getController()->redirect([]);
+		$this->getController()->redirect($redirectUrl);
 	}
 
 
