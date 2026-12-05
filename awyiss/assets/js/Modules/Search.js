@@ -63,10 +63,16 @@ export default class Search {
 	}
 
 	bindFilterButtonClick(element) {
+		if (element.dataset.searchFilterButtonInitialized) {
+			return;
+		}
+
 		const target = document.querySelector(element.dataset.target || '.SearchFilter-Form');
 		if (!target) {
 			return;
 		}
+
+		element.dataset.searchFilterButtonInitialized = 'true';
 
 		this.eventHandler.add('click', function (event) {
 			event.preventDefault();
@@ -81,10 +87,16 @@ export default class Search {
 	}
 
 	bindResetButtonClick(element) {
+		if (element.dataset.searchResetButtonInitialized) {
+			return;
+		}
+
 		const target = document.querySelector(element.dataset.target || '.SearchFilter-Form');
 		if (!target) {
 			return;
 		}
+
+		element.dataset.searchResetButtonInitialized = 'true';
 
 		this.eventHandler.add('click', function (event) {
 			event.preventDefault();
@@ -98,8 +110,13 @@ export default class Search {
 			const form = target.querySelector('form');
 			form.appendChild(hiddenInput);
 
-			// Submit the form to reset the filters
-			form.requestSubmit(hiddenInput);
+			try {
+				// Submit the form to reset the filters
+				form.requestSubmit(hiddenInput);
+			}
+			finally {
+				hiddenInput.remove();
+			}
 		}, element);
 	}
 
@@ -168,6 +185,11 @@ export class SearchFilter {
 	formState = false
 
 	constructor(element) {
+		if (element.dataset.searchFilterInitialized) {
+			return;
+		}
+
+		element.dataset.searchFilterInitialized = 'true';
 		this.element = element;
 		this.eventHandler.add('input', this.handleInputEvent.bind(this), this.element);
 		this.eventHandler.add('click', this.handleClickEvent.bind(this), this.element);
@@ -298,6 +320,12 @@ export class SearchFilter {
 	}
 
 	initRow(row) {
+		if (row.dataset.searchFilterRowInitialized) {
+			return;
+		}
+
+		row.dataset.searchFilterRowInitialized = 'true';
+
 		const operatorInput = row.querySelector('select[name^="filter["][name$="][operator]"]');
 		const operator = operatorInput.value;
 
