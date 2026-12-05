@@ -70,6 +70,10 @@ export default class FormUpdater {
 	 * @param {Event} event - The event object.
 	 */
 	handleInputEvent(event) {
+		if (!event.target.name && !event.target.matches('select[data-options-for]')) {
+			return;
+		}
+
 		let form = event.target.form || event.target.closest('form');
 
 		// If no form is found, check if the event target has the `form` attribute and find the form by its id
@@ -86,16 +90,15 @@ export default class FormUpdater {
 		if (event.target.matches('select[data-options-for]')) {
 			const targetInputId = event.target.getAttribute('data-options-for');
 			const targetInput = document.getElementById(targetInputId);
-
 			if (targetInput) {
 				targetInput.instantUpdate = true;
 
 				// If the target input allows multiple values, concat the new value
 				if (targetInput.dataset.allowMultipleValues === 'true') {
-					setValue(targetInput, targetInput.value + (targetInput.value ? ', ' : '') + event.target.value, 'input');
+					setValue(targetInput, targetInput.value + (targetInput.value ? ', ' : '') + event.target.value);
 				}
 				else {
-					setValue(targetInput, event.target.value, 'input');
+					setValue(targetInput, event.target.value);
 				}
 				setValue(event.target, '', null); // reset the select dropdown
 
@@ -295,6 +298,10 @@ export default class FormUpdater {
 	 * @return {Promise<void>} A Promise that resolves when the current request has finished.
 	 */
 	sendRequest(form, initiator) {
+		if (!form?.isConnected) {
+			return Promise.resolve(void(0));
+		}
+
 		if (form.dataset.locked === 'true' || form.dataset.fetchInProgress === 'true') {
 			return Promise.resolve(void(0)); // Always return a Promise
 		}
@@ -334,6 +341,10 @@ export default class FormUpdater {
 			return response.text();
 		})
 		.then(html => {
+			if (!form.isConnected) {
+				return;
+			}
+
 			const newForm = new DOMParser().parseFromString(html, 'text/html').querySelector('form');
 			const newFieldsets = newForm?.querySelector('.Fieldsets');
 			const fieldsets = form.querySelector('.Fieldsets');
