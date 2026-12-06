@@ -16,6 +16,30 @@ export default class CustomSelect {
 	eventHandler = window.eventHandler;
 
 	/**
+	 * The central observer instance.
+	 * @type {Observer}
+	 */
+	observer = window.observer;
+
+	/**
+	 * The mutation observer configuration used for select and option changes.
+	 * @type {MutationObserverInit}
+	 */
+	mutationObserverConfig = {
+		childList: true,
+		subtree: true,
+		attributes: true,
+		attributeFilter: ['disabled', 'selected'],
+		characterData: true,
+	};
+
+	/**
+	 * The bound mutation handler used for registration and removal.
+	 * @type {function}
+	 */
+	boundHandleMutations = this.handleMutations.bind(this);
+
+	/**
 	 * The CSS selector for target select elements.
 	 * @type {string}
 	 */
@@ -91,7 +115,7 @@ export default class CustomSelect {
 	 * Currently highlighted option element.
 	 * @type {Map<HTMLSelectElement, HTMLElement>}
 	 */
-	highlightedOptionMap = new Map();
+	highlightedOptionMap = new WeakMap();
 
 	/**
 	 * Select elements that have already been initialized by this instance.
@@ -121,14 +145,7 @@ export default class CustomSelect {
 		});
 
 		// Observe mutations on the document for select elements and their options
-		const mutationObserver = new MutationObserver(this.handleMutations.bind(this));
-		mutationObserver.observe(document, {
-			childList: true,
-			subtree: true,
-			attributes: true,
-			attributeFilter: ['disabled', 'selected'],
-			characterData: true
-		});
+		this.observer.addBatchObserver(this.boundHandleMutations, document, this.mutationObserverConfig);
 
 		// Attach global event handlers
 		this.eventHandler.add('focus', this.handleFocus.bind(this), document, true);
@@ -750,7 +767,8 @@ export default class CustomSelect {
 		const optionsList = wrapper.querySelector(`.${this.optionsClass}`);
 		let currentOption = this.highlightedOptionMap.get(selectElement);
 
-		// If no option is highlighted and the key event did not originate from the filter input, highlight option before or after the active one
+		// If no option is highlighted and the key event did not originate from the filter input, highlight option before
+		// or after the active one
 		if (!currentOption && !filterInput && event.target.matches(`.${this.buttonClass}`)) {
 			currentOption = optionsList.querySelector(`.${this.activeClass}`);
 		}
@@ -885,10 +903,10 @@ export default class CustomSelect {
 		return document.scrollingElement || document.documentElement;
 	}
 
-	/*
-	 * Mutation Observer
+	/**
+	 * Handles a batch of mutations for select elements and their options.
 	 *
-	 * @param {MutationRecord} mutation - The mutation to observe.
+	 * @param {MutationRecord[]} mutations - The mutations to observe.
 	 */
 	handleMutations(mutations) {
 		const affectedSelects = new Set();
@@ -915,21 +933,50 @@ export default class CustomSelect {
 				affectedSelects.add(mutation.target);
 			}
 			// Check for changes to optgroups
-			else if (mutation.type === 'childList' && mutation.target.nodeName === 'OPTGROUP' && mutation.target.parentNode.matches && mutation.target.parentNode.matches(this.selector)) {
+			else if (
+				mutation.type === 'childList'
+				&& mutation.target.nodeName === 'OPTGROUP'
+				&& mutation.target.parentNode.matches
+				&& mutation.target.parentNode.matches(this.selector)
+			) {
 				affectedSelects.add(mutation.target.parentNode);
 			}
-			else if (mutation.type === 'attributes' && mutation.target.nodeName === 'OPTION' && mutation.target.parentNode.matches && mutation.target.parentNode.matches(this.selector)) {
+			else if (
+				mutation.type === 'attributes'
+				&& mutation.target.nodeName === 'OPTION'
+				&& mutation.target.parentNode.matches
+				&& mutation.target.parentNode.matches(this.selector)
+			) {
 				affectedSelects.add(mutation.target.parentNode);
 			}
 			// Handle options within optgroups
-			else if (mutation.type === 'attributes' && mutation.target.nodeName === 'OPTION' && mutation.target.parentNode.nodeName === 'OPTGROUP' && mutation.target.parentNode.parentNode.matches && mutation.target.parentNode.parentNode.matches(this.selector)) {
+			else if (
+				mutation.type === 'attributes'
+				&& mutation.target.nodeName === 'OPTION'
+				&& mutation.target.parentNode.nodeName === 'OPTGROUP'
+				&& mutation.target.parentNode.parentNode.matches
+				&& mutation.target.parentNode.parentNode.matches(this.selector)
+			) {
 				affectedSelects.add(mutation.target.parentNode.parentNode);
 			}
-			else if (mutation.type === 'characterData' && mutation.target.parentNode && mutation.target.parentNode.nodeName === 'OPTION' && mutation.target.parentNode.parentNode.matches && mutation.target.parentNode.parentNode.matches(this.selector)) {
+			else if (
+				mutation.type === 'characterData'
+				&& mutation.target.parentNode
+				&& mutation.target.parentNode.nodeName === 'OPTION'
+				&& mutation.target.parentNode.parentNode.matches
+				&& mutation.target.parentNode.parentNode.matches(this.selector)
+			) {
 				affectedSelects.add(mutation.target.parentNode.parentNode);
 			}
 			// Handle character data changes within options inside optgroups
-			else if (mutation.type === 'characterData' && mutation.target.parentNode && mutation.target.parentNode.nodeName === 'OPTION' && mutation.target.parentNode.parentNode.nodeName === 'OPTGROUP' && mutation.target.parentNode.parentNode.parentNode.matches && mutation.target.parentNode.parentNode.parentNode.matches(this.selector)) {
+			else if (
+				mutation.type === 'characterData'
+				&& mutation.target.parentNode
+				&& mutation.target.parentNode.nodeName === 'OPTION'
+				&& mutation.target.parentNode.parentNode.nodeName === 'OPTGROUP'
+				&& mutation.target.parentNode.parentNode.parentNode.matches
+				&& mutation.target.parentNode.parentNode.parentNode.matches(this.selector)
+			) {
 				affectedSelects.add(mutation.target.parentNode.parentNode.parentNode);
 			}
 		});
