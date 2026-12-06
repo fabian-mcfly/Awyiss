@@ -512,12 +512,13 @@ class AuditController extends Controller {
 		], $associations);
 
 		$audits = $audits->toList();
-		$diffData = Hash::merge(
+		$diffData = array_merge(
 			Hash::extract($audits, '{n}.dataOld'),
 			Hash::extract($audits, '{n}.dataNew')
 		);
 
 		$oldEntities = [];
+
 
 		foreach ($associationProperties as $propertyName => $association) {
 			// Get the current value of the entity
@@ -530,10 +531,10 @@ class AuditController extends Controller {
 			}
 
 			$foreignKeys = Hash::merge(
+				array_filter($foreignKeys, 'is_scalar'),
 				Hash::extract($foreignKeys, '{n}.{n}.id'),
 				Hash::extract($foreignKeys, '{n}._ids'),
 			);
-
 
 			$foreignKeys = Hash::flatten($foreignKeys);
 			$foreignKeys = array_unique(array_filter($foreignKeys, fn($value) => !empty($value)));

@@ -263,11 +263,11 @@ class HtmlHelper extends BaseHtmlHelper {
 
 		// Handle datetime/date/time values
 		if ($columnType === 'datetime' || $columnType === 'timestamp') {
-			return $this->Time->nice($value);
+			return $value ? $this->Time->nice($value) : '';
 		}
 
 		if ($columnType === 'date') {
-			return $this->Time->i18nFormat($value, $dateFormat);
+			return $value ? $this->Time->i18nFormat($value, $dateFormat) : '';
 		}
 
 		if ($columnType === 'time') {
@@ -275,7 +275,7 @@ class HtmlHelper extends BaseHtmlHelper {
 				return $value->format('H:i');
 			}
 
-			return $this->Time->i18nFormat($value, $timeFormat);
+			return $value ? $this->Time->i18nFormat($value, $timeFormat) : '';
 		}
 
 		if ($value instanceof Date || $value instanceof Time || $value instanceof DateTime) {
