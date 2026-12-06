@@ -308,17 +308,14 @@ class PagesController extends Controller {
 		;
 
 		if (!$page) {
-			$this->Flash->error(__df($this->pageRoleName, 'Pages', 'record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse(__df($this->pageRoleName, 'Pages', 'record_not_found'));
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
 			$this->save($page, 'edit');
 		}
 		elseif ($page->languageShortcode != LocaleMiddleware::getLanguage()->shortcode) {
-			//Don't allow modifying a page in another language
+			// If the language has changed, redirect to the correct edit page for the selected language.
 			throw new RedirectException(Router::url([
 				'lang' => $page->languageShortcode,
 				'id' => $page->id,
@@ -346,10 +343,7 @@ class PagesController extends Controller {
 		/** @var \Awyiss\Model\Entity\Page $page */
 		$page = $this->Pages->findById($id)->first();
 		if (!$page) {
-			$this->Flash->error(__df($this->pageRoleName, 'Pages', 'record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse(__df($this->pageRoleName, 'Pages', 'record_not_found'));
 		}
 
 		if ($this->Pages->delete($page)) {
@@ -387,9 +381,7 @@ class PagesController extends Controller {
 		$page = $this->Pages->findById($this->request->getParam('id'))->first();
 
 		if (!$page) {
-			$this->Flash->error(__df($this->pageRoleName, 'Pages', 'record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse(__df($this->pageRoleName, 'Pages', 'record_not_found'));
 		}
 
 		$session = $this->request->getSession();
@@ -427,7 +419,7 @@ class PagesController extends Controller {
 			$session->write('previewMode', $previewSettings);
 		}
 
-		if ($this->request->accepts('application/json')) {
+		if ($this->request->is('ajax')) {
 			$this->viewBuilder()->setOption('serialize', ['previewMode']);
 
 			// Set the view class to JSON
@@ -494,7 +486,7 @@ class PagesController extends Controller {
 			];
 		}
 
-		if ($this->request->accepts('application/json')) {
+		if ($this->request->is('ajax')) {
 			$this->viewBuilder()->setOption('serialize', ['success', 'data']);
 
 			$this->set('success', true);

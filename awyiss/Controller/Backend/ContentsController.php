@@ -119,7 +119,10 @@ class ContentsController extends Controller {
 	 * @noinspection DuplicatedCode
 	 */
 	public function overview(): void {
-		$this->forPage((int)$this->request->getParam('pageId'));
+		$page = $this->forPage((int)$this->request->getParam('pageId'));
+		if (!$page) {
+			return;
+		}
 
 		$this->Authorization->ensure('read');
 
@@ -201,15 +204,18 @@ class ContentsController extends Controller {
 	/**
 	 * Add method
 	 *
-	 * @return void
+	 * @return \Cake\Http\Response|void
 	 * @throws \Exception
 	 */
-	public function add(): void {
+	public function add() {
 		$pageId = (int)$this->request->getParam('pageId');
-		$this->forPage($pageId, true);
+		$page = $this->forPage($pageId, true);
+		if (!$page) {
+			return;
+		}
 
 		if (!$pageId) {
-			throw new RedirectException(Router::url(['action' => 'add', 'pageId' => $this->page->id], true), 302);
+			return $this->recordNotFoundResponse(null, ['action' => 'add', 'pageId' => $this->page->id]);
 		}
 
 		$this->Authorization->ensure('create');
@@ -223,6 +229,9 @@ class ContentsController extends Controller {
 
 		if ($this->request->is('post')) {
 			$this->save($content);
+			if ($this->response->getStatusCode() === 404) {
+				return $this->response;
+			}
 		}
 
 		$this->setViewVars($content);
@@ -251,18 +260,21 @@ class ContentsController extends Controller {
 			->first()
 		;
 		if (!$content) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
-		$this->forPage($content->pageId);
+		$page = $this->forPage($content->pageId);
+		if (!$page) {
+			return;
+		}
 
 		$this->Authorization->ensure('update');
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
 			$this->save($content, 'edit');
+			if ($this->response->getStatusCode() === 404) {
+				return $this->response;
+			}
 		}
 
 		if ($this->request->getParam('mode') === 'frontendEditor') {
@@ -275,8 +287,10 @@ class ContentsController extends Controller {
 
 		$this->setViewVars($content);
 
-		$this->set('auditDataCount', $this->Contents->countAuditData($content));
-		$this->set('isDuplicated', $this->Contents->exists(['duplicateOf' => $content->id]));
+		$this->set([
+			'auditDataCount' => $this->Contents->countAuditData($content),
+			'isDuplicated' => $this->Contents->exists(['duplicateOf' => $content->id]),
+		]);
 	}
 
 
@@ -293,14 +307,14 @@ class ContentsController extends Controller {
 		/** @var \Awyiss\Model\Entity\Content $content */
 		$content = $this->Contents->findById($id)->first();
 		if (!$content) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		//Calling this ensures access to the pageId/it's scope resp. the page role.
-		$this->forPage($content->pageId);
+		$page = $this->forPage($content->pageId);
+		if (!$page) {
+			return $this->response;
+		}
 		$this->Authorization->ensure('delete');
 
 		if ($this->Contents->delete($content)) {
@@ -335,51 +349,46 @@ class ContentsController extends Controller {
 	public function saveColumnWidth(): void {
 		$request = Router::getRequest();
 
+		if ($this->request->is('ajax')) {
+			$this
+				->viewBuilder()
+				->setClassName('Json')
+				->setOption('serialize', ['success', 'message'])
+			;
+		}
+
 		/** @var \Awyiss\Model\Entity\Content $content */
 		$content = $this->Contents->findById($request->getData('id'))->first();
 		if (!$content) {
-			if ($this->request->accepts('application/json')) {
-				$this->viewBuilder()->setOption('serialize', ['success', 'message']);
-
-				$this->set('success', false);
-				$this->set('message', __('record_not_found'));
-
-				// Set the view class to JSON
-				$this->viewBuilder()->setClassName('Json');
-
-				// Setting the response status to 422 Unprocessable Entity
-				$this->response = $this->response->withStatus(404, 'Record not found');
-			}
-			else {
+			if (!$this->request->is('ajax')) {
 				$this->Flash->error(__('record_not_found'));
 
 				throw new RedirectException(Router::url(['action' => 'overview'], true), 302);
 			}
+
+			$this->set([
+				'success' => false,
+				'message' => __('record_not_found'),
+			]);
+
+			// Setting the response status to 404 Not Found
+			$this->response = $this->response->withStatus(404, 'Record not found');
+
+			return;
 		}
 
 		//Calling this ensures access to the pageId/it's scope resp. the page role.
-		$this->forPage($content->pageId);
+		$page = $this->forPage($content->pageId);
+		if (!$page) {
+			return;
+		}
 		$this->Authorization->ensure('read');
 
 		$content->set('columnWidth', $request->getData('width'));
 
 		$this->Contents->save($content);
 
-		if ($this->request->accepts('application/json')) {
-			$this->viewBuilder()->setOption('serialize', ['success', 'message']);
-
-			$this->set('success', !$content->hasErrors());
-			$this->set('message', !$content->hasErrors() ? __('edit_succeeded') : __('edit_failed'));
-
-			// Set the view class to JSON
-			$this->viewBuilder()->setClassName('Json');
-
-			if ($content->hasErrors()) {
-				// Setting the response status to 422 Unprocessable Entity
-				$this->response = $this->response->withStatus(422, 'Unable to process entity');
-			}
-		}
-		else {
+		if (!$this->request->is('ajax')) {
 			if (!$content->hasErrors()) {
 				$this->Flash->success(__('edit_succeeded'));
 			}
@@ -388,6 +397,16 @@ class ContentsController extends Controller {
 			}
 
 			throw new RedirectException(Router::url(['action' => 'overview'], true), 302);
+		}
+
+		$this->set([
+			'success' => !$content->hasErrors(),
+			'message' => !$content->hasErrors() ? __('edit_succeeded') : __('edit_failed'),
+		]);
+
+		if ($content->hasErrors()) {
+			// Setting the response status to 422 Unprocessable Entity
+			$this->response = $this->response->withStatus(422, 'Unable to process entity');
 		}
 	}
 
@@ -402,17 +421,11 @@ class ContentsController extends Controller {
 		$table = $this->Contents;
 
 		$affectedRows = $this->_saveSystemOrder($request->getData('order'), $table);
-
-		if ($this->request->accepts('application/json')) {
-			$this->viewBuilder()->setOption('serialize', ['success', 'message']);
-
-			$this->set('success', true);
-			$this->set('message', $affectedRows > 0 ? __d('System', 'system_order_saved') : __d('System', 'system_order_not_saved'));
-
-			// Set the view class to JSON
-			$this->viewBuilder()->setClassName('Json');
+		if ($this->response->getStatusCode() === 404) {
+			return;
 		}
-		else {
+
+		if (!$this->request->is('ajax')) {
 			if ($affectedRows) {
 				$this->Flash->success(__d('System', 'system_order_saved'));
 			}
@@ -422,6 +435,17 @@ class ContentsController extends Controller {
 
 			throw new RedirectException(Router::url(['action' => 'overview'], true), 302);
 		}
+
+		$this
+			->viewBuilder()
+			->setClassName('Json')
+			->setOption('serialize', ['success', 'message'])
+		;
+
+		$this->set([
+			'success' => true,
+			'message' => __d('System', $affectedRows > 0 ? 'system_order_saved' : 'system_order_not_saved'),
+		]);
 	}
 
 
@@ -434,9 +458,12 @@ class ContentsController extends Controller {
 	 * @noinspection PhpUnused
 	 */
 	#[NoDirectAccess]
-	public function duplicateConfiguration(): void {
+	public function duplicateConfiguration() {
 		$pageId = (int)$this->request->getParam('pageId');
-		$this->forPage($pageId);
+		$page = $this->forPage($pageId);
+		if (!$page) {
+			return;
+		}
 
 		$this->Authorization->ensure('read');
 
@@ -578,13 +605,13 @@ class ContentsController extends Controller {
 		$content = $this->request->getData('content');
 		$language = $this->request->getData('language');
 
-		if (!$content || !$language) {
-			$this
-				->viewBuilder()
-				->setClassName('Json')
-				->setOption('serialize', ['success', 'message'])
-			;
+		$this
+			->viewBuilder()
+			->setClassName('Json')
+			->setOption('serialize', ['success', 'message'])
+		;
 
+		if (!$content || !$language) {
 			$this->set([
 				'success' => false,
 				'message' => __('Invalid request data'),
@@ -598,12 +625,6 @@ class ContentsController extends Controller {
 		try {
 			$fixedContent = TypographyFixer::formatHtml($content, $language);
 
-			$this
-				->viewBuilder()
-				->setClassName('Json')
-				->setOption('serialize', ['success', 'data'])
-			;
-
 			$this->set([
 				'success' => true,
 				'data' => [
@@ -612,12 +633,6 @@ class ContentsController extends Controller {
 			]);
 		}
 		catch (Exception) {
-			$this
-				->viewBuilder()
-				->setClassName('Json')
-				->setOption('serialize', ['success', 'message'])
-			;
-
 			$this->set([
 				'success' => false,
 				'message' => __('Failed to fix typography'),
@@ -663,7 +678,12 @@ class ContentsController extends Controller {
 		if (!$this->request->getData('reloadForm')) { //reloadForm is set when we need to reload options based on current values
 			if ($content->isDirty('pageId')) {
 				//Make sure the new page role of the new page id is accessible (could have changed)
-				$this->page = $this->forPage($content->pageId);
+				$page = $this->forPage($content->pageId);
+				if (!$page) {
+					return;
+				}
+
+				$this->page = $page;
 				$this->Authorization->ensure($method === 'add' ? 'create' : 'update');
 			}
 
@@ -707,7 +727,12 @@ class ContentsController extends Controller {
 
 			if ($content->isDirty('pageId')) {
 				//Make sure the new page role of the new page id is accessible (could have changed)
-				$this->page = $this->forPage($content->pageId);
+				$page = $this->forPage($content->pageId);
+				if (!$page) {
+					return;
+				}
+
+				$this->page = $page;
 
 				$this->Authorization->ensure($method === 'add' ? 'create' : 'update');
 			}
@@ -735,6 +760,8 @@ class ContentsController extends Controller {
 				->setOption('serialize', ['data', 'status'])
 			;
 
+			$this->response = $this->response->withStatus(404, 'Record not found');
+
 			// Set the response data
 			$this->set([
 				'data' => [],
@@ -744,7 +771,10 @@ class ContentsController extends Controller {
 			return;
 		}
 
-		$this->forPage($content->pageId);
+		$page = $this->forPage($content->pageId);
+		if (!$page) {
+			return;
+		}
 
 		parent::requestLock($method);
 	}
@@ -770,6 +800,8 @@ class ContentsController extends Controller {
 				->setOption('serialize', ['data', 'status'])
 			;
 
+			$this->response = $this->response->withStatus(404, 'Record not found');
+
 			// Set the response data
 			$this->set([
 				'data' => [],
@@ -779,7 +811,10 @@ class ContentsController extends Controller {
 			return;
 		}
 
-		$this->forPage($content->pageId);
+		$page = $this->forPage($content->pageId);
+		if (!$page) {
+			return;
+		}
 
 		parent::releaseLock($method);
 	}
@@ -810,7 +845,11 @@ class ContentsController extends Controller {
 		$content = $table->findById($orderData[0]['id'])->first();
 
 		// Calling this ensures access to the pageId/it's scope resp. the page role.
-		$this->forPage($content->pageId);
+		$page = $this->forPage($content->pageId);
+		if (!$page) {
+			return 0;
+		}
+
 		$this->Authorization->ensure('read');
 
 		// Now that we have the page id, we get all current contents
@@ -958,14 +997,14 @@ class ContentsController extends Controller {
 	/**
 	 * Sets the Contents table to use the page role of a page with the given id
 	 * Requesting a page that does not exist - or without having read access to the scope of the page (page role) -
-	 * a redirect exception is thrown.
+	 * returns a JSON error response for AJAX requests and throws a redirect exception otherwise.
 	 *
 	 * @param int $pageId
 	 * @param bool $allowFallback
-	 * @return Page
+	 * @return Page|null
 	 * @throws \Exception
 	 */
-	protected function forPage(int $pageId, bool $allowFallback = false): Page {
+	protected function forPage(int $pageId, bool $allowFallback = false): ?Page {
 		if (!$pageId && $allowFallback) {
 			$session = $this->request->getSession();
 			$pageId = $session->read($this->selectedPageIdSessionIdentifier);
@@ -995,6 +1034,12 @@ class ContentsController extends Controller {
 		}
 
 		if (!$pageId) {
+			if ($this->request->is('ajax')) {
+				$this->response = $this->recordNotFoundResponse(__d('Pages', 'record_not_found'));
+
+				return null;
+			}
+
 			$this->Flash->error(__d('Pages', 'record_not_found'));
 			throw new RedirectException(Router::url(['controller' => 'dashboard', 'action' => 'overview'], true), 404);
 		}
@@ -1003,7 +1048,13 @@ class ContentsController extends Controller {
 			$page = $this->getPage($pageId);
 		}
 		catch (RecordNotFoundException | InvalidPrimaryKeyException) {
-			$this->Flash->error(__('record_not_found'));
+			if ($this->request->is('ajax')) {
+				$this->response = $this->recordNotFoundResponse(__d('Pages', 'record_not_found'));
+
+				return null;
+			}
+
+			$this->Flash->error(__d('Pages', 'record_not_found'));
 			throw new RedirectException(Router::url(['controller' => 'dashboard', 'action' => 'overview'], true), 404);
 		}
 
@@ -1038,6 +1089,12 @@ class ContentsController extends Controller {
 		$this->Authorization->setScope($this->Contents->getForScope());
 
 		if (!Configure::read('Awyiss.' . Inflector::camelize($this->Contents->getForScope()) . '.Backend.contents.enabled')) {
+			if ($this->request->is('ajax')) {
+				$this->response = $this->recordNotFoundResponse(__d($this->Contents->getForScope(), 'contents_disabled'));
+
+				return null;
+			}
+
 			$this->Flash->error(__d($this->Contents->getForScope(), 'contents_disabled'));
 			throw new RedirectException(Router::url(['controller' => $this->Contents->getForScope(), 'action' => 'overview'], true), 404);
 		}

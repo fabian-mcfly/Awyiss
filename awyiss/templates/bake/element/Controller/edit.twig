@@ -19,9 +19,7 @@
 		 */
 		${{ singularName }} = $this->{{ currentModelName }}->findById($id)->find('translations')->find('mediaAssignments')->find('mediaElementAssignments')->first();
 		if (!${{ singularName }}) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {

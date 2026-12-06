@@ -141,9 +141,7 @@ class UrlHistoryController extends Controller {
 			->first()
 		;
 		if (!$urlHistory) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -169,9 +167,7 @@ class UrlHistoryController extends Controller {
 		/** @var \Awyiss\Model\Entity\UrlHistory $urlHistory */
 		$urlHistory = $this->UrlHistory->findById($id)->first();
 		if (!$urlHistory) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->UrlHistory->delete($urlHistory)) {

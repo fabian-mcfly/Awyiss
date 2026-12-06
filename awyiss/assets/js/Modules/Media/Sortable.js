@@ -328,7 +328,13 @@ export default class Sortable {
 				mediaFolderId: this.mediaList.dataset.mediaFolderId,
 			}),
 		})
-		.then(response => response.json()) // Parse the response as JSON
+		.then(response => {
+			if (!response.ok) {
+				throw new Error(`HTTP error! status: ${response.status}`);
+			}
+
+			return response.json();
+		})
 		.then(response => {
 			if (!response.success) {
 				throw new Error(response.message);
@@ -381,7 +387,13 @@ export default class Sortable {
 				mediaFolderId: list.dataset.mediaFolderId,
 			}),
 		})
-		.then(response => response.json()) // Parse the response as JSON
+		.then(response => {
+			if (!response.ok) {
+				throw new Error(`HTTP error! status: ${response.status}`);
+			}
+
+			return response.json();
+		})
 		.then(response => {
 			// noinspection DuplicatedCode
 			if (!response.success) {

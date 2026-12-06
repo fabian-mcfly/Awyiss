@@ -123,10 +123,7 @@ class UsergroupsController extends Controller {
 			->first()
 		;
 		if (!$usergroup) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -154,10 +151,7 @@ class UsergroupsController extends Controller {
 		/** @var \Awyiss\Model\Entity\Usergroup $usergroup */
 		$usergroup = $this->Usergroups->findById($id)->first();
 		if (!$usergroup) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->Usergroups->delete($usergroup)) {

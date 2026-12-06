@@ -537,49 +537,57 @@ export default class Loader {
 			}
 		);
 
+		if (!response.ok) {
+			console.error(`Loading page links failed with HTTP status ${response.status}.`);
+			throw new Error(`Loading page links failed with HTTP status ${response.status}.`);
+		}
+
 		const responseData = await response.json();
 
-		if (responseData.success) {
-			const data = responseData.data;
+		if (!responseData.success) {
+			console.error(`Loading page links failed with error: ${responseData.message}`);
+			throw new Error(`Loading page links failed with error: ${responseData.message}`);
+		}
 
-			// If data has only one key, there is no need to show nested links
-			if (Object.keys(data).length === 1) {
-				let links = data[ Object.keys(data)[0] ].links;
+		const data = responseData.data;
 
-				// Transform each item of that single key into an object with keys `title` and `value` (link)
-				links = links.map((link) => {
-					return {
-						title: link.title,
-						value: link.link,
-					};
-				})
+		// If data has only one key, there is no need to show nested links
+		if (Object.keys(data).length === 1) {
+			let links = data[ Object.keys(data)[0] ].links;
 
-				this.linkList[language] = links;
-
-				return links;
-			}
-
-			// If data has multiple keys, show nested links. Each key is a page role
-			const links = [];
-
-			Object.keys(data).forEach((roleData) => {
-				// noinspection JSUnresolvedReference
-				const pageRole = {title: data[roleData].pageRole.title, menu: []};
-
-				data[roleData].links.forEach((link) => {
-					pageRole.menu.push({
-						title: link.title,
-						value: link.link,
-					});
-				});
-
-				links.push(pageRole);
-			});
+			// Transform each item of that single key into an object with keys `title` and `value` (link)
+			links = links.map((link) => {
+				return {
+					title: link.title,
+					value: link.link,
+				};
+			})
 
 			this.linkList[language] = links;
 
 			return links;
 		}
+
+		// If data has multiple keys, show nested links. Each key is a page role
+		const links = [];
+
+		Object.keys(data).forEach((roleData) => {
+			// noinspection JSUnresolvedReference
+			const pageRole = {title: data[roleData].pageRole.title, menu: []};
+
+			data[roleData].links.forEach((link) => {
+				pageRole.menu.push({
+					title: link.title,
+					value: link.link,
+				});
+			});
+
+			links.push(pageRole);
+		});
+
+		this.linkList[language] = links;
+
+		return links;
 	}
 
 	/**

@@ -147,9 +147,7 @@ class SurveysController extends Controller {
 		;
 
 		if (!$survey) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -176,9 +174,7 @@ class SurveysController extends Controller {
 		$survey = $this->Surveys->findById($id)->first();
 
 		if (!$survey) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->Surveys->delete($survey)) {
@@ -202,19 +198,14 @@ class SurveysController extends Controller {
 	/**
 	 * Add method
 	 *
-	 * @return void
+	 * @return \Cake\Http\Response|void
 	 * @throws \Exception
 	 * @noinspection PhpUnused
 	 */
-	public function diagram(): void {
+	public function diagram() {
 		$this->Authorization->ensure('read');
 
 		$id = (int)$this->request->getParam('id');
-
-		if (!$id) {
-			$this->Flash->error(__('record_not_found'));
-			throw new RedirectException(Router::url(['action' => 'overview'], true), 302);
-		}
 
 		/**
 		 * @var \Awyiss\Model\Entity\Survey $survey
@@ -239,8 +230,7 @@ class SurveysController extends Controller {
 		;
 
 		if (!$survey) {
-			$this->Flash->error(__('record_not_found'));
-			throw new RedirectException(Router::url(['action' => 'overview'], true), 302);
+			return $this->recordNotFoundResponse();
 		}
 
 		$entryId = (int)$this->request->getParam('entryId');
@@ -269,18 +259,13 @@ class SurveysController extends Controller {
 	/**
 	 * Analysis method - Shows detailed analysis and statistics for a survey
 	 *
-	 * @return void
+	 * @return \Cake\Http\Response|void
 	 * @throws \Exception
 	 */
-	public function analyze(): void {
+	public function analyze() {
 		$this->Authorization->ensure('analyze');
 
 		$id = (int)$this->request->getParam('id');
-
-		if (!$id) {
-			$this->Flash->error(__('record_not_found'));
-			throw new RedirectException(Router::url(['action' => 'overview'], true), 302);
-		}
 
 		/**
 		 * @var \Awyiss\Model\Entity\Survey $survey
@@ -305,8 +290,7 @@ class SurveysController extends Controller {
 		;
 
 		if (!$survey) {
-			$this->Flash->error(__('record_not_found'));
-			throw new RedirectException(Router::url(['action' => 'overview'], true), 302);
+			return $this->recordNotFoundResponse();
 		}
 
 		// Fetch all entries for this survey

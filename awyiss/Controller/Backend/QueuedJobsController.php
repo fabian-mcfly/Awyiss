@@ -112,10 +112,7 @@ class QueuedJobsController extends BackendController {
 		/** @noinspection PhpUndefinedMethodInspection */
 		$queuedJob = $this->QueuedJobs->findById($id)->first();
 		if (!$queuedJob) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		$this->setJobProperties($queuedJob);
@@ -159,10 +156,7 @@ class QueuedJobsController extends BackendController {
 		/** @noinspection PhpUndefinedMethodInspection */
 		$queuedJob = $this->QueuedJobs->findById($id)->first();
 		if (!$queuedJob) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		$this->setJobProperties($queuedJob);

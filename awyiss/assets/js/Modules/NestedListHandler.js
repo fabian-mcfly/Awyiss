@@ -849,7 +849,13 @@ export default class NestedListHandler {
 			},
 			body: JSON.stringify({order, controller}),
 		})
-		.then(response => response.json()) // Parse the response as JSON
+		.then(response => {
+			if (!response.ok) {
+				throw new Error(`HTTP error! status: ${response.status}`);
+			}
+
+			return response.json();
+		})
 		.then(response => {
 			// noinspection DuplicatedCode
 			if (!response.success) {

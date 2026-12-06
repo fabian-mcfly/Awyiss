@@ -105,9 +105,7 @@ class SurveyQuestionsController extends Controller {
 			->first()
 		;
 		if (!$surveyQuestion) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -135,9 +133,7 @@ class SurveyQuestionsController extends Controller {
 		/** @var \Awyiss\Model\Entity\SurveyQuestion $surveyQuestion */
 		$surveyQuestion = $this->SurveyQuestions->findById($id)->first();
 		if (!$surveyQuestion) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->SurveyQuestions->delete($surveyQuestion)) {

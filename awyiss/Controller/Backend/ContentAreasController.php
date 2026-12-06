@@ -102,9 +102,7 @@ class ContentAreasController extends Controller {
 		;
 
 		if (!$contentArea) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -130,10 +128,7 @@ class ContentAreasController extends Controller {
 		/** @var \Awyiss\Model\Entity\ContentArea $contentArea */
 		$contentArea = $this->ContentAreas->findById($id)->first();
 		if (!$contentArea) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->ContentAreas->delete($contentArea)) {

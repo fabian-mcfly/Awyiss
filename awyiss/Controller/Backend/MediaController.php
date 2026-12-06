@@ -258,7 +258,12 @@ class MediaController extends Controller {
 				$this->request->getFlash()->consume('media');
 
 				// Set the view class to JSON
-				$this->viewBuilder()->disableAutoLayout();
+				$this
+					->viewBuilder()
+					->disableAutoLayout()
+					->setClassName('Json')
+					->setOption('serialize', 'response')
+				;
 
 				$elementView = $this->createView();
 				$elementView->set([
@@ -276,9 +281,6 @@ class MediaController extends Controller {
 						'item' => $media->getErrors(),
 					],
 				]);
-
-				$this->viewBuilder()->setClassName('Json');
-				$this->viewBuilder()->setOption('serialize', 'response');
 			}
 		}
 
@@ -320,9 +322,7 @@ class MediaController extends Controller {
 			;
 
 			if (!$media) {
-				$this->Flash->error(__('record_not_found'));
-
-				return $this->redirect(['action' => 'overview']);
+				return $this->recordNotFoundResponse();
 			}
 
 			$media->usageCount = $this->Media->MediaAssignments
@@ -357,7 +357,12 @@ class MediaController extends Controller {
 			$this->request->getFlash()->consume('media');
 
 			// Set the view class to JSON
-			$this->viewBuilder()->disableAutoLayout();
+			$this
+				->viewBuilder()
+				->disableAutoLayout()
+				->setClassName('Json')
+				->setOption('serialize', 'response')
+			;
 
 			$elementView = $this->createView();
 			$elementView->set([
@@ -374,9 +379,6 @@ class MediaController extends Controller {
 					'item' => $media->getErrors(),
 				],
 			]);
-
-			$this->viewBuilder()->setClassName('Json');
-			$this->viewBuilder()->setOption('serialize', 'response');
 		}
 
 		$this->set([
@@ -441,9 +443,7 @@ class MediaController extends Controller {
 		/** @var \Awyiss\Model\Entity\Media $media */
 		$media = $this->Media->findById($id)->first();
 		if (!$media) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->Media->delete($media)) {
@@ -810,13 +810,6 @@ class MediaController extends Controller {
 		$this->request->allowMethod(['get']);
 
 		$id = (int)$this->request->getParam('id');
-
-		if (!$id) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
-		}
-
 		/** @var \Awyiss\Model\Entity\Media $media */
 		$media = $this->Media
 			->findById($id)
@@ -827,9 +820,7 @@ class MediaController extends Controller {
 			->first()
 		;
 		if (!$media) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		/** @var \Awyiss\Model\Table\DatatablesTable $datatablesTable */

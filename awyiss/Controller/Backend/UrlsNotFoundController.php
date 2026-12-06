@@ -133,9 +133,7 @@ class UrlsNotFoundController extends Controller {
 		/** @var \Awyiss\Model\Entity\UrlsNotFound $urlsNotFound */
 		$urlsNotFound = $this->UrlsNotFound->findById($id)->first();
 		if (!$urlsNotFound) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->UrlsNotFound->delete($urlsNotFound)) {

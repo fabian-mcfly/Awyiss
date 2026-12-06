@@ -104,9 +104,7 @@ class EmailTemplatesController extends Controller {
 			->first()
 		;
 		if (!$emailTemplate) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -132,9 +130,7 @@ class EmailTemplatesController extends Controller {
 		/** @var \Awyiss\Model\Entity\EmailTemplate $emailTemplate */
 		$emailTemplate = $this->EmailTemplates->findById($id)->first();
 		if (!$emailTemplate) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->EmailTemplates->delete($emailTemplate)) {

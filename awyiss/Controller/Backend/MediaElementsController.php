@@ -122,9 +122,7 @@ class MediaElementsController extends Controller {
 			->first()
 		;
 		if (!$mediaElement) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -150,9 +148,7 @@ class MediaElementsController extends Controller {
 		/** @var \Awyiss\Model\Entity\MediaElement $mediaElement */
 		$mediaElement = $this->MediaElements->findById($id)->first();
 		if (!$mediaElement) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->MediaElements->delete($mediaElement)) {

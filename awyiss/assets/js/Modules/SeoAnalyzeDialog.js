@@ -127,7 +127,13 @@ export default class SeoAnalyzeDialog {
 			},
 			signal: requestController.signal,
 		})
-		.then(response => response.json())
+		.then(response => {
+			if (!response.ok) {
+				throw new Error(`HTTP error! status: ${response.status}`);
+			}
+
+			return response.json();
+		})
 		.then(data => {
 			if (requestController !== this.requestController) {
 				return;

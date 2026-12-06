@@ -121,9 +121,7 @@ class GlobalContentTemplatesController extends Controller {
 		;
 
 		if (!$globalContentTemplate) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -149,10 +147,7 @@ class GlobalContentTemplatesController extends Controller {
 		/** @var \Awyiss\Model\Entity\GlobalContentTemplate $globalContentTemplate */
 		$globalContentTemplate = $this->GlobalContentTemplates->findById($id)->first();
 		if (!$globalContentTemplate) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->GlobalContentTemplates->delete($globalContentTemplate)) {

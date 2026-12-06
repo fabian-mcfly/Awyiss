@@ -146,7 +146,13 @@ export default class Overlay {
 					'X-CSRF-Token': csrfToken,
 				},
 			})
-			.then(response => response.json())
+			.then(response => {
+				if (!response.ok) {
+					throw new Error(`HTTP error! status: ${response.status}`);
+				}
+
+				return response.json();
+			})
 			.then(response => {
 				if (response.success) {
 					// Only now we can set the checkbox state to the new value

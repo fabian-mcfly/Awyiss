@@ -165,10 +165,7 @@ class BackendMenuEntriesController extends Controller {
 			->first()
 		;
 		if (!$menuEntry) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -194,10 +191,7 @@ class BackendMenuEntriesController extends Controller {
 		/** @var BackendMenuEntry $menuEntry */
 		$menuEntry = $this->BackendMenuEntries->findById($id)->first();
 		if (!$menuEntry) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->BackendMenuEntries->delete($menuEntry)) {

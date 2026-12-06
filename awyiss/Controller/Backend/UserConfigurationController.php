@@ -81,10 +81,7 @@ class UserConfigurationController extends Controller {
 		$selectedScope = $this->Categories->getSelectedCategory();
 
 		if (!$this->Authorization->withAdditionalData(['scope' => $selectedScope])->isAccessible('read')) {
-			$this->Flash->error(__('scope_not_accessible'));
-
-
-			return $this->redirect(['action' => 'overview', 'scope' => 'System']);
+			return $this->recordNotFoundResponse(__('scope_not_accessible'), ['action' => 'overview', 'scope' => 'System'], 403);
 		}
 
 		$configOptions = ConfigOptionsProvider::loadConfigOptions($selectedScope);
@@ -181,6 +178,9 @@ class UserConfigurationController extends Controller {
 
 		if ($this->request->is('post')) {
 			$this->save($configuration);
+			if ($this->response->getStatusCode() === 403) {
+				return;
+			}
 		}
 
 		$configOptions = ConfigOptionsProvider::loadConfigOptions($configuration->scope);
@@ -232,21 +232,18 @@ class UserConfigurationController extends Controller {
 			->first()
 		;
 		if (!$configuration) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
 			$this->save($configuration, 'edit');
+			if ($this->response->getStatusCode() === 403) {
+				return $this->response;
+			}
 		}
 		else {
 			if (!$this->Authorization->withAdditionalData(['scope' => $configuration->scope])->isAccessible('read')) {
-				$this->Flash->error(__('scope_not_accessible'));
-
-
-				return $this->redirect(['action' => 'overview']);
+				return $this->recordNotFoundResponse(__('scope_not_accessible'), ['action' => 'overview', 'scope' => 'System'], 403);
 			}
 		}
 
@@ -289,10 +286,7 @@ class UserConfigurationController extends Controller {
 		/** @var \Awyiss\Model\Entity\UserConfiguration $configuration */
 		$configuration = $this->UserConfiguration->findById($id)->first();
 		if (!$configuration) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->UserConfiguration->delete($configuration)) {
@@ -314,6 +308,8 @@ class UserConfigurationController extends Controller {
 
 
 	/**
+	 * Saves a user configuration and returns an authorization error as JSON for AJAX requests.
+	 *
 	 * @param \Awyiss\Model\Entity\UserConfiguration $configuration
 	 * @param string $method
 	 * @return void
@@ -339,6 +335,16 @@ class UserConfigurationController extends Controller {
 		]);
 
 		if (!$this->Authorization->withAdditionalData(['scope' => $configuration->scope])->isAccessible('read')) {
+			if ($this->request->is('ajax')) {
+				$this->response = $this->recordNotFoundResponse(
+					__('scope_not_accessible'),
+					['action' => 'overview', 'scope' => 'System'],
+					403
+				);
+
+				return;
+			}
+
 			$this->Flash->error(__('scope_not_accessible'));
 
 			throw new RedirectException(Router::url(['action' => 'overview'], true), 302);

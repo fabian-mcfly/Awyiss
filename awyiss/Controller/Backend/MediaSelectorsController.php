@@ -102,9 +102,7 @@ class MediaSelectorsController extends Controller {
 			->first()
 		;
 		if (!$mediaSelector) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -132,9 +130,7 @@ class MediaSelectorsController extends Controller {
 		/** @var \Awyiss\Model\Entity\MediaSelector $mediaSelector */
 		$mediaSelector = $this->MediaSelectors->findById($id)->first();
 		if (!$mediaSelector) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->MediaSelectors->delete($mediaSelector)) {

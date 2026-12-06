@@ -111,9 +111,7 @@ class PageRolesController extends Controller {
 			->first()
 		;
 		if (!$pageRole) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -141,10 +139,7 @@ class PageRolesController extends Controller {
 		/** @var \Awyiss\Model\Entity\PageRole $pageRole */
 		$pageRole = $this->PageRoles->findById($id)->first();
 		if (!$pageRole) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->PageRoles->delete($pageRole)) {

@@ -110,10 +110,7 @@ class DashboardElementsController extends Controller {
 			->first()
 		;
 		if (!$dashboardElement) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -139,10 +136,7 @@ class DashboardElementsController extends Controller {
 		/** @var \Awyiss\Model\Entity\DashboardElement $dashboardElement */
 		$dashboardElement = $this->DashboardElements->findById($id)->first();
 		if (!$dashboardElement) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->DashboardElements->delete($dashboardElement)) {

@@ -170,9 +170,7 @@ abstract class GenericDatatablesController extends Controller {
 		;
 
 		if (!$entity) {
-			$this->Flash->error(__df($this->datatable->identifier, 'GenericDatatables', 'record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse(__df($this->datatable->identifier, 'GenericDatatables', 'record_not_found'));
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -184,8 +182,11 @@ abstract class GenericDatatablesController extends Controller {
 			&& $entity->languageShortcode
 			&& $entity->languageShortcode != LocaleMiddleware::getLanguage()->shortcode
 		) {
-			//Don't allow modifying a record in another language
-			/** @noinspection PhpPossiblePolymorphicInvocationInspection */
+			/**
+			 * If the language has changed, redirect to the correct edit page for the selected language.
+			 *
+			 * @noinspection PhpPossiblePolymorphicInvocationInspection
+			 */
 			throw new RedirectException(Router::url([
 				'lang' => $entity->languageShortcode,
 				'id' => $entity->id,
@@ -211,9 +212,7 @@ abstract class GenericDatatablesController extends Controller {
 		/** @var \Awyiss\Model\Entity\Datatable $datatable */
 		$datatable = $this->Datatable->findById($id)->first();
 		if (!$datatable) {
-			$this->Flash->error(__df($this->datatable->identifier, 'GenericDatatables', 'record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse(__df($this->datatable->identifier, 'GenericDatatables', 'record_not_found'));
 		}
 
 		if ($this->Datatable->delete($datatable)) {

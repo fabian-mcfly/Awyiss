@@ -111,10 +111,7 @@ class MenusController extends Controller {
 			->first()
 		;
 		if (!$menu) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -142,10 +139,7 @@ class MenusController extends Controller {
 		/** @var \Awyiss\Model\Entity\Menu $menu */
 		$menu = $this->Menus->findById($id)->first();
 		if (!$menu) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->Menus->delete($menu)) {

@@ -36,7 +36,6 @@ use Cake\Http\Exception\RedirectException;
 use Cake\ORM\Association;
 use Cake\ORM\Query\SelectQuery;
 use Cake\Utility\Hash;
-use InvalidArgumentException;
 use RuntimeException;
 
 
@@ -71,17 +70,19 @@ class AuditController extends Controller {
 	#[NoDirectAccess]
 	public function history(): void {
 		$id = (int)$this->request->getParam('id');
-		$scope = Inflector::camelize($this->request->getParam('scope'));
-		$realScope = $scope;
 
-		if (!$id || $scope === null) {
+		if (!$id || !$this->request->getParam('scope')) {
 			if ($this->request->is('ajax')) {
-				throw new InvalidArgumentException(__('error_invalid_request'));
+				$this->response = $this->recordNotFoundResponse(__('error_invalid_request'));
+				return;
 			}
 
 			$this->Flash->error(__('error_invalid_request'));
 			throw new RedirectException(Router::url(['controller' => 'Dashboard', 'action' => 'overview']));
 		}
+
+		$scope = Inflector::camelize($this->request->getParam('scope'));
+		$realScope = $scope;
 
 		/** @var \Awyiss\Model\Table $table */
 		$table = $this->fetchTable(Inflector::camelize($scope));
@@ -249,8 +250,24 @@ class AuditController extends Controller {
 		$id = $parts['id'] ?? null;
 		$scope = $parts['scope'] ?? null;
 
+		if ($this->request->is('ajax')) {
+			// If the request is an AJAX request, return a JSON response
+			$this
+				->viewBuilder()
+				->setClassName('Json')
+				->setOption('serialize', ['createdBy', 'createdOn', 'changedBy', 'changedOn', 'created', 'changed'])
+			;
+		}
+
 		if ($id === null || $scope === null) {
-			throw new RedirectException(Router::url(['controller' => 'Dashboard', 'action' => 'index']));
+			if (!$this->request->is('ajax')) {
+				$this->Flash->error(__('error_record_not_found'));
+				throw new RedirectException(Router::url(['controller' => 'Dashboard', 'action' => 'overview']));
+			}
+
+			$this->response = $this->response->withStatus(400, 'Bad Request');
+
+			return;
 		}
 
 		$scope = Inflector::camelize($scope);
@@ -266,53 +283,54 @@ class AuditController extends Controller {
 			->first($id)
 		;
 		if (!$entity) {
-			throw new RedirectException(Router::url(['controller' => 'Dashboard', 'action' => 'index']));
-		}
-
-		$this->ensureAccess($scope, $entity);
-
-		// If the request is an AJAX request, return a JSON response
-		if ($this->request->accepts('application/json')) {
-			$this->viewBuilder()->setOption('serialize', ['createdBy', 'createdOn', 'changedBy', 'changedOn', 'created', 'changed']);
-
-			// Get the createdBy and changedBy users
-			$createdByUser = $entity->get('createdByUser');
-			$changedByUser = $entity->get('changedByUser');
-
-			// If createdBy is empty, set it to 'System' if createdBy is empty, otherwise to "Unknown"
-			if (empty($createdByUser)) {
-				$createdByUser = $entity->get('createdBy') ? __('user_unknown') : __('user_system');
+			if (!$this->request->is('ajax')) {
+				$this->Flash->error(__('error_record_not_found'));
+				throw new RedirectException(Router::url(['controller' => 'Dashboard', 'action' => 'overview']), 404);
 			}
 
-			// If changedBy is empty, set it to 'System' if createdBy is empty, otherwise to "Unknown"
-			if (empty($changedByUser)) {
-				$changedByUser = $entity->get('changedBy') ? __('user_unknown') : __('user_system');
-			}
-
-			$timezone = Configure::read('Awyiss.System.' . Awyiss::getRealm() . '.timezone');
-			if ($timezone === 'auto') {
-				$timezone = LocaleMiddleware::getLanguage(Awyiss::REALM_BACKEND)->timezone;
-			}
-
-			// Set the data to be serialized
-			$this->set([
-				'createdBy' => $createdByUser,
-				'createdOn' => $entity->get('createdOn')?->nice($timezone),
-				'changedBy' => $changedByUser,
-				'changedOn' => $entity->get('changedOn')?->nice($timezone),
-				'created' => __('created_info_label'),
-				'changed' => __('changed_info_label'),
-			]);
-
-			// Set the view class to JSON
-			$this->viewBuilder()->setClassName('Json');
+			$this->response = $this->response->withStatus(404, 'Record not found');
 
 			return;
 		}
 
+		$this->ensureAccess($scope, $entity);
+
+		if (!$this->request->is('ajax')) {
+			$this->set([
+				'entity' => $entity,
+				'scope' => $scope,
+			]);
+
+			return;
+		}
+
+		// Get the createdBy and changedBy users
+		$createdByUser = $entity->get('createdByUser');
+		$changedByUser = $entity->get('changedByUser');
+
+		// If createdBy is empty, set it to 'System' if createdBy is empty, otherwise to "Unknown"
+		if (empty($createdByUser)) {
+			$createdByUser = $entity->get('createdBy') ? __('user_unknown') : __('user_system');
+		}
+
+		// If changedBy is empty, set it to 'System' if createdBy is empty, otherwise to "Unknown"
+		if (empty($changedByUser)) {
+			$changedByUser = $entity->get('changedBy') ? __('user_unknown') : __('user_system');
+		}
+
+		$timezone = Configure::read('Awyiss.System.' . Awyiss::getRealm() . '.timezone');
+		if ($timezone === 'auto') {
+			$timezone = LocaleMiddleware::getLanguage(Awyiss::REALM_BACKEND)->timezone;
+		}
+
+		// Set the data to be serialized
 		$this->set([
-			'entity' => $entity,
-			'scope' => $scope,
+			'createdBy' => $createdByUser,
+			'createdOn' => $entity->get('createdOn')?->nice($timezone),
+			'changedBy' => $changedByUser,
+			'changedOn' => $entity->get('changedOn')?->nice($timezone),
+			'created' => __('created_info_label'),
+			'changed' => __('changed_info_label'),
 		]);
 	}
 
@@ -334,7 +352,9 @@ class AuditController extends Controller {
 		}
 		catch (RecordNotFoundException | InvalidPrimaryKeyException) {
 			if ($this->request->is('ajax')) {
-				throw new RuntimeException(__('error_record_not_found'));
+				$this->response = $this->recordNotFoundResponse(__('error_record_not_found'));
+
+				return;
 			}
 
 			$this->Flash->error(__('error_record_not_found'));

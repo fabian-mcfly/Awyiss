@@ -522,9 +522,7 @@ class DesignsController extends Controller {
 		/** @var \Awyiss\Model\Entity\Design $design */
 		$design = $this->Designs->findById($id)->first();
 		if (!$design) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->Designs->delete($design)) {

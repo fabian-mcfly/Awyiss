@@ -117,9 +117,7 @@ class FormEntriesController extends Controller {
 		;
 
 		if (!$form) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		$form->initialize($this->viewBuilder()->build());
@@ -228,9 +226,7 @@ class FormEntriesController extends Controller {
 		/** @var \Awyiss\Model\Entity\FormEntry $formEntry */
 		$formEntry = $this->FormEntries->findById($id)->first();
 		if (!$formEntry) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		$body = gzuncompress(base64_decode($formEntry->body));
@@ -256,9 +252,7 @@ class FormEntriesController extends Controller {
 		/** @var \Awyiss\Model\Entity\FormEntry $formEntry */
 		$formEntry = $this->FormEntries->findById($id)->first();
 		if (!$formEntry) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		$body = gzuncompress(base64_decode($formEntry->bodyConfirmation));
@@ -288,9 +282,7 @@ class FormEntriesController extends Controller {
 		/** @var \Awyiss\Model\Entity\FormEntry $formEntry */
 		$formEntry = $this->FormEntries->findById($id)->first();
 		if (!$formEntry) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->FormEntries->delete($formEntry)) {

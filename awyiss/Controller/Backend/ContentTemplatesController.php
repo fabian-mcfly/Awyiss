@@ -125,9 +125,7 @@ class ContentTemplatesController extends Controller {
 		;
 
 		if (!$contentTemplate) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -153,10 +151,7 @@ class ContentTemplatesController extends Controller {
 		/** @var \Awyiss\Model\Entity\ContentTemplate $contentTemplate */
 		$contentTemplate = $this->ContentTemplates->findById($id)->first();
 		if (!$contentTemplate) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->ContentTemplates->delete($contentTemplate)) {

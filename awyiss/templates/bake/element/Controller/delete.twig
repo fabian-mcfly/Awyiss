@@ -14,9 +14,7 @@
 		/** @var \{{ namespace }}\Model\Entity\{{ entityClassName }} ${{ singularName }} */
 		${{ singularName }} = $this->{{ currentModelName }}->findById($id)->first();
 		if (!${{ singularName }}) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->{{ currentModelName }}->delete(${{ singularName }})) {

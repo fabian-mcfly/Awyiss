@@ -278,6 +278,44 @@ abstract class BackendController extends AppController {
 
 
 	/**
+	 * Returns the appropriate response when a requested record does not exist.
+	 *
+	 * @param string|false|null $message
+	 * @param array|string $redirectTarget
+	 * @param int $statusCode
+	 * @return \Cake\Http\Response
+	 */
+	protected function recordNotFoundResponse(
+		string|false|null $message = null,
+		array|string $redirectTarget = ['action' => 'overview'],
+		int $statusCode = 404
+	): Response {
+		$message ??= __('record_not_found');
+
+		if (!$this->request->is('ajax')) {
+			if ($message) {
+				$this->Flash->error($message);
+			}
+
+			return $this->redirect($redirectTarget);
+		}
+
+		$this
+			->viewBuilder()
+			->setClassName('Json')
+			->setOption('serialize', ['success', 'message'])
+		;
+
+		$this->set([
+			'success' => false,
+			'message' => $message,
+		]);
+
+		return $this->render()->withStatus($statusCode, 'Record not found');
+	}
+
+
+	/**
 	 * Sets the initial where-clauses used in the overview-method of most controllers.
 	 * This allows dynamic values to be set, depending on the state of the app.
 	 *
@@ -333,12 +371,9 @@ abstract class BackendController extends AppController {
 				'lockTimedOutMessage' => __df($controller, 'Locks', 'lock_warning_timed_out'),
 				'lockedMessage' => __df($controller, 'Locks', 'locked_message', $lockedUntil->nice($timezone), $lockingUser),
 			];
+		}
 
-			$this->response = $this->response->withStatus(200);
-		}
-		else {
-			$this->response = $this->response->withStatus(500);
-		}
+		$this->response = $this->response->withStatus($lock ? 200 : 500);
 
 		// Set the response data
 		$this->set([
@@ -367,6 +402,8 @@ abstract class BackendController extends AppController {
 			->setOption('serialize', ['data', 'status'])
 		;
 
+		$this->response = $this->response->withStatus($lock === true ? 200 : 500);
+
 		// Set the response data
 		$this->set([
 			'data' => [],
@@ -386,64 +423,55 @@ abstract class BackendController extends AppController {
 
 		$request = Router::getRequest();
 
+		if ($this->request->is('ajax')) {
+			$this
+				->viewBuilder()
+				->setClassName('Json')
+				->setOption('serialize', ['success', 'message'])
+			;
+		}
+
 		$tableName = $this->SystemOrder->getConfig('tableName');
 		$table = $this->{$tableName};
 
 		if (!$table->hasBehavior('SystemOrder') || !$table->getBehavior('SystemOrder')->getConfig('enabled')) {
-			if ($this->request->accepts('application/json')) {
-				$this->viewBuilder()->setOption('serialize', ['success', 'message']);
-
-				$this->set('success', false);
-				$this->set('message', __d('System', 'system_order_not_enabled'));
-
-				// Set the view class to JSON
-				$this->viewBuilder()->setClassName('Json');
-
-				// Setting the response status to 422 Unprocessable Entity
-				$this->response = $this->response->withStatus(422, 'Unable to process entity');
-
-				return;
-			}
-			else {
+			if (!$this->request->is('ajax')) {
 				$this->Flash->error(__d('System', 'system_order_not_enabled'));
 				throw new RedirectException(Router::url(['action' => 'overview'], true), 302);
 			}
+
+			$this->set([
+				'success' => false,
+				'message' => __d('System', 'system_order_not_enabled'),
+			]);
+
+			// Setting the response status to 422 Unprocessable Entity
+			$this->response = $this->response->withStatus(422, 'Unable to process entity');
+
+			return;
 		}
 
 		$field = Inflector::variable($this->SystemOrder->getConfig('field', 'systemOrder'));
 		if ($field !== 'systemOrder') {
-			if ($this->request->accepts('application/json')) {
-				$this->viewBuilder()->setOption('serialize', ['success', 'message']);
-
-				$this->set('success', false);
-				$this->set('message', __d('System', 'system_order_manual_order_is_disabled'));
-
-				// Set the view class to JSON
-				$this->viewBuilder()->setClassName('Json');
-
-				// Setting the response status to 422 Unprocessable Entity
-				$this->response = $this->response->withStatus(422, 'Unable to process entity');
-
-				return;
-			}
-			else {
+			if (!$this->request->is('ajax')) {
 				$this->Flash->error(__d('System', 'system_order_manual_order_is_disabled'));
 				throw new RedirectException(Router::url(['action' => 'overview'], true), 302);
 			}
+
+			$this->set([
+				'success' => false,
+				'message' => __d('System', 'system_order_manual_order_is_disabled'),
+			]);
+
+			// Setting the response status to 422 Unprocessable Entity
+			$this->response = $this->response->withStatus(422, 'Unable to process entity');
+
+			return;
 		}
 
 		$affectedRows = $this->_saveSystemOrder($request->getData('order'), $table);
 
-		if ($this->request->accepts('application/json')) {
-			$this->viewBuilder()->setOption('serialize', ['success', 'message']);
-
-			$this->set('success', true);
-			$this->set('message', $affectedRows > 0 ? __d('System', 'system_order_saved') : __d('System', 'system_order_not_saved'));
-
-			// Set the view class to JSON
-			$this->viewBuilder()->setClassName('Json');
-		}
-		else {
+		if (!$this->request->is('ajax')) {
 			if ($affectedRows) {
 				$this->Flash->success(__d('System', 'system_order_saved'));
 			}
@@ -453,6 +481,11 @@ abstract class BackendController extends AppController {
 
 			throw new RedirectException(Router::url(['action' => 'overview'], true), 302);
 		}
+
+		$this->set([
+			'success' => true,
+			'message' => __d('System', $affectedRows > 0 ? 'system_order_saved' : 'system_order_not_saved'),
+		]);
 	}
 
 
@@ -464,6 +497,14 @@ abstract class BackendController extends AppController {
 	 */
 	public function userConfiguration(): void {
 		$request = Router::getRequest();
+
+		if ($this->request->is('ajax')) {
+			$this
+				->viewBuilder()
+				->setClassName('Json')
+				->setOption('serialize', ['success', 'message'])
+			;
+		}
 
 		$scope = Inflector::camelize($this->getName());
 
@@ -511,20 +552,7 @@ abstract class BackendController extends AppController {
 			$identity->resetConfiguration();
 		}
 
-		if ($this->request->is('ajax')) {
-			$this->viewBuilder()->setOption('serialize', ['success', 'message']);
-			$this->set('success', !!$success);
-			$this->set('message', $success ? __d('System', 'user_configuration_saved') : __d('System', 'user_configuration_not_saved'));
-
-			// Set the view class to JSON
-			$this->viewBuilder()->setClassName('Json');
-
-			if (!$success) {
-				// Setting the response status to 422 Unprocessable Entity
-				$this->response = $this->response->withStatus(422, 'Unable to process entity');
-			}
-		}
-		else {
+		if (!$this->request->is('ajax')) {
 			$referer = $request->referer();
 			if ($identifier === 'paginate.limit') {
 				// Remove "page:X" from the referer url
@@ -535,6 +563,16 @@ abstract class BackendController extends AppController {
 			}
 
 			throw new RedirectException(Router::url($referer), 302);
+		}
+
+		$this->set([
+			'success' => !!$success,
+			'message' => __d('System', $success ? 'user_configuration_saved' : 'user_configuration_not_saved'),
+		]);
+
+		if (!$success) {
+			// Setting the response status to 422 Unprocessable Entity
+			$this->response = $this->response->withStatus(422, 'Unable to process entity');
 		}
 	}
 
@@ -565,8 +603,10 @@ abstract class BackendController extends AppController {
 		}
 
 		if (!$this->request->is('ajax') && $this->request->getParam('overlayForm')) {
-			$viewBuilder->setLayout('overlay_form');
-			$viewBuilder->setVar('isOverlayForm', true);
+			$viewBuilder
+				->setLayout('overlay_form')
+				->setVar('isOverlayForm', true)
+			;
 		}
 	}
 

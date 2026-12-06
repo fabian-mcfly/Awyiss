@@ -193,9 +193,7 @@ class GlobalContentsController extends Controller {
 			->first()
 		;
 		if (!$globalContent) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -231,9 +229,7 @@ class GlobalContentsController extends Controller {
 		/** @var \Awyiss\Model\Entity\GlobalContent $globalContent */
 		$globalContent = $this->GlobalContents->findById($id)->first();
 		if (!$globalContent) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->GlobalContents->delete($globalContent)) {
@@ -268,48 +264,39 @@ class GlobalContentsController extends Controller {
 
 		$request = Router::getRequest();
 
+		if ($this->request->is('ajax')) {
+			$this
+				->viewBuilder()
+				->setClassName('Json')
+				->setOption('serialize', ['success', 'message'])
+			;
+		}
+
 		/** @var \Awyiss\Model\Entity\GlobalContent $globalContent */
 		$globalContent = $this->GlobalContents->findById($request->getData('id'))->first();
 		if (!$globalContent) {
-			if ($this->request->accepts('application/json')) {
-				$this->viewBuilder()->setOption('serialize', ['success', 'message']);
-
-				$this->set('success', false);
-				$this->set('message', __('record_not_found'));
-
-				// Set the view class to JSON
-				$this->viewBuilder()->setClassName('Json');
-
-				// Setting the response status to 422 Unprocessable Entity
-				$this->response = $this->response->withStatus(404, 'Record not found');
-			}
-			else {
+			if (!$this->request->is('ajax')) {
 				$this->Flash->error(__('record_not_found'));
 
 				throw new RedirectException(Router::url(['action' => 'overview'], true), 302);
 			}
-		}
 
+			$this->set([
+				'success' => false,
+				'message' => __('record_not_found'),
+			]);
+
+			// Setting the response status to 422 Unprocessable Entity
+			$this->response = $this->response->withStatus(404, 'Record not found');
+
+			return;
+		}
 
 		$globalContent->set('columnWidth', $request->getData('width'));
 
 		$this->GlobalContents->save($globalContent);
 
-		if ($this->request->accepts('application/json')) {
-			$this->viewBuilder()->setOption('serialize', ['success', 'message']);
-
-			$this->set('success', !$globalContent->hasErrors());
-			$this->set('message', !$globalContent->hasErrors() ? __('edit_succeeded') : __('edit_failed'));
-
-			// Set the view class to JSON
-			$this->viewBuilder()->setClassName('Json');
-
-			if ($globalContent->hasErrors()) {
-				// Setting the response status to 422 Unprocessable Entity
-				$this->response = $this->response->withStatus(422, 'Unable to process entity');
-			}
-		}
-		else {
+		if (!$this->request->is('ajax')) {
 			if (!$globalContent->hasErrors()) {
 				$this->Flash->success(__('edit_succeeded'));
 			}
@@ -318,6 +305,16 @@ class GlobalContentsController extends Controller {
 			}
 
 			throw new RedirectException(Router::url(['action' => 'overview'], true), 302);
+		}
+
+		$this->set([
+			'success' => !$globalContent->hasErrors(),
+			'message' => !$globalContent->hasErrors() ? __('edit_succeeded') : __('edit_failed'),
+		]);
+
+		if ($globalContent->hasErrors()) {
+			// Setting the response status to 422 Unprocessable Entity
+			$this->response = $this->response->withStatus(422, 'Unable to process entity');
 		}
 	}
 
@@ -329,16 +326,20 @@ class GlobalContentsController extends Controller {
 	#[NoDirectAccess]
 	public function saveSystemOrder(): void {
 		$request = Router::getRequest();
+
 		$affectedRows = $this->_saveSystemOrder($request->getData('order'), $this->GlobalContents);
 
-		if ($this->request->accepts('application/json')) {
-			$this->viewBuilder()->setOption('serialize', ['success', 'message']);
+		if ($this->request->is('ajax')) {
+			$this
+				->viewBuilder()
+				->setClassName('Json')
+				->setOption('serialize', ['success', 'message'])
+			;
 
-			$this->set('success', true);
-			$this->set('message', $affectedRows > 0 ? __d('System', 'system_order_saved') : __d('System', 'system_order_not_saved'));
-
-			// Set the view class to JSON
-			$this->viewBuilder()->setClassName('Json');
+			$this->set([
+				'success' => true,
+				'message' => __d('System', $affectedRows > 0 ? 'system_order_saved' : 'system_order_not_saved'),
+			]);
 		}
 		else {
 			if ($affectedRows) {

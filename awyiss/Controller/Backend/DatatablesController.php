@@ -96,9 +96,7 @@ class DatatablesController extends Controller {
 		$datatable = $datatables->firstMatch(['id' => $id]);
 
 		if (!$datatable) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -126,9 +124,7 @@ class DatatablesController extends Controller {
 		/** @var \Awyiss\Model\Entity\Datatable $datatable */
 		$datatable = $this->Datatables->findById($id)->first();
 		if (!$datatable) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->Datatables->delete($datatable)) {

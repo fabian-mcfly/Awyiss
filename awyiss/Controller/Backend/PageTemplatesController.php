@@ -132,10 +132,7 @@ class PageTemplatesController extends Controller {
 			->first()
 		;
 		if (!$pageTemplate) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -161,10 +158,7 @@ class PageTemplatesController extends Controller {
 		/** @var PageTemplate $pageTemplate */
 		$pageTemplate = $this->PageTemplates->findById($id)->first();
 		if (!$pageTemplate) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->PageTemplates->delete($pageTemplate)) {

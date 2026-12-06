@@ -193,17 +193,14 @@ class MediaFoldersController extends Controller {
 		;
 
 		if (!$mediaFolder) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
 			$this->save($mediaFolder, 'edit');
 		}
 		elseif ($mediaFolder->languageShortcode !== null && $mediaFolder->languageShortcode != LocaleMiddleware::getLanguage()->shortcode) {
-			//Don't allow modifying a media folder in another language
+			// If the language has changed, redirect to the correct edit page for the selected language.
 			throw new RedirectException(Router::url([
 				'lang' => $mediaFolder->languageShortcode,
 				'id' => $mediaFolder->id,
@@ -229,10 +226,7 @@ class MediaFoldersController extends Controller {
 		/** @var \Awyiss\Model\Entity\MediaFolder $mediaFolder */
 		$mediaFolder = $this->MediaFolders->findById($id)->first();
 		if (!$mediaFolder) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		$children = $this->MediaFolders->getNestedChildren($mediaFolder);
@@ -244,9 +238,7 @@ class MediaFoldersController extends Controller {
 			->toArray()
 		;
 		if ($mediaFolder->hidden || $hiddenSubfolders) {
-			$this->Flash->error(__('error_subfolders_hidden'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse(__('error_subfolders_hidden'));
 		}
 
 		if ($this->MediaFolders->delete($mediaFolder)) {
@@ -347,15 +339,18 @@ class MediaFoldersController extends Controller {
 				throw new InvalidArgumentException('No media folder was provided');
 			}
 
-			$this->viewBuilder()->setOption('serialize', ['success', 'message', 'inUse', 'hiddenChildren']);
+			$this
+				->viewBuilder()
+				->setClassName('Json')
+				->setOption('serialize', ['success', 'message', 'inUse', 'hiddenChildren'])
+			;
 
-			$this->set('success', false);
-			$this->set('inUse');
-			$this->set('hiddenChildren');
-			$this->set('message', __('record_not_found'));
-
-			// Set the view class to JSON
-			$this->viewBuilder()->setClassName('Json');
+			$this->set([
+				'success' => false,
+				'inUse' => null,
+				'hiddenChildren' => null,
+				'message' => __('record_not_found'),
+			]);
 
 			return $this->render()->withStatus(404);
 		}
@@ -374,15 +369,18 @@ class MediaFoldersController extends Controller {
 				return true;
 			}
 
-			$this->viewBuilder()->setOption('serialize', ['success', 'message', 'inUse', 'hiddenChildren']);
+			$this
+				->viewBuilder()
+				->setClassName('Json')
+				->setOption('serialize', ['success', 'message', 'inUse', 'hiddenChildren'])
+			;
 
-			$this->set('success', true);
-			$this->set('inUse');
-			$this->set('hiddenChildren', true);
-			$this->set('message', __('error_subfolders_hidden'));
-
-			// Set the view class to JSON
-			$this->viewBuilder()->setClassName('Json');
+			$this->set([
+				'success' => true,
+				'inUse' => null,
+				'hiddenChildren' => true,
+				'message' => __('error_subfolders_hidden'),
+			]);
 
 			return $this->render()->withStatus(200);
 		}
@@ -403,15 +401,18 @@ class MediaFoldersController extends Controller {
 				return true;
 			}
 
-			$this->viewBuilder()->setOption('serialize', ['success', 'message', 'inUse', 'hiddenChildren']);
+			$this
+				->viewBuilder()
+				->setClassName('Json')
+				->setOption('serialize', ['success', 'message', 'inUse', 'hiddenChildren'])
+			;
 
-			$this->set('success', true);
-			$this->set('inUse', true);
-			$this->set('hiddenChildren', false);
-			$this->set('message', __('error_in_use'));
-
-			// Set the view class to JSON
-			$this->viewBuilder()->setClassName('Json');
+			$this->set([
+				'success' => true,
+				'inUse' => true,
+				'hiddenChildren' => false,
+				'message' => __('error_in_use'),
+			]);
 
 			return $this->render()->withStatus(200);
 		}
@@ -431,15 +432,18 @@ class MediaFoldersController extends Controller {
 			return $files > 0;
 		}
 
-		$this->viewBuilder()->setOption('serialize', ['success', 'message', 'inUse', 'hiddenChildren']);
+		$this
+			->viewBuilder()
+			->setClassName('Json')
+			->setOption('serialize', ['success', 'message', 'inUse', 'hiddenChildren'])
+		;
 
-		$this->set('success', true);
-		$this->set('inUse', $files > 0);
-		$this->set('hiddenChildren', false);
-		$this->set('message', __('error_files_in_use'));
-
-		// Set the view class to JSON
-		$this->viewBuilder()->setClassName('Json');
+		$this->set([
+			'success' => true,
+			'inUse' => $files > 0,
+			'hiddenChildren' => false,
+			'message' => __('error_files_in_use'),
+		]);
 
 		return $this->render()->withStatus(200);
 	}

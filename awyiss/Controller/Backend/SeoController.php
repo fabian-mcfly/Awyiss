@@ -213,8 +213,13 @@ class SeoController extends BackendController {
 		if (!$pageId) {
 			$this->set('status', []);
 
-			$this->viewBuilder()->setClassName('Json');
-			$this->viewBuilder()->setOption('serialize', ['status']);
+			$this
+				->viewBuilder()
+				->setClassName('Json')
+				->setOption('serialize', ['status'])
+			;
+
+			$this->response = $this->response->withStatus(404, 'Record not found');
 
 			return;
 		}

@@ -108,10 +108,7 @@ class LanguagesController extends Controller {
 			->first()
 		;
 		if (!$language) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -140,10 +137,7 @@ class LanguagesController extends Controller {
 		/** @var \Awyiss\Model\Entity\Language $language */
 		$language = $this->Languages->findById($id)->first();
 		if (!$language) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->Languages->delete($language)) {

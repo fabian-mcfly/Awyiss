@@ -74,6 +74,8 @@ class MenuEntriesController extends Controller {
 	public function overview(): void {
 		$this->Authorization->ensure('read');
 
+		// Coming from the Frontend Editor, the URL will contain a menuIdentifier instead of a menuId.
+		// We need to redirect to the correct URL with the menuId.
 		if ($this->request->getParam('menuIdentifier')) {
 			/** @noinspection PhpUndefinedMethodInspection */
 			$menu = $this
@@ -171,10 +173,7 @@ class MenuEntriesController extends Controller {
 			->first()
 		;
 		if (!$menuEntry) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -208,10 +207,7 @@ class MenuEntriesController extends Controller {
 		/** @var \Awyiss\Model\Entity\MenuEntry $menuEntry */
 		$menuEntry = $this->MenuEntries->findById($id)->first();
 		if (!$menuEntry) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->MenuEntries->delete($menuEntry)) {

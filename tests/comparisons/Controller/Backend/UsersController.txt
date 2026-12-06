@@ -90,9 +90,7 @@ class UsersController extends Controller {
 		 */
 		$user = $this->Users->findById($id)->find('translations')->find('mediaAssignments')->find('mediaElementAssignments')->first();
 		if (!$user) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -120,9 +118,7 @@ class UsersController extends Controller {
 		/** @var \Customer\Model\Entity\User $user */
 		$user = $this->Users->findById($id)->first();
 		if (!$user) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->Users->delete($user)) {

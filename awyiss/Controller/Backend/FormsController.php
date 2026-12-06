@@ -110,9 +110,7 @@ class FormsController extends Controller {
 			->first()
 		;
 		if (!$form) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -138,9 +136,7 @@ class FormsController extends Controller {
 		/** @var \Awyiss\Model\Entity\Form $form */
 		$form = $this->Forms->findById($id)->first();
 		if (!$form) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->Forms->delete($form)) {

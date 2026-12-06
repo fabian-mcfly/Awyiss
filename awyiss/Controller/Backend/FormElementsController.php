@@ -196,9 +196,7 @@ class FormElementsController extends Controller {
 			->first()
 		;
 		if (!$formElement) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -232,13 +230,13 @@ class FormElementsController extends Controller {
 		/** @var \Awyiss\Model\Entity\FormElement $formElement */
 		$formElement = $this->FormElements->findById($id)->first();
 		if (!$formElement) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->FormElements->delete($formElement)) {
-			$this->Flash->success(__('delete_succeeded'));
+			if (!$this->request->is('ajax')) {
+				$this->Flash->success(__('delete_succeeded'));
+			}
 		}
 		else {
 			if (!$this->request->is('ajax')) {
@@ -263,51 +261,43 @@ class FormElementsController extends Controller {
 	 */
 	#[NoDirectAccess]
 	public function saveColumnWidth(): void {
+		$this->Authorization->ensure('read');
+
 		$request = Router::getRequest();
+
+		if ($this->request->is('ajax')) {
+			$this
+				->viewBuilder()
+				->setClassName('Json')
+				->setOption('serialize', ['success', 'message'])
+			;
+		}
 
 		/** @var \Awyiss\Model\Entity\FormElement $formElement */
 		$formElement = $this->FormElements->findById($request->getData('id'))->first();
 		if (!$formElement) {
-			if ($this->request->accepts('application/json')) {
-				$this->viewBuilder()->setOption('serialize', ['success', 'message']);
-
-				$this->set('success', false);
-				$this->set('message', __('record_not_found'));
-
-				// Set the view class to JSON
-				$this->viewBuilder()->setClassName('Json');
-
-				// Setting the response status to 422 Unprocessable Entity
-				$this->response = $this->response->withStatus(404, 'Record not found');
-			}
-			else {
+			if (!$this->request->is('ajax')) {
 				$this->Flash->error(__('record_not_found'));
 
 				throw new RedirectException(Router::url(['action' => 'overview'], true), 302);
 			}
-		}
 
-		$this->Authorization->ensure('read');
+			$this->set([
+				'success' => false,
+				'message' => __('record_not_found'),
+			]);
+
+			// Setting the response status to 422 Unprocessable Entity
+			$this->response = $this->response->withStatus(404, 'Record not found');
+
+			return;
+		}
 
 		$formElement->set('columnWidth', $request->getData('width'));
 
 		$this->FormElements->save($formElement);
 
-		if ($this->request->accepts('application/json')) {
-			$this->viewBuilder()->setOption('serialize', ['success', 'message']);
-
-			$this->set('success', !$formElement->hasErrors());
-			$this->set('message', !$formElement->hasErrors() ? __('edit_succeeded') : __('edit_failed'));
-
-			// Set the view class to JSON
-			$this->viewBuilder()->setClassName('Json');
-
-			if ($formElement->hasErrors()) {
-				// Setting the response status to 422 Unprocessable Entity
-				$this->response = $this->response->withStatus(422, 'Unable to process entity');
-			}
-		}
-		else {
+		if (!$this->request->is('ajax')) {
 			if (!$formElement->hasErrors()) {
 				$this->Flash->success(__('edit_succeeded'));
 			}
@@ -316,6 +306,16 @@ class FormElementsController extends Controller {
 			}
 
 			throw new RedirectException(Router::url(['action' => 'overview'], true), 302);
+		}
+
+		$this->set([
+			'success' => !$formElement->hasErrors(),
+			'message' => !$formElement->hasErrors() ? __('edit_succeeded') : __('edit_failed'),
+		]);
+
+		if ($formElement->hasErrors()) {
+			// Setting the response status to 422 Unprocessable Entity
+			$this->response = $this->response->withStatus(422, 'Unable to process entity');
 		}
 	}
 

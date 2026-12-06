@@ -118,10 +118,7 @@ class CustomerGroupsController extends Controller {
 			->first()
 		;
 		if (!$customerGroup) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -147,10 +144,7 @@ class CustomerGroupsController extends Controller {
 		/** @var \Awyiss\Model\Entity\CustomerGroup $customerGroup */
 		$customerGroup = $this->CustomerGroups->findById($id)->first();
 		if (!$customerGroup) {
-			$this->Flash->error(__('record_not_found'));
-
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->CustomerGroups->delete($customerGroup)) {
