@@ -358,7 +358,7 @@ ij_javascript_block_comment_at_first_column = true
 ij_javascript_call_parameters_new_line_after_left_paren = false
 ij_javascript_call_parameters_right_paren_on_new_line = false
 ij_javascript_call_parameters_wrap = off
-ij_javascript_catch_on_new_line = false
+ij_javascript_catch_on_new_line = true
 ij_javascript_chained_call_dot_on_new_line = true
 ij_javascript_class_brace_style = end_of_line
 ij_javascript_class_decorator_wrap = split_into_lines
@@ -372,7 +372,7 @@ ij_javascript_extends_keyword_wrap = off
 ij_javascript_extends_list_wrap = off
 ij_javascript_field_prefix = _
 ij_javascript_file_name_style = relaxed
-ij_javascript_finally_on_new_line = false
+ij_javascript_finally_on_new_line = true
 ij_javascript_for_brace_force = always
 ij_javascript_for_statement_new_line_after_left_paren = false
 ij_javascript_for_statement_right_paren_on_new_line = false
@@ -799,8 +799,7 @@ ij_http-request_method_parameters_wrap = split_into_lines
 ij_http-request_space_before_comma = true
 ij_http-request_spaces_around_assignment_operators = true
 
-[{*.markdown,*.md}]
-indent_style = space
+[{*.markdown,*.md,*.mdc}]
 ij_visual_guides = 
 ij_markdown_force_one_space_after_blockquote_symbol = true
 ij_markdown_force_one_space_after_header_symbol = true
@@ -808,7 +807,6 @@ ij_markdown_force_one_space_after_list_bullet = true
 ij_markdown_force_one_space_between_words = true
 ij_markdown_format_tables = true
 ij_markdown_insert_quote_arrows_on_wrap = true
-ij_markdown_keep_indents_on_empty_lines = false
 ij_markdown_keep_line_breaks_inside_text_blocks = true
 ij_markdown_max_lines_around_block_elements = 1
 ij_markdown_max_lines_around_header = 1
@@ -816,6 +814,8 @@ ij_markdown_max_lines_between_paragraphs = 1
 ij_markdown_min_lines_around_block_elements = 1
 ij_markdown_min_lines_around_header = 1
 ij_markdown_min_lines_between_paragraphs = 1
+ij_markdown_table_style = 0
+ij_markdown_use_fixed_indents_for_sublists = true
 ij_markdown_wrap_text_if_long = true
 ij_markdown_wrap_text_inside_blockquotes = true
 
