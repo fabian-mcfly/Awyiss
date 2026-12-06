@@ -32,9 +32,10 @@
 			height:auto;
 			padding-block:80px;
 			border-radius:5px 0 0 5px;
+			background-blend-mode:difference;
+			background-color:var(--colorSuccess);
 			//noinspection CssUnknownTarget
 			background-image:url($relativePath + 'img/awyiss-v' + $awyissVersionMajor + '-' + $awyissVersionName + '.avif');
-			background-color:var(--colorDark);
 			background-position:center;
 			background-size:cover;
 			box-shadow:none;
@@ -72,24 +73,17 @@
 			}
 
 			.Title {
-				display:block;
-				width:100%;
-				padding:0 40px;
-				box-shadow:none;
-				border-radius:0;
-				border:0 none;
-				background-color:transparent;
-				line-height:1;
+				width:fit-content;
+				margin:auto;
+				border-radius:5px;
+				line-height:50px;
 				text-align:center;
-				pointer-events:none;
-				order:2;
 				position:absolute;
 				bottom:20px;
 				left:0;
+				right:0;
 
 				&:last-child {
-					font-size:2.5rem;
-
 					&::before {
 						content:'';
 					}
@@ -104,6 +98,10 @@
 					font-style:italic;
 					font-weight:300;
 					line-height:1;
+					position:absolute;
+					right:0;
+					bottom:110%;
+					left:0;
 				}
 
 				.Version {

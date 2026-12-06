@@ -11,16 +11,18 @@
 	z-index:1820;
 	transition:background-color .3s linear, outline-color .1s ease-in-out, transform .3s ease-in-out;
 
-	@media screen and (width <= 640px) {
-		display:block;
-	}
+	&:not(.OverlayForm &) {
+		@media screen and (width <= 640px) {
+			display:block;
+		}
 
-	@media screen and (width <= 540px){
-		top:90px;
-	}
+		@media screen and (width <= 540px) {
+			top:90px;
+		}
 
-	@media screen and (width <= 480px){
-		top:85px;
+		@media screen and (width <= 480px) {
+			top:85px;
+		}
 	}
 
 	&.Dragging {
@@ -78,15 +80,17 @@
 	justify-content:flex-end;
 	position:relative;
 
-	@media screen and (width <= 640px) {
-		display:grid;
-		width:100%;
-		margin:0;
-		text-align:initial;
-		gap:10px;
-		align-content:start;
-		justify-content:stretch;
-		grid-auto-rows:min-content;
+	&:not(.OverlayForm &) {
+		@media screen and (width <= 640px) {
+			display:grid;
+			width:100%;
+			margin:0;
+			text-align:initial;
+			gap:10px;
+			align-content:start;
+			justify-content:stretch;
+			grid-auto-rows:min-content;
+		}
 	}
 
 	&:has(
@@ -114,6 +118,7 @@
 	#Content &:not(
 		.ButtonArea-Bottom,
 		.EditFrontendEditor &,
+		.OverlayForm &,
 		dialog &
 	) {
 		&.Dragging {

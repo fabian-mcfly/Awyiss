@@ -39,8 +39,9 @@
 
 	&::before {
 		content:'';
+		background-blend-mode:difference;
+		background-color:var(--colorSuccess);
 		background-image:url($relativePath + 'img/awyiss-v' + $awyissVersionMajor + '-' + $awyissVersionName + '.avif');
-		background-color:var(--colorDark);
 		background-position:center;
 		background-size:cover;
 	}

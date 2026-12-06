@@ -76,6 +76,7 @@ body.OverlayForm {
 				@extend %DialogTitle;
 
 				width:100%;
+				margin-top:0;
 				padding:2px;
 				text-align:left;
 				position:fixed;
@@ -94,18 +95,13 @@ body.OverlayForm {
 					line-height:26px;
 					z-index:20;
 
-					&:not(.Button-SaveAsCopy) {
-						background-color:transparent;
-					}
-
-					&.Button-SaveAsCopy {
-						html:not(:has(#SaveAsCopy:checked)) & {
-							background-color:transparent;
-						}
+					@media screen and (width > 768px) {
+						padding-block:10px;
 					}
 
 					@media screen and (width <= 768px) {
 						height:38px;
+						padding-block:5px;
 					}
 
 					@media screen and (width <= 540px) {
@@ -120,6 +116,16 @@ body.OverlayForm {
 					html.Scale-Small & {
 						@media screen and (width > 768px) {
 							height:38px;
+						}
+					}
+
+					&:not(.Button-SaveAsCopy) {
+						background-color:transparent;
+					}
+
+					&.Button-SaveAsCopy {
+						html:not(:has(#SaveAsCopy:checked)) & {
+							background-color:transparent;
 						}
 					}
 
