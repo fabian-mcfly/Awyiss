@@ -68,7 +68,7 @@ msgstr "The Newsletter could not be deleted"
 msgid "view_contents"
 msgstr "View Contents"
 
-msgid "contents_disabled"
+msgid "newsletter_contents_disabled"
 msgstr "Newsletter Contents are disabled."
 
 msgid "edit"

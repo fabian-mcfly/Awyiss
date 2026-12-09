@@ -14,6 +14,7 @@ use Awyiss\Model\Entity\NewsletterContentTemplate;
 use Awyiss\Model\Table;
 use Awyiss\Routing\Router;
 use Awyiss\Utility\Content\ColumnSystem\ColumnInterface;
+use Awyiss\Utility\Content\Typography\TypographyFixer;
 use Awyiss\Utility\Inflector;
 use Cake\Collection\Collection;
 use Cake\Collection\CollectionInterface;
@@ -24,6 +25,7 @@ use Cake\Datasource\Exception\RecordNotFoundException;
 use Cake\Http\Exception\RedirectException;
 use Cake\Http\Response;
 use Cake\ORM\Query\SelectQuery;
+use Exception;
 
 
 /**
@@ -76,13 +78,18 @@ class NewsletterContentsController extends Controller {
 		parent::initialize();
 
 		$this->selectedContentAreaIdSessionIdentifier = Inflector::variable($this->getName()) . '.'
-			. ($this->request->getParam('lang') ?? 'global') . '.contentAreaId'
+			. ($this->request->getParam('lang') ?? 'global')
+			. '.contentAreaId'
 		;
+
 		$this->selectedNewsletterIdSessionIdentifier = Inflector::variable($this->getName()) . '.'
-			. ($this->request->getParam('lang') ?? 'global') . '.pageId'
+			. ($this->request->getParam('lang') ?? 'global')
+			. '.pageId'
 		;
+
 		$this->selectedParentIdSessionIdentifier = Inflector::variable($this->getName()) . '.'
-			. ($this->request->getParam('lang') ?? 'global') . '.parentId'
+			. ($this->request->getParam('lang') ?? 'global')
+			. '.parentId'
 		;
 	}
 
@@ -93,7 +100,7 @@ class NewsletterContentsController extends Controller {
 	#[NoDirectAccess]
 	public function getOverviewQuery(): ?SelectQuery {
 		$query = $this->NewsletterContents
-			->find()
+			->find('mediaAssignments', useMediaEntity: true)
 			->where($this->getOverviewWhere())
 			->contain(['NewsletterContentTemplates'])
 		;
@@ -111,22 +118,26 @@ class NewsletterContentsController extends Controller {
 	 * @throws \Exception
 	 */
 	public function overview(): void {
-		$this->forPage((int)$this->request->getParam('pageId'));
-		$this->Authorization->ensure('read');
+		$page = $this->forPage((int)$this->request->getParam('pageId'));
+		if (!$page) {
+			return;
+		}
 
-		$contents = $this
+		$this->Authorization->ensure('newsletterContents');
+
+		$newsletterContents = $this
 			->getOverviewQuery()
 			->formatResults(function (Collection $result): Collection {
-				/** @var NewsletterContent $content */
-				foreach ($result as $content) {
-					$content->class = $content->column['width']->getCssClass();
+				/** @var \Awyiss\Model\Entity\NewsletterContent $newsletterContent */
+				foreach ($result as $newsletterContent) {
+					$newsletterContent->class = $newsletterContent->column['width']->getCssClass();
 
-					if ($content->column['indent']) {
-						$content->class .= ' ' . $content->column['indent']->getCssClass();
+					if ($newsletterContent->column['indent']) {
+						$newsletterContent->class .= ' ' . $newsletterContent->column['indent']->getCssClass();
 					}
 
-					if ($content->columnLast) {
-						$content->class .= ' Column-Last';
+					if ($newsletterContent->columnLast) {
+						$newsletterContent->class .= ' Column-Last';
 					}
 				}
 
@@ -134,13 +145,14 @@ class NewsletterContentsController extends Controller {
 			})
 			->find('threaded')
 			->all()
+			->groupBy('contentAreaId')
+			->toArray()
 		;
-		$contents = $contents->groupBy('contentAreaId')->toArray();
 
-		$contentAreas = array_column($this->newsletter->pageTemplate->contentAreas, 'label', 'id');
-		$unknownContentAreas = array_diff_key($contents, $contentAreas);
-		foreach ($unknownContentAreas as $contentAreaId => $unknownContents) {
-			$contentAreas[ $contentAreaId ] = null;
+		$newsletterContentAreas = array_column($this->newsletter->pageTemplate->contentAreas, 'label', 'id');
+		$unknownContentAreas = array_diff_key($newsletterContents, $newsletterContentAreas);
+		foreach ($unknownContentAreas as $newsletterContentAreaId => $unknownContents) {
+			$newsletterContentAreas[ $newsletterContentAreaId ] = null;
 		}
 
 		/** @var class-string<\Awyiss\Utility\Content\ColumnSystem\ColumnSystemInterface> $columnSystemClass */
@@ -152,8 +164,8 @@ class NewsletterContentsController extends Controller {
 		;
 
 		$this->set([
-			'newsletterContents' => $contents,
-			'contentAreas' => $contentAreas,
+			'newsletterContents' => $newsletterContents,
+			'contentAreas' => $newsletterContentAreas,
 			'unknownContentAreas' => $unknownContentAreas,
 			'newsletter' => $this->newsletter,
 			'currentPageRole' => 'Newsletters',
@@ -169,30 +181,38 @@ class NewsletterContentsController extends Controller {
 	/**
 	 * Add method.
 	 *
-	 * @return void
+	 * @return \Cake\Http\Response|void
 	 * @throws \Exception
 	 */
-	public function add(): void {
+	public function add() {
 		$pageId = (int)$this->request->getParam('pageId');
-		$this->forPage($pageId, true);
-
-		if (!$pageId) {
-			throw new RedirectException(Router::url(['action' => 'add', 'pageId' => $this->newsletter->id], true), 302);
+		$page = $this->forPage($pageId, true);
+		if (!$page) {
+			return;
 		}
 
-		$this->Authorization->ensure('create');
+		if (!$pageId) {
+			// If a pageId is not provided but the page is found via fallback, we redirect to the add action with the correct pageId
+			return $this->recordNotFoundResponse(false, ['action' => 'add', 'pageId' => $this->newsletter->id]);
+		}
+
+		$this->Authorization->ensure('newsletterContents');
+
 		$session = $this->request->getSession();
-		$content = $this->NewsletterContents->newDefaultEntity([
+		$newsletterContent = $this->NewsletterContents->newDefaultEntity([
 			'pageId' => $this->newsletter->id,
 			'contentAreaId' => $session->read($this->selectedContentAreaIdSessionIdentifier),
 			'parentId' => $session->read($this->selectedParentIdSessionIdentifier),
 		]);
 
 		if ($this->request->is('post')) {
-			$this->save($content);
+			$this->save($newsletterContent);
+			if ($this->response->getStatusCode() === 404) {
+				return $this->response;
+			}
 		}
 
-		$this->setViewVars($content);
+		$this->setViewVars($newsletterContent);
 	}
 
 
@@ -204,29 +224,50 @@ class NewsletterContentsController extends Controller {
 	 * @throws \Exception
 	 */
 	public function edit(int $id) {
-		/** @var \Awyiss\Model\Entity\NewsletterContent|null $content */
-		$content = $this->NewsletterContents
+		/**
+		 * @var \Awyiss\Model\Entity\NewsletterContent|null $newsletterContent
+		 * @uses \Awyiss\Model\Behavior\MediaAssignmentBehavior::findMediaAssignments()
+		 * @uses \Awyiss\Model\Behavior\MediaElementAssignmentBehavior::findMediaElementAssignments()
+		 * @uses \Awyiss\Model\Table::findTranslations()
+		 */
+		$newsletterContent = $this->NewsletterContents
 			->findById($id)
 			->find('translations')
 			->find('mediaAssignments')
 			->find('mediaElementAssignments')
-			->contain(['NewsletterContentTemplates'])
 			->first()
 		;
-		if (!$content) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+		if (!$newsletterContent) {
+			return $this->recordNotFoundResponse();
 		}
 
-		$this->forPage($content->pageId);
-		$this->Authorization->ensure('update');
+		$page = $this->forPage($newsletterContent->pageId);
+		if (!$page) {
+			return;
+		}
+
+		$this->Authorization->ensure('newsletterContents');
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
-			$this->save($content, 'edit');
+			$this->save($newsletterContent, 'edit');
+			if ($this->response->getStatusCode() === 404) {
+				return $this->response;
+			}
 		}
 
-		$this->setViewVars($content);
+		if ($this->request->getParam('mode') === 'frontendEditor') {
+			$this
+				->viewBuilder()
+				->setTemplate('edit_frontend_editor')
+				->setLayout('frontend_editor')
+			;
+		}
+
+		$this->setViewVars($newsletterContent);
+
+		$this->set([
+			'auditDataCount' => $this->NewsletterContents->countAuditData($newsletterContent),
+		]);
 	}
 
 
@@ -240,18 +281,21 @@ class NewsletterContentsController extends Controller {
 	public function delete(int $id): Response {
 		$this->request->allowMethod(['post', 'delete']);
 
-		/** @var \Awyiss\Model\Entity\NewsletterContent|null $content */
-		$content = $this->NewsletterContents->findById($id)->first();
-		if (!$content) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+		/** @var \Awyiss\Model\Entity\NewsletterContent|null $newsletterContent */
+		$newsletterContent = $this->NewsletterContents->findById($id)->first();
+		if (!$newsletterContent) {
+			return $this->recordNotFoundResponse();
 		}
 
-		$this->forPage($content->pageId);
-		$this->Authorization->ensure('delete');
+		// Calling this ensures access to the pageId/it's scope resp. the page role.
+		$page = $this->forPage($newsletterContent->pageId);
+		if (!$page) {
+			return $this->response;
+		}
 
-		if ($this->NewsletterContents->delete($content)) {
+		$this->Authorization->ensure('newsletterContents');
+
+		if ($this->NewsletterContents->delete($newsletterContent)) {
 			if (!$this->request->is('ajax')) {
 				$this->Flash->success(__('delete_succeeded'));
 			}
@@ -259,13 +303,267 @@ class NewsletterContentsController extends Controller {
 		else {
 			if (!$this->request->is('ajax')) {
 				$this->Flash->error(__('delete_failed'));
-				foreach ($content->getError('_general') as $error) {
+
+				foreach ($newsletterContent->getError('_general') as $error) {
 					$this->Flash->error($error);
 				}
 			}
 		}
 
-		return $this->redirect(['action' => 'overview', 'pageId' => $content->pageId]);
+		return $this->redirect(['action' => 'overview', 'pageId' => $newsletterContent->pageId]);
+	}
+
+
+	/**
+	 * Save the column width of one content.
+	 *
+	 * @return void
+	 * @throws \Exception
+	 * @noinspection DuplicatedCode
+	 * @noinspection PhpUnused
+	 */
+	#[NoDirectAccess]
+	public function saveColumnWidth(): void {
+		$request = Router::getRequest();
+
+		if ($this->request->is('ajax')) {
+			$this
+				->viewBuilder()
+				->setClassName('Json')
+				->setOption('serialize', ['success', 'message'])
+			;
+		}
+
+		/** @var \Awyiss\Model\Entity\NewsletterContent $newsletterContent */
+		$newsletterContent = $this->NewsletterContents->findById($request->getData('id'))->first();
+		if (!$newsletterContent) {
+			if (!$this->request->is('ajax')) {
+				$this->Flash->error(__('record_not_found'));
+
+				throw new RedirectException(Router::url(['action' => 'overview'], true), 302);
+			}
+
+			$this->set([
+				'success' => false,
+				'message' => __('record_not_found'),
+			]);
+
+			// Setting the response status to 404 Not Found
+			$this->response = $this->response->withStatus(404, 'Record not found');
+
+			return;
+		}
+
+		// Calling this ensures access to the pageId/it's scope resp. the page role.
+		$page = $this->forPage($newsletterContent->pageId);
+		if (!$page) {
+			return;
+		}
+
+		$this->Authorization->ensure('newsletterContents');
+
+		$newsletterContent->patch(['columnWidth' => $request->getData('width')]);
+
+		$this->NewsletterContents->save($newsletterContent);
+
+		if (!$this->request->is('ajax')) {
+			if (!$newsletterContent->hasErrors()) {
+				$this->Flash->success(__('edit_succeeded'));
+			}
+			else {
+				$this->Flash->error(__('edit_failed'));
+			}
+
+			throw new RedirectException(Router::url(['action' => 'overview'], true), 302);
+		}
+
+		$this->set([
+			'success' => !$newsletterContent->hasErrors(),
+			'message' => !$newsletterContent->hasErrors() ? __('edit_succeeded') : __('edit_failed'),
+		]);
+
+		if ($newsletterContent->hasErrors()) {
+			// Setting the response status to 422 Unprocessable Entity
+			$this->response = $this->response->withStatus(422, 'Unable to process entity');
+		}
+	}
+
+
+	/**
+	 * @inheritDoc
+	 * @noinspection DuplicatedCode
+	 */
+	#[NoDirectAccess]
+	public function saveSystemOrder(): void {
+		$request = Router::getRequest();
+		$table = $this->NewsletterContents;
+
+		$affectedRows = $this->_saveSystemOrder($request->getData('order'), $table);
+		if ($this->response->getStatusCode() === 404) {
+			return;
+		}
+
+		if (!$this->request->is('ajax')) {
+			if ($affectedRows) {
+				$this->Flash->success(__d('System', 'system_order_saved'));
+			}
+			else {
+				$this->Flash->error(__d('System', 'system_order_not_saved'));
+			}
+
+			throw new RedirectException(Router::url(['action' => 'overview'], true), 302);
+		}
+
+		$this
+			->viewBuilder()
+			->setClassName('Json')
+			->setOption('serialize', ['success', 'message'])
+		;
+
+		$this->set([
+			'success' => true,
+			'message' => __d('System', $affectedRows > 0 ? 'system_order_saved' : 'system_order_not_saved'),
+		]);
+	}
+
+
+	/**
+	 * Fix typography in HTML content based on language
+	 *
+	 * @return void
+	 * @noinspection PhpUnused
+	 */
+	#[NoDirectAccess]
+	public function fixTypography(): void {
+		$this->request->allowMethod(['post']);
+
+		$this->Categories->disable();
+
+		$newsletterContent = $this->request->getData('content');
+		$language = $this->request->getData('language');
+
+		$this
+			->viewBuilder()
+			->setClassName('Json')
+			->setOption('serialize', ['success', 'data', 'message'])
+		;
+
+		if (!$newsletterContent || !$language) {
+			$this->set([
+				'success' => false,
+				'message' => __('Invalid request data'),
+			]);
+
+			$this->response = $this->response->withStatus(400, 'Bad Request');
+
+			return;
+		}
+
+		try {
+			$fixedContent = TypographyFixer::formatHtml($newsletterContent, $language);
+
+			$this->set([
+				'success' => true,
+				'data' => [
+					'content' => $fixedContent,
+				],
+			]);
+		}
+		catch (Exception) {
+			$this->set([
+				'success' => false,
+				'message' => __('Failed to fix typography'),
+			]);
+
+			$this->response = $this->response->withStatus(500, 'Internal Server Error');
+		}
+	}
+
+
+	/**
+	 * @param \Awyiss\Model\Entity\NewsletterContent $newsletterContent
+	 * @param string $method
+	 * @return void
+	 * @throws \Exception
+	 */
+	protected function save(NewsletterContent $newsletterContent, string $method = 'add'): void {
+		$associated = [];
+		if ($this->NewsletterContents->hasAttributes()) {
+			$associated[] = $this->NewsletterContents->getAttributesTableName(true);
+			$newsletterContent->setAccess('attributes', true);
+		}
+
+		$requestData = $this->request->getData();
+		$this->NewsletterContents->patchEntity($newsletterContent, $requestData, [
+			'associated' => $associated,
+			'validate' => !$this->request->getData('reloadForm'),
+		]);
+
+		if (!$this->request->getData('reloadForm')) { //reloadForm is set when we need to reload options based on current values
+			if ($newsletterContent->isDirty('pageId')) {
+				//Make sure the new page role of the new page id is accessible (could have changed)
+				$page = $this->forPage($newsletterContent->pageId);
+				if (!$page) {
+					return;
+				}
+
+				$this->newsletter = $page;
+				$this->Authorization->ensure('newsletterContents');
+			}
+
+			$this->unsetUnassignedElements($newsletterContent);
+
+			$saveAsCopy = (bool)$this->request->getData('saveAsCopy');
+
+			if ($this->NewsletterContents->save($newsletterContent, ['asCopy' => $saveAsCopy])) {
+				if (!$this->request->is('ajax')) {
+					$this->Flash->success(__(($saveAsCopy ? 'add' : $method) . '_succeeded'));
+				}
+
+				// Remember the parent id for the next entry
+				$session = $this->request->getSession();
+				$session->write($this->selectedContentAreaIdSessionIdentifier, $newsletterContent->contentAreaId);
+				$session->write($this->selectedNewsletterIdSessionIdentifier, $newsletterContent->pageId);
+				$session->write($this->selectedParentIdSessionIdentifier, $newsletterContent->parentId);
+
+				if ($this->request->getData('submitType') == 'submitClose') {
+					throw new RedirectException(
+						Router::url(
+							['action' => 'overview', 'lang' => $this->newsletter->languageShortcode, 'pageId' => $newsletterContent->pageId],
+							true
+						),
+						302
+					);
+				}
+
+				throw new RedirectException(
+					Router::url(['action' => 'edit', 'lang' => $this->newsletter->languageShortcode, 'id' => $newsletterContent->id], true),
+					302
+				);
+			}
+
+			if (!$this->request->is('ajax')) {
+				$this->Flash->error(__(($saveAsCopy ? 'add' : $method) . '_failed'));
+				foreach ($newsletterContent->getError('_general') as $error) {
+					$this->Flash->error($error);
+				}
+			}
+		}
+		else {
+			$this->Categories->ensurePossibleCategory($newsletterContent);
+
+			if ($newsletterContent->isDirty('pageId')) {
+				//Make sure the new page role of the new page id is accessible (could have changed)
+				$page = $this->forPage($newsletterContent->pageId);
+				if (!$page) {
+					return;
+				}
+
+				$this->newsletter = $page;
+
+				$this->Authorization->ensure('newsletterContents');
+			}
+		}
 	}
 
 
@@ -276,28 +574,9 @@ class NewsletterContentsController extends Controller {
 	 */
 	#[NoDirectAccess]
 	public function requestLock(string $method = 'update'): void {
-		$contentId = (int)$this->request->getData('id');
-
-		$this->Categories->disable();
-
-		/** @var NewsletterContent|null $content */
-		$content = $this->NewsletterContents->findById($contentId)->first();
-		if (!$content) {
-			$this
-				->viewBuilder()
-				->setClassName('Json')
-				->setOption('serialize', ['data', 'status'])
-			;
-
-			$this->set([
-				'data' => [],
-				'status' => 'error',
-			]);
-
+		if (!$this->_prepareLock()) {
 			return;
 		}
-
-		$this->forPage($content->pageId);
 
 		parent::requestLock($method);
 	}
@@ -310,263 +589,213 @@ class NewsletterContentsController extends Controller {
 	 */
 	#[NoDirectAccess]
 	public function releaseLock(string $method = 'update'): void {
-		$contentId = (int)$this->request->getData('id');
-
-		$this->Categories->disable();
-
-		/** @var NewsletterContent|null $content */
-		$content = $this->NewsletterContents->findById($contentId)->first();
-		if (!$content) {
-			$this
-				->viewBuilder()
-				->setClassName('Json')
-				->setOption('serialize', ['data', 'status'])
-			;
-
-			$this->set([
-				'data' => [],
-				'status' => 'error',
-			]);
-
+		if (!$this->_prepareLock()) {
 			return;
 		}
-
-		$this->forPage($content->pageId);
 
 		parent::releaseLock($method);
 	}
 
 
 	/**
-	 * Save the column width of one newsletter content.
+	 * Prepares the newsletter content and page context for a lock operation.
 	 *
-	 * @return void
+	 * @return bool Whether the lock operation may continue.
 	 * @throws \Exception
 	 */
-	#[NoDirectAccess]
-	public function saveColumnWidth(): void {
-		$request = Router::getRequest();
-		$content = $this->NewsletterContents->findById($request->getData('id'))->first();
-		if (!$content) {
-			if ($this->request->accepts('application/json')) {
-				$this
-					->viewBuilder()
-					->setClassName('Json')
-					->setOption('serialize', ['success', 'message'])
-				;
-				$this->set(['success' => false, 'message' => __('record_not_found')]);
-				$this->response = $this->response->withStatus(404, 'Record not found');
+	protected function _prepareLock(): bool {
+		$newsletterContentId = (int)$this->request->getData('id');
 
-				return;
-			}
+		$this->Categories->disable();
 
-			$this->Flash->error(__('record_not_found'));
-			throw new RedirectException(Router::url(['action' => 'overview'], true), 302);
-		}
-
-		$this->forPage($content->pageId);
-		$this->Authorization->ensure('read');
-		$content->set('columnWidth', $request->getData('width'));
-		$this->NewsletterContents->save($content);
-
-		if ($this->request->accepts('application/json')) {
+		/** @var \Awyiss\Model\Entity\NewsletterContent $newsletterContent */
+		$newsletterContent = $this->NewsletterContents->findById($newsletterContentId)->first();
+		if (!$newsletterContent) {
 			$this
 				->viewBuilder()
 				->setClassName('Json')
-				->setOption('serialize', ['success', 'message'])
+				->setOption('serialize', ['data', 'status'])
 			;
+
+			$this->response = $this->response->withStatus(404, 'Record not found');
+
+			// Set the response data
 			$this->set([
-				'success' => !$content->hasErrors(),
-				'message' => !$content->hasErrors() ? __('edit_succeeded') : __('edit_failed'),
+				'data' => [],
+				'status' => 'error',
 			]);
 
-			return;
+			return false;
 		}
 
-		if (!$content->hasErrors()) {
-			$this->Flash->success(__('edit_succeeded'));
-		}
-		else {
-			$this->Flash->error(__('edit_failed'));
+		$page = $this->forPage($newsletterContent->pageId);
+		if (!$page) {
+			return false;
 		}
 
-		throw new RedirectException(Router::url(['action' => 'overview'], true), 302);
-	}
-
-
-	/**
-	 * @inheritDoc
-	 * @return void
-	 * @throws \Exception
-	 */
-	#[NoDirectAccess]
-	public function saveSystemOrder(): void {
-		$request = Router::getRequest();
-		$affectedRows = $this->_saveSystemOrder($request->getData('order'), $this->NewsletterContents);
-
-		if ($this->request->accepts('application/json')) {
-			$this
-				->viewBuilder()
-				->setClassName('Json')
-				->setOption('serialize', ['success', 'message'])
-			;
-			$this->set([
-				'success' => true,
-				'message' => $affectedRows > 0 ? __d('System', 'system_order_saved') : __d('System', 'system_order_not_saved'),
-			]);
-
-			return;
-		}
-
-		if ($affectedRows) {
-			$this->Flash->success(__d('System', 'system_order_saved'));
-		}
-		else {
-			$this->Flash->error(__d('System', 'system_order_not_saved'));
-		}
-
-		throw new RedirectException(Router::url(['action' => 'overview'], true), 302);
+		return true;
 	}
 
 
 	/**
 	 * @param array $requestData
-	 * @param \Awyiss\Model\Table\NewsletterContentsTable $table
+	 * @param \Awyiss\Model\Table $table
 	 * @return int
 	 * @throws \Exception
 	 */
 	protected function _saveSystemOrder(array $requestData, Table $table): int {
+		// Create a flat array of all order data
 		$orderData = [];
 		foreach ($requestData as $itemsByContentAreaId) {
 			foreach ($itemsByContentAreaId as $parentId => $items) {
-				foreach ($items as $item) {
+				array_map(function (array $item) use (&$orderData, $parentId) {
 					$orderData[] = $item + ['parentId' => $parentId ?: null];
-				}
+				}, $items);
 			}
 		}
 
-		if (!$orderData) {
+		if (!$orderData || !array_column($orderData, 'id')) {
 			return 0;
 		}
 
-		/** @var NewsletterContent $newsletterContent */
+		$orderContentIds = array_column($orderData, 'id');
+
+		/** @var \Awyiss\Model\Entity\NewsletterContent $newsletterContent */
 		$newsletterContent = $table->findById($orderData[0]['id'])->first();
 		if (!$newsletterContent) {
 			return 0;
 		}
 
-		$this->forPage($newsletterContent->pageId);
-		$this->Authorization->ensure('read');
-		$contents = $table
+		// Calling this ensures access to the pageId/it's scope resp. the page role.
+		$page = $this->forPage($newsletterContent->pageId);
+		if (!$page) {
+			return 0;
+		}
+
+		$this->Authorization->ensure('newsletterContents');
+
+		// Reject the request unless it contains exactly all contents of the selected page
+		$newsletterContents = $table
 			->find()
-			->where(['pageId' => $newsletterContent->pageId])
+			->where([
+				'pageId' => $newsletterContent->pageId,
+			])
 			->all()
 		;
-		$filteredOrderData = array_filter($orderData, fn(array $item) => $contents->firstMatch(['id' => $item['id']]));
-		if ($filteredOrderData !== $orderData) {
+		$currentContentIds = $newsletterContents->extract('id')->toList();
+		sort($currentContentIds);
+		sort($orderContentIds);
+		if ($currentContentIds !== $orderContentIds) {
 			return 0;
 		}
 
 		return $table->updateAll(function (QueryExpression $expression) use ($orderData) {
-			$contentAreaCase = $expression->case();
+			$newsletterContentAreaCase = $expression->case();
 			$parentCase = $expression->case();
 			$systemOrderCase = $expression->case();
+
 			foreach ($orderData as $data) {
-				$contentAreaCase->when(['id' => $data['id']])->then($data['contentAreaId'], 'integer');
+				$newsletterContentAreaCase->when(['id' => $data['id']])->then($data['contentAreaId'], 'integer');
 				$parentCase->when(['id' => $data['id']])->then($data['parentId'], 'integer');
 				$systemOrderCase->when(['id' => $data['id']])->then($data['systemOrder'], 'integer');
 			}
 
 			return [
-				'contentAreaId' => $contentAreaCase,
+				'contentAreaId' => $newsletterContentAreaCase,
 				'parentId' => $parentCase,
 				'systemOrder' => $systemOrderCase,
 			];
-		}, ['id IN' => array_column($orderData, 'id')]);
-	}
-
-
-	/**
-	 * @param NewsletterContent $content
-	 * @param string $method
-	 * @return void
-	 * @throws \Exception
-	 */
-	protected function save(NewsletterContent $content, string $method = 'add'): void {
-		$associated = [];
-		if ($this->NewsletterContents->hasAttributes()) {
-			$associated[] = $this->NewsletterContents->getAttributesTableName(true);
-			$content->setAccess('attributes', true);
-		}
-
-		$requestData = $this->request->getData();
-		$this->NewsletterContents->patchEntity($content, $requestData, [
-			'associated' => $associated,
-			'validate' => !$this->request->getData('reloadForm'),
+		}, [
+			'id IN' => array_column($orderData, 'id'),
 		]);
-
-		if (!$this->request->getData('reloadForm')) {
-			if ($content->isDirty('pageId')) {
-				$this->forPage($content->pageId);
-				$this->Authorization->ensure($method === 'add' ? 'create' : 'update');
-			}
-
-			$this->unsetUnassignedElements($content);
-			$saveAsCopy = (bool)$this->request->getData('saveAsCopy');
-
-			if ($this->NewsletterContents->save($content, ['asCopy' => $saveAsCopy])) {
-				if (!$this->request->is('ajax')) {
-					$this->Flash->success(__(($saveAsCopy ? 'add' : $method) . '_succeeded'));
-				}
-
-				$session = $this->request->getSession();
-				$session->write($this->selectedContentAreaIdSessionIdentifier, $content->contentAreaId);
-				$session->write($this->selectedNewsletterIdSessionIdentifier, $content->pageId);
-				$session->write($this->selectedParentIdSessionIdentifier, $content->parentId);
-
-				if ($this->request->getData('submitType') === 'submitClose') {
-					throw new RedirectException(Router::url(['action' => 'overview', 'pageId' => $content->pageId], true), 302);
-				}
-
-				throw new RedirectException(Router::url(['action' => 'edit', 'id' => $content->id], true), 302);
-			}
-
-			if (!$this->request->is('ajax')) {
-				$this->Flash->error(__(($saveAsCopy ? 'add' : $method) . '_failed'));
-				foreach ($content->getError('_general') as $error) {
-					$this->Flash->error($error);
-				}
-			}
-		}
-		else {
-			$this->Categories->ensurePossibleCategory($content);
-
-			if ($content->isDirty('pageId')) {
-				$this->forPage($content->pageId);
-				$this->Authorization->ensure($method === 'add' ? 'create' : 'update');
-			}
-		}
 	}
 
 
 	/**
+	 * Returns a collection of all available NewsletterContentTemplates
+	 *
+	 * @return \Cake\Collection\CollectionInterface
+	 */
+	protected function getNewsletterContentTemplates(): CollectionInterface {
+		if (!isset($this->newsletterContentTemplates)) {
+			$this->newsletterContentTemplates = $this->NewsletterContents->NewsletterContentTemplates
+				->find('active')
+				->select(['id', 'title', 'active'])
+				->matching('ContentAreas', fn(SelectQuery $query) => $query->where([
+					'NewsletterContentTemplateContentAreas.pageTemplateId' => $this->newsletter->pageTemplateId,
+				]))
+				->contain([
+					'ContentAreas',
+					'NewsletterContentTemplateElements',
+				])
+				->all()
+				->indexBy('id')
+			;
+		}
+
+
+		return $this->newsletterContentTemplates;
+	}
+
+
+	/**
+	 * Returns a collection of all possible parent contents for the given content
+	 * to prevent circular references.
+	 *
+	 * @param \Awyiss\Model\Entity\NewsletterContent $newsletterContent
+	 * @return CollectionInterface
+	 */
+	protected function getPossibleParentContents(NewsletterContent $newsletterContent): CollectionInterface {
+		if (!isset($this->threadedNewsletterContents)) {
+			if (empty($newsletterContent->contentAreaId)) {
+				return new Collection([]);
+			}
+
+			$query = $this->NewsletterContents
+				->find()
+				->find('mediaAssignments', useMediaEntity: true)
+				->where([
+					'pageId' => $newsletterContent->pageId,
+					'contentAreaId' => $newsletterContent->contentAreaId,
+				])
+			;
+
+			$this->threadedNewsletterContents = $this->NewsletterContents->listNested($query);
+		}
+
+
+		return $this->NewsletterContents->getPossibleParents($newsletterContent, $this->threadedNewsletterContents);
+	}
+
+
+	/**
+	 * Sets the Contents table to use the page role of a page with the given id
+	 * Requesting a page that does not exist - or without having read access to the scope of the page (page role) -
+	 * returns a JSON error response for AJAX requests and throws a redirect exception otherwise.
+	 *
 	 * @param int $pageId
 	 * @param bool $allowFallback
-	 * @return Newsletter
+	 * @return \Awyiss\Model\Entity\Newsletter|null
 	 * @throws \Exception
 	 */
-	protected function forPage(int $pageId, bool $allowFallback = false): Newsletter {
+	protected function forPage(int $pageId, bool $allowFallback = false): ?Newsletter {
 		if (!$pageId && $allowFallback) {
 			$pageId = (int)$this->request->getSession()->read($this->selectedNewsletterIdSessionIdentifier);
 		}
 
 		if (!$pageId) {
-			$this->Flash->error(__d('Pages', 'record_not_found'));
+			if ($this->request->is('ajax')) {
+				$this->response = $this->recordNotFoundResponse(__d('Newsletters', 'record_not_found'));
+
+				return null;
+			}
+
+			$this->Flash->error(__d('Newsletters', 'record_not_found'));
 			throw new RedirectException(Router::url(['controller' => 'dashboard', 'action' => 'overview'], true), 404);
 		}
 
 		try {
-			/** @var Newsletter $newsletter */
+			/** @var \Awyiss\Model\Entity\Newsletter $newsletter */
 			$newsletter = $this->NewsletterContents->Newsletters->get($pageId, contain: [
 				'PageTemplates' => [
 					'ContentAreas',
@@ -574,12 +803,19 @@ class NewsletterContentsController extends Controller {
 			]);
 		}
 		catch (RecordNotFoundException | InvalidPrimaryKeyException) {
-			$this->Flash->error(__d('newsletters', 'record_not_found'));
+			if ($this->request->is('ajax')) {
+				$this->response = $this->recordNotFoundResponse(__d('Newsletters', 'record_not_found'));
+
+				return null;
+			}
+
+			$this->Flash->error(__d('Newsletters', 'record_not_found'));
 			throw new RedirectException(Router::url(['controller' => 'dashboard', 'action' => 'overview'], true), 404);
 		}
 
 		$this->newsletter = $newsletter;
 		unset($this->newsletterContentTemplates, $this->threadedNewsletterContents);
+
 		$this->Authorization->setScope('Newsletters');
 
 		$languageShortcode = null;
@@ -589,6 +825,7 @@ class NewsletterContentsController extends Controller {
 
 		$this->Categories->setConfig([
 			'finder' => [
+				/** @uses \Awyiss\Model\Table::findForCurrentLanguage() */
 				'forCurrentLanguage' => [
 					'languageShortcode' => $languageShortcode,
 				],
@@ -606,221 +843,238 @@ class NewsletterContentsController extends Controller {
 		}
 
 		if (!Configure::read('Awyiss.Newsletters.Backend.newsletterContents.enabled')) {
-			$this->Flash->error(__d('newsletters', 'contents_disabled'));
-			throw new RedirectException(Router::url(['controller' => 'newsletters', 'action' => 'overview'], true), 404);
+			if ($this->request->is('ajax')) {
+				$this->response = $this->recordNotFoundResponse(__d('Newsletters', 'newsletter_contents_disabled'));
+
+				return null;
+			}
+
+			$this->Flash->error(__d('Newsletters', 'newsletter_contents_disabled'));
+			throw new RedirectException(
+				Router::url(['controller' => 'newsletters', 'action' => 'overview'], true),
+				404
+			);
 		}
+
 
 		return $newsletter;
 	}
 
 
 	/**
-	 * @return CollectionInterface
+	 * @param \Awyiss\Model\Entity\NewsletterContent $newsletterContent
+	 * @param CollectionInterface $possibleParentContents
+	 * @param \Awyiss\Model\Entity\NewsletterContentTemplate|null $selectedTemplate
+	 * @return void
+	 * @noinspection DuplicatedCode
 	 */
-	protected function getNewsletterContentTemplates(): CollectionInterface {
-		if (!isset($this->newsletterContentTemplates)) {
-			$this->newsletterContentTemplates = $this->NewsletterContents->NewsletterContentTemplates
-				->find('active')
-				->select(['id', 'title', 'active'])
-				->matching('ContentAreas', fn(SelectQuery $query) => $query->where([
-					'NewsletterContentTemplateContentAreas.pageTemplateId' => $this->newsletter->pageTemplateId,
-				]))
-				->contain(['ContentAreas', 'NewsletterContentTemplateElements'])
-				->all()
-			;
-		}
+	protected function ensurePossibleParentId(
+		NewsletterContent $newsletterContent,
+		CollectionInterface $possibleParentContents,
+		?NewsletterContentTemplate $selectedTemplate
+	): void {
+		// Extract all possible parent ids
+		$possibleParentIds = $possibleParentContents->extract('id')->toList();
 
-		return $this->newsletterContentTemplates;
-	}
+		// Build an array of assigned content elements, indexed by their identifier
+		$assignedContentElements = $selectedTemplate
+			? collection($selectedTemplate->newsletterContentTemplateElements)->indexBy('identifier')->toArray()
+			: [];
 
+		// If the parent_id is not in the list of possible parent ids or the parent_id is not assigned to the selected content template
+		if (
+			$newsletterContent->parentId
+			&& (
+				!in_array($newsletterContent->parentId, $possibleParentIds)
+				|| !isset($assignedContentElements['parentId'])
+			)
+		) {
+			// Remember the errors
+			$errors = $newsletterContent->getError('parentId');
 
-	/**
-	 * @param NewsletterContent $content
-	 * @return CollectionInterface
-	 */
-	protected function getPossibleParentContents(NewsletterContent $content): CollectionInterface {
-		if (!isset($this->threadedNewsletterContents)) {
-			if (empty($content->contentAreaId)) {
-				return new Collection([]);
+			// If the parent_id is required and there are possible parent ids, set the parent_id to the first possible parent id
+			if (($assignedContentElements['parentId'] ?? null)?->required === true && $possibleParentIds) {
+				$newsletterContent->parentId = reset($possibleParentIds);
+			}
+			// Otherwise, set the parent_id to null
+			else {
+				$newsletterContent->parentId = null;
 			}
 
-			$query = $this->NewsletterContents
-				->find()
-				->where([
-					'pageId' => $content->pageId,
-					'contentAreaId' => $content->contentAreaId,
-				])
-			;
-			$this->threadedNewsletterContents = $this->NewsletterContents->listNested($query);
-		}
+			// If there were errors, set them again
+			if ($errors) {
+				$newsletterContent->setError('parentId', $errors);
+			}
 
-		return $this->NewsletterContents->getPossibleParents($content, $this->threadedNewsletterContents);
+			$request = $this->getRequest();
+			//When parent_id is part of the request data, overwrite it since it might be outdated
+			if ($request->getData('parentId') !== null) {
+				$request = $request->withData('parentId', $newsletterContent->parentId);
+				$this->setRequest($request);
+			}
+		}
 	}
 
 
 	/**
-	 * @param NewsletterContent $content
-	 * @param CollectionInterface $contentTemplates
+	 * @param \Awyiss\Model\Entity\NewsletterContent $newsletterContent
+	 * @param \Cake\Collection\CollectionInterface $newsletterContentTemplates
 	 * @return void
 	 */
-	protected function ensurePossibleTemplate(NewsletterContent $content, CollectionInterface $contentTemplates): void {
-		if (!$content->newsletterContentTemplateId || !$contentTemplates->firstMatch(['id' => $content->newsletterContentTemplateId])) {
-			$errors = $content->getError('newsletterContentTemplateId');
+	protected function ensurePossibleTemplate(NewsletterContent $newsletterContent, CollectionInterface $newsletterContentTemplates): void {
+		if (!$newsletterContent->newsletterContentTemplateId || !$newsletterContentTemplates->firstMatch(['id' => $newsletterContent->newsletterContentTemplateId])) {
+			$errors = $newsletterContent->getError('newsletterContentTemplateId');
 
-			$content->newsletterContentTemplate = $contentTemplates->first();
-			$content->newsletterContentTemplateId = $content->newsletterContentTemplate?->id;
+			$newsletterContent->newsletterContentTemplate = $newsletterContentTemplates->first();
+			$newsletterContent->newsletterContentTemplateId = $newsletterContent->newsletterContentTemplate?->id;
 
 			if ($errors) {
-				$content->setError('newsletterContentTemplateId', $errors);
+				$newsletterContent->setError('newsletterContentTemplateId', $errors);
 			}
 		}
-		elseif (!$content->newsletterContentTemplate) {
-			$content->newsletterContentTemplate = $contentTemplates->firstMatch(['id' => $content->newsletterContentTemplateId]);
+		elseif (!$newsletterContent->newsletterContentTemplate) {
+			$newsletterContent->newsletterContentTemplate = $newsletterContentTemplates->firstMatch(['id' => $newsletterContent->newsletterContentTemplateId]);
 		}
 
 		$request = $this->getRequest();
+		// When newsletterContentTemplateId is part of the request data, overwrite it since it might be outdated
 		if ($request->getData('newsletterContentTemplateId') !== null) {
-			$this->setRequest($request->withData('newsletterContentTemplateId', $content->newsletterContentTemplateId));
+			$request = $request->withData('newsletterContentTemplateId', $newsletterContent->newsletterContentTemplateId);
+			$this->setRequest($request);
 		}
 	}
 
 
 	/**
-	 * @param NewsletterContent $content
+	 * @param \Awyiss\Model\Entity\NewsletterContent $newsletterContent
 	 * @param array $availableContentAreas
 	 * @return void
 	 */
-	protected function ensurePossibleContentArea(NewsletterContent $content, array $availableContentAreas = []): void {
-		if (empty($content->contentAreaId) || !in_array($content->contentAreaId, array_column($availableContentAreas['all'] ?? [], 'id'))) {
-			$errors = $content->getError('contentAreaId');
+	protected function ensurePossibleContentArea(NewsletterContent $newsletterContent, array $availableContentAreas = []): void {
+		if (empty($newsletterContent->contentAreaId) || !in_array($newsletterContent->contentAreaId, array_column($availableContentAreas['all'] ?? [], 'id'))) {
+			$errors = $newsletterContent->getError('contentAreaId');
 
 			if (empty($availableContentAreas['available'])) {
 				return;
 			}
 
-			$content->contentArea = reset($availableContentAreas['available']);
-			$content->contentAreaId = $content->contentArea->id;
+			$newsletterContent->contentArea = reset($availableContentAreas['available']);
+			$newsletterContent->contentAreaId = $newsletterContent->contentArea->id;
 
 			if ($errors) {
-				$content->setError('contentAreaId', $errors);
+				$newsletterContent->setError('contentAreaId', $errors);
 			}
 
 			$request = $this->getRequest();
+			// When contentAreaId is part of the request data, overwrite it since it might be outdated
 			if ($request->getData('contentAreaId') !== null) {
-				$this->setRequest($request->withData('contentAreaId', $content->contentAreaId));
+				$request = $request->withData('contentAreaId', $newsletterContent->contentAreaId);
+				$this->setRequest($request);
 			}
 		}
 	}
 
 
 	/**
-	 * @param NewsletterContent $content
-	 * @param CollectionInterface $possibleParentContents
-	 * @param NewsletterContentTemplate|null $selectedTemplate
-	 * @return void
+	 * @param \Awyiss\Model\Entity\NewsletterContent $newsletterContent
+	 * @return array
+	 * @throws \Exception
+	 * @throws \RuntimeException
 	 */
-	protected function ensurePossibleParentId(
-		NewsletterContent $content,
-		CollectionInterface $possibleParentContents,
-		?NewsletterContentTemplate $selectedTemplate
-	): void {
-		$possibleParentIds = $possibleParentContents->extract('id')->toList();
-		$assignedContentElements = $selectedTemplate
-			? collection($selectedTemplate->newsletterContentTemplateElements)->indexBy('identifier')->toArray()
-			: [];
-
-		if (
-			$content->parentId
-			&& (
-				!in_array($content->parentId, $possibleParentIds)
-				|| !isset($assignedContentElements['parentId'])
-			)
-		) {
-			$errors = $content->getError('parentId');
-
-			if (($assignedContentElements['parentId'] ?? null)?->required === true && $possibleParentIds) {
-				$content->parentId = reset($possibleParentIds);
-			}
-			else {
-				$content->parentId = null;
-			}
-
-			if ($errors) {
-				$content->setError('parentId', $errors);
-			}
-
-			$request = $this->getRequest();
-			if ($request->getData('parentId') !== null) {
-				$this->setRequest($request->withData('parentId', $content->parentId));
+	protected function getContentAreas(NewsletterContent $newsletterContent): array {
+		$allContentAreas = collection($this->newsletter->pageTemplate->contentAreas)->indexBy('id')->toArray();
+		$template = $this->getNewsletterContentTemplates()->firstMatch(['id' => $newsletterContent->newsletterContentTemplateId]);
+		$availableContentAreas = [];
+		if ($template) {
+			foreach ($template->contentAreas ?? [] as $newsletterContentArea) {
+				if ($newsletterContentArea->_joinData->pageTemplateId !== $this->newsletter->pageTemplateId) {
+					continue;
+				}
+				if (isset($allContentAreas[ $newsletterContentArea->id ])) {
+					$availableContentAreas[ $newsletterContentArea->id ] = $allContentAreas[ $newsletterContentArea->id ];
+				}
 			}
 		}
+
+		return [
+			'available' => $availableContentAreas,
+			'unavailable' => array_diff_key($allContentAreas, $availableContentAreas),
+			'all' => $allContentAreas,
+		];
 	}
 
 
 	/**
-	 * @param NewsletterContent $content
+	 * @param \Awyiss\Model\Entity\NewsletterContent $newsletterContent
 	 * @return void
 	 */
-	protected function unsetUnassignedElements(NewsletterContent $content): void {
-		$contentTemplates = $this->getNewsletterContentTemplates();
-		$contentTemplate = $contentTemplates->firstMatch(['id' => $content->newsletterContentTemplateId]);
+	protected function unsetUnassignedElements(NewsletterContent $newsletterContent): void {
+		$newsletterContentTemplates = $this->getNewsletterContentTemplates();
+		$newsletterContentTemplate = $newsletterContentTemplates->firstMatch(['id' => $newsletterContent->newsletterContentTemplateId]);
 
 		foreach (
 			array_diff(
 				array_keys($this->NewsletterContents->NewsletterContentTemplates->getAvailableNewsletterContentElements()),
-				array_column($contentTemplate?->newsletterContentTemplateElements ?? [], 'identifier')
+				array_column($newsletterContentTemplate?->newsletterContentTemplateElements ?? [], 'identifier')
 			) as $element
 		) {
 			if ($element === 'columnWidth') {
 				$columnWidths = $this->NewsletterContents->getColumnWidths();
-				$content->set($element, key($columnWidths));
+				$newsletterContent->set($element, key($columnWidths));
 
 				continue;
 			}
 
-			$content->set($element);
+			$newsletterContent->set($element);
 		}
 
 		$availableAttributes = array_column(
 			$this->NewsletterContents->NewsletterContentTemplates->getAvailableNewsletterContentAttributes(true),
 			'identifier'
 		);
-		$assignedAttributes = $contentTemplate
-			? $this->NewsletterContents->NewsletterContentTemplates->getAssignedNewsletterContentAttributes($contentTemplate)
+		$assignedAttributes = $newsletterContentTemplate
+			? $this->NewsletterContents->NewsletterContentTemplates->getAssignedNewsletterContentAttributes($newsletterContentTemplate)
 			: [];
 
 		foreach (array_diff($availableAttributes, $assignedAttributes) as $element) {
-			$content->set($element);
+			$newsletterContent->set($element);
 		}
 	}
 
 
 	/**
-	 * @param NewsletterContent $content
+	 * @param \Awyiss\Model\Entity\NewsletterContent $newsletterContent
 	 * @return void
+	 * @throws \Exception
 	 */
-	protected function setViewVars(NewsletterContent $content): void {
+	protected function setViewVars(NewsletterContent $newsletterContent): void {
 		$newsletterContentTemplates = $this->getNewsletterContentTemplates();
-		$this->ensurePossibleTemplate($content, $newsletterContentTemplates);
+		$this->ensurePossibleTemplate($newsletterContent, $newsletterContentTemplates);
 
-		/** @var NewsletterContentTemplate|null $selectedTemplate */
-		$selectedTemplate = $newsletterContentTemplates->firstMatch(['id' => $content->newsletterContentTemplateId]);
-		$contentAreas = $this->getContentAreas($content);
-		$this->ensurePossibleContentArea($content, $contentAreas);
-		$possibleParentContents = $this->getPossibleParentContents($content);
-		$this->ensurePossibleParentId($content, $possibleParentContents, $selectedTemplate);
+		/** @var \Awyiss\Model\Entity\NewsletterContentTemplate|null $selectedTemplate */
+		$selectedTemplate = $newsletterContentTemplates->firstMatch(['id' => $newsletterContent->newsletterContentTemplateId]);
+
+		$newsletterContentAreas = $this->getContentAreas($newsletterContent);
+		$this->ensurePossibleContentArea($newsletterContent, $newsletterContentAreas);
+		$possibleParentContents = $this->getPossibleParentContents($newsletterContent);
+
+		$this->ensurePossibleParentId($newsletterContent, $possibleParentContents, $selectedTemplate);
+
 		$assignedAttributes = $selectedTemplate
 			? $this->NewsletterContents->NewsletterContentTemplates->getAssignedNewsletterContentAttributes($selectedTemplate)
 			: [];
+
 		$languageShortcode = $this->request->getData('languageShortcode') ?: $this->newsletter->languageShortcode;
-		$contentElementsByFieldset = [];
+
+		$newsletterContentElementsByFieldset = [];
 		if (!empty($selectedTemplate?->newsletterContentTemplateElements)) {
-			$contentElementsByFieldset = collection($selectedTemplate->newsletterContentTemplateElements)
+			$newsletterContentElementsByFieldset = collection($selectedTemplate->newsletterContentTemplateElements)
 				->groupBy('fieldset')
 				->toArray()
 			;
 		}
-		$content->page = $this->newsletter;
+
+		$newsletterContent->page = $this->newsletter;
 
 		$columnWidths = array_map(fn(ColumnInterface $column): string => $column->getLabel(), $this->NewsletterContents->getColumnWidths());
 		$columnIndents = array_map(
@@ -829,13 +1083,13 @@ class NewsletterContentsController extends Controller {
 		);
 
 		$this->set([
-			'newsletterContent' => $content,
+			'newsletterContent' => $newsletterContent,
 			'newsletterContentTemplates' => $newsletterContentTemplates,
 			'possibleParentContents' => $possibleParentContents,
 			'newsletter' => $this->newsletter,
 			'assignedAttributes' => $assignedAttributes,
-			'contentAreas' => $contentAreas,
-			'contentElementsByFieldset' => $contentElementsByFieldset,
+			'contentAreas' => $newsletterContentAreas,
+			'contentElementsByFieldset' => $newsletterContentElementsByFieldset,
 			'currentPageRole' => 'Newsletters',
 			'languageRealm' => Awyiss::REALM_FRONTEND,
 			'languageShortcode' => $languageShortcode,
@@ -847,15 +1101,13 @@ class NewsletterContentsController extends Controller {
 
 
 	/**
-	 * Returns pages that can be selected as link targets.
-	 *
 	 * @return \Cake\Collection\CollectionInterface
 	 */
 	protected function findLinkablePages(): CollectionInterface {
 		// Get all page roles that can be included in the link list
-		/** @var \Awyiss\Model\Table\PageRolesTable $pageRolesTable */
-		$pageRolesTable = $this->fetchTable('PageRoles');
-		$pageRoles = $pageRolesTable
+		/** @uses \Awyiss\Model\Table::findActive() */
+		$pageRoles = $this
+			->fetchTable('PageRoles')
 			->find('active')
 			->where(['includeInLinklist' => true])
 			->all()
@@ -877,32 +1129,5 @@ class NewsletterContentsController extends Controller {
 		;
 
 		return $pagesTable->listNested($query);
-	}
-
-
-	/**
-	 * @param NewsletterContent $content
-	 * @return array
-	 */
-	protected function getContentAreas(NewsletterContent $content): array {
-		$allContentAreas = collection($this->newsletter->pageTemplate->contentAreas)->indexBy('id')->toArray();
-		$template = $this->getNewsletterContentTemplates()->firstMatch(['id' => $content->newsletterContentTemplateId]);
-		$availableContentAreas = [];
-		if ($template) {
-			foreach ($template->contentAreas ?? [] as $contentArea) {
-				if ($contentArea->_joinData->pageTemplateId !== $this->newsletter->pageTemplateId) {
-					continue;
-				}
-				if (isset($allContentAreas[ $contentArea->id ])) {
-					$availableContentAreas[ $contentArea->id ] = $allContentAreas[ $contentArea->id ];
-				}
-			}
-		}
-
-		return [
-			'available' => $availableContentAreas,
-			'unavailable' => array_diff_key($allContentAreas, $availableContentAreas),
-			'all' => $allContentAreas,
-		];
 	}
 }

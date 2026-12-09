@@ -68,7 +68,7 @@ msgstr "Der Newsletter konnte nicht gelöscht werden"
 msgid "view_contents"
 msgstr "Inhalte anzeigen"
 
-msgid "contents_disabled"
+msgid "newsletter_contents_disabled"
 msgstr "Newsletter-Inhalte sind deaktiviert."
 
 msgid "menu_configure"
