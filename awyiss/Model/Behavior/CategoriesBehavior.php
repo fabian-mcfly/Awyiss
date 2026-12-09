@@ -101,6 +101,13 @@ class CategoriesBehavior extends Behavior {
 		if ($this->getConfig('associationName')) {
 			$associationName = $this->getConfig('associationName');
 			if (!$table->hasAssociation($associationName)) {
+				if (!$this->getConfig('foreignKey')) {
+					$this->setConfig(
+						'foreignKey',
+						Inflector::variable(Inflector::singularize($associationName) . '_id')
+					);
+				}
+
 				$table->belongsTo($associationName, [
 					'bindingKey' => $this->getConfig('bindingKey', 'id'),
 					'joinType' => 'INNER',
