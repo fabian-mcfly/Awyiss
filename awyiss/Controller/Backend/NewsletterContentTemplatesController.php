@@ -126,9 +126,7 @@ class NewsletterContentTemplatesController extends Controller {
 		;
 
 		if (!$newsletterContentTemplate) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
@@ -154,9 +152,7 @@ class NewsletterContentTemplatesController extends Controller {
 		/** @var \Awyiss\Model\Entity\NewsletterContentTemplate $newsletterContentTemplate */
 		$newsletterContentTemplate = $this->NewsletterContentTemplates->findById($id)->first();
 		if (!$newsletterContentTemplate) {
-			$this->Flash->error(__('record_not_found'));
-
-			return $this->redirect(['action' => 'overview']);
+			return $this->recordNotFoundResponse();
 		}
 
 		if ($this->NewsletterContentTemplates->delete($newsletterContentTemplate)) {
