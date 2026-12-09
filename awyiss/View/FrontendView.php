@@ -255,7 +255,10 @@ class FrontendView extends AppView {
 			);
 		}
 		$templatePath = rtrim((string)Configure::read('App.paths.templates.customer'), DS)
-			. DS . 'Frontend' . DS . 'newsletter_content' . DS . $name . '.twig';
+			. DS . 'Frontend' . DS
+			. 'newsletter_content' . DS
+			. $name . '.twig'
+		;
 
 		if (!file_exists($templatePath)) {
 			if ($options['ignoreMissing']) {
