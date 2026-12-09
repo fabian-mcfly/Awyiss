@@ -937,8 +937,11 @@ export default class NestedListHandler {
 				groupIdentifier = typeof this.groupIdentifierAttribute === 'function' ? this.groupIdentifierAttribute(list, items) : parentListItem.getAttribute(this.groupIdentifierAttribute);
 			}
 
-			// If there is no parent list item, add the items to the order object with a null key
+			// If there is no parent list item, use the configured root parent id for context-filtered overviews.
 			if (!parentListItem) {
+				const rootParentIdRaw = list.dataset.rootParentId ?? '0';
+				const rootParentId = /^\d+$/.test(rootParentIdRaw) ? parseInt(rootParentIdRaw, 10) : 0;
+
 				// If there is a group identifier, add the items to the order object with the group identifier as the key
 				if (groupIdentifier) {
 					// If the group identifier is not already a key in the order object, add it
@@ -947,11 +950,11 @@ export default class NestedListHandler {
 					}
 
 					// Add the items to the order object with the group identifier as the key
-					order[groupIdentifier][0] = items;
+					order[groupIdentifier][rootParentId] = items;
 				}
 				else {
 					// Add the items to the order object with a null key
-					order[0] = items;
+					order[rootParentId] = items;
 				}
 
 				return;

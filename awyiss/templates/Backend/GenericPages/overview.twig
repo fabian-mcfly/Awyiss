@@ -85,6 +85,13 @@
 		</div>
 	{% endblock %}
 
+	{% set rootParentId = 0 %}
+	{% if _categoriesIdentifier is defined %}
+		{% set rootParentId = CategoriesHelper.getSelectedCategory(_categoriesIdentifier, true)|default(0) %}
+	{% else %}
+		{% set rootParentId = config('Awyiss.' ~ pageRole.identifier|camelize ~ '.Frontend.categories.forcedRootPageId')|default(0) %}
+	{% endif %}
+
 	{% if paginated %}
 		{% block paginatedOverview %}
 			{% include '@Backend/GenericPages/overview_paginated_list.twig' with _context|merge({
@@ -102,10 +109,11 @@
 						nestable: false,
 						sortable: sortable and _filter[ pageRole.identifier|pluralize ]['active'] == false,
 						'movable-between-groups': false,
+						'root-parent-id': rootParentId,
 					},
 					displayedFields: localConfig.overview.displayedFields,
 					i18nDomain: 'GenericPages',
-					identifier: 'Pages',
+					identifier: pageRole.identifier|camelize,
 					template: '@Backend/GenericPages/overview_nested_list_item.twig',
 				})) }}
 			</div>
