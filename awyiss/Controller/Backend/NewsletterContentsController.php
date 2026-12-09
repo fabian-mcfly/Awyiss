@@ -529,7 +529,11 @@ class NewsletterContentsController extends Controller {
 				if ($this->request->getData('submitType') == 'submitClose') {
 					throw new RedirectException(
 						Router::url(
-							['action' => 'overview', 'lang' => $this->newsletter->languageShortcode, 'pageId' => $newsletterContent->pageId],
+							[
+								'action' => 'overview',
+								'lang' => $this->newsletter->languageShortcode,
+								'pageId' => $newsletterContent->pageId,
+							],
 							true
 						),
 						302
@@ -922,7 +926,10 @@ class NewsletterContentsController extends Controller {
 	 * @return void
 	 */
 	protected function ensurePossibleTemplate(NewsletterContent $newsletterContent, CollectionInterface $newsletterContentTemplates): void {
-		if (!$newsletterContent->newsletterContentTemplateId || !$newsletterContentTemplates->firstMatch(['id' => $newsletterContent->newsletterContentTemplateId])) {
+		if (
+			!$newsletterContent->newsletterContentTemplateId
+			|| !$newsletterContentTemplates->firstMatch(['id' => $newsletterContent->newsletterContentTemplateId])
+		) {
 			$errors = $newsletterContent->getError('newsletterContentTemplateId');
 
 			$newsletterContent->newsletterContentTemplate = $newsletterContentTemplates->first();
@@ -933,7 +940,9 @@ class NewsletterContentsController extends Controller {
 			}
 		}
 		elseif (!$newsletterContent->newsletterContentTemplate) {
-			$newsletterContent->newsletterContentTemplate = $newsletterContentTemplates->firstMatch(['id' => $newsletterContent->newsletterContentTemplateId]);
+			$newsletterContent->newsletterContentTemplate = $newsletterContentTemplates->firstMatch([
+				'id' => $newsletterContent->newsletterContentTemplateId,
+			]);
 		}
 
 		$request = $this->getRequest();
@@ -951,7 +960,13 @@ class NewsletterContentsController extends Controller {
 	 * @return void
 	 */
 	protected function ensurePossibleContentArea(NewsletterContent $newsletterContent, array $availableContentAreas = []): void {
-		if (empty($newsletterContent->contentAreaId) || !in_array($newsletterContent->contentAreaId, array_column($availableContentAreas['all'] ?? [], 'id'))) {
+		if (
+			empty($newsletterContent->contentAreaId)
+			|| !in_array(
+				$newsletterContent->contentAreaId,
+				array_column($availableContentAreas['all'] ?? [], 'id')
+			)
+		) {
 			$errors = $newsletterContent->getError('contentAreaId');
 
 			if (empty($availableContentAreas['available'])) {
