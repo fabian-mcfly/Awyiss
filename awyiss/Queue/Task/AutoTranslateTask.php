@@ -70,6 +70,7 @@ class AutoTranslateTask extends Task {
 	 * @param string $sourceLanguage
 	 * @param string $targetLanguage
 	 * @param array<int> $ids
+	 * @param string $type
 	 * @return void
 	 * @throws \Exception
 	 */
