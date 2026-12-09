@@ -164,12 +164,14 @@ class PagesListener implements EventListenerInterface {
 		 *  This only happens when pages are copied to a different language.
 		 */
 		$categoriesEnabled = Configure::read('Awyiss.' . $pagesTable->getAlias() . '.Backend.categories.enabled', false);
+		$forcedRootPageId = false;
+
 		// If categories are not enabled, but a forced root page is configured, make sure the page is assigned to the forced root page
 		if (!$categoriesEnabled) {
 			$forcedRootPageId = Configure::read('Awyiss.' . $pagesTable->getAlias() . '.Frontend.categories.forcedRootPageId');
 			if ($forcedRootPageId && $entity->parentId !== $forcedRootPageId) {
-				$entity->parentId = $forcedRootPageId;
 				// Mark slug as dirty so that it will be regenerated based on the new parent page
+				$entity->parentId = $forcedRootPageId;
 				$entity->setDirty('slug');
 			}
 		}
@@ -207,6 +209,11 @@ class PagesListener implements EventListenerInterface {
 		$languageShortcode = $entity->languageShortcode;
 
 		$originalSlug = $entity->hasOriginal('slug') ? $entity->getOriginal('slug') : $slug;
+		// If the page is forced to be under a specific root page, and the parentId is that of the forced root page,
+		// treat the original slug as null so that it will be regenerated
+		if ($forcedRootPageId && $entity->parentId === $forcedRootPageId) {
+			$originalSlug = null;
+		}
 		$originalLanguageShortcode = $entity->hasOriginal('languageShortcode')
 			? $entity->getOriginal('languageShortcode')
 			: $entity->languageShortcode;
