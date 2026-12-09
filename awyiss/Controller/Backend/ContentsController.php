@@ -7,6 +7,7 @@ namespace Awyiss\Controller\Backend;
 use Awyiss\Annotation\NoDirectAccess;
 use Awyiss\Awyiss;
 use Awyiss\Controller\BackendController as Controller;
+use Awyiss\Core\App;
 use Awyiss\Middleware\LocaleMiddleware;
 use Awyiss\Model\Entity\Content;
 use Awyiss\Model\Entity\ContentArea;
@@ -104,7 +105,9 @@ class ContentsController extends Controller {
 			->where($this->getOverviewWhere())
 			->contain(['ContentTemplates'])
 		;
+
 		$this->Categories->filterQuery($query, null, !$this->paginate['enabled']);
+
 		$this->Search->filterQuery($query);
 
 		return $query;
@@ -124,7 +127,7 @@ class ContentsController extends Controller {
 			return;
 		}
 
-		$this->Authorization->ensure('read');
+		$this->Authorization->ensure('contents');
 
 		$query = $this->getOverviewQuery();
 
@@ -151,9 +154,9 @@ class ContentsController extends Controller {
 			})
 			->find('threaded')
 			->all()
+			->groupBy('contentAreaId')
+			->toArray()
 		;
-
-		$contents = $contents->groupBy('contentAreaId')->toArray();
 
 		$contentAreas = array_column($this->page->pageTemplate->contentAreas, 'label', 'id');
 		$unknownContentAreas = array_diff_key($contents, $contentAreas);
@@ -215,10 +218,11 @@ class ContentsController extends Controller {
 		}
 
 		if (!$pageId) {
-			return $this->recordNotFoundResponse(null, ['action' => 'add', 'pageId' => $this->page->id]);
+			// If a pageId is not provided but the page is found via fallback, we redirect to the add action with the correct pageId
+			return $this->recordNotFoundResponse(false, ['action' => 'add', 'pageId' => $this->page->id]);
 		}
 
-		$this->Authorization->ensure('create');
+		$this->Authorization->ensure('contents');
 
 		$session = $this->request->getSession();
 		$content = $this->Contents->newDefaultEntity([
@@ -268,7 +272,7 @@ class ContentsController extends Controller {
 			return;
 		}
 
-		$this->Authorization->ensure('update');
+		$this->Authorization->ensure('contents');
 
 		if ($this->request->is(['patch', 'post', 'put'])) {
 			$this->save($content, 'edit');
@@ -310,12 +314,13 @@ class ContentsController extends Controller {
 			return $this->recordNotFoundResponse();
 		}
 
-		//Calling this ensures access to the pageId/it's scope resp. the page role.
+		// Calling this ensures access to the pageId/it's scope resp. the page role.
 		$page = $this->forPage($content->pageId);
 		if (!$page) {
 			return $this->response;
 		}
-		$this->Authorization->ensure('delete');
+
+		$this->Authorization->ensure('contents');
 
 		if ($this->Contents->delete($content)) {
 			if (!$this->request->is('ajax')) {
@@ -331,7 +336,6 @@ class ContentsController extends Controller {
 				}
 			}
 		}
-
 
 		return $this->redirect(['action' => 'overview', 'pageId' => $content->pageId]);
 	}
@@ -382,9 +386,10 @@ class ContentsController extends Controller {
 		if (!$page) {
 			return;
 		}
-		$this->Authorization->ensure('read');
 
-		$content->set('columnWidth', $request->getData('width'));
+		$this->Authorization->ensure('contents');
+
+		$content->patch(['columnWidth' => $request->getData('width')]);
 
 		$this->Contents->save($content);
 
@@ -458,14 +463,14 @@ class ContentsController extends Controller {
 	 * @noinspection PhpUnused
 	 */
 	#[NoDirectAccess]
-	public function duplicateConfiguration() {
+	public function duplicateConfiguration(): void {
 		$pageId = (int)$this->request->getParam('pageId');
 		$page = $this->forPage($pageId);
 		if (!$page) {
 			return;
 		}
 
-		$this->Authorization->ensure('read');
+		$this->Authorization->ensure('contents');
 
 		$duplicateOfPage = null;
 
@@ -608,7 +613,7 @@ class ContentsController extends Controller {
 		$this
 			->viewBuilder()
 			->setClassName('Json')
-			->setOption('serialize', ['success', 'message'])
+			->setOption('serialize', ['success', 'data', 'message'])
 		;
 
 		if (!$content || !$language) {
@@ -684,7 +689,7 @@ class ContentsController extends Controller {
 				}
 
 				$this->page = $page;
-				$this->Authorization->ensure($method === 'add' ? 'create' : 'update');
+				$this->Authorization->ensure('contents');
 			}
 
 			$this->unsetUnassignedElements($content);
@@ -734,7 +739,7 @@ class ContentsController extends Controller {
 
 				$this->page = $page;
 
-				$this->Authorization->ensure($method === 'add' ? 'create' : 'update');
+				$this->Authorization->ensure('contents');
 			}
 		}
 	}
@@ -747,32 +752,7 @@ class ContentsController extends Controller {
 	 */
 	#[NoDirectAccess]
 	public function requestLock(string $method = 'update'): void {
-		$contentId = (int)$this->request->getData('id');
-
-		$this->Categories->disable();
-
-		/** @var \Awyiss\Model\Entity\Content $content */
-		$content = $this->Contents->findById($contentId)->first();
-		if (!$content) {
-			$this
-				->viewBuilder()
-				->setClassName('Json')
-				->setOption('serialize', ['data', 'status'])
-			;
-
-			$this->response = $this->response->withStatus(404, 'Record not found');
-
-			// Set the response data
-			$this->set([
-				'data' => [],
-				'status' => 'error',
-			]);
-
-			return;
-		}
-
-		$page = $this->forPage($content->pageId);
-		if (!$page) {
+		if (!$this->_prepareLock()) {
 			return;
 		}
 
@@ -787,6 +767,21 @@ class ContentsController extends Controller {
 	 */
 	#[NoDirectAccess]
 	public function releaseLock(string $method = 'update'): void {
+		if (!$this->_prepareLock()) {
+			return;
+		}
+
+		parent::releaseLock($method);
+	}
+
+
+	/**
+	 * Prepares the content and page context for a lock operation.
+	 *
+	 * @return bool Whether the lock operation may continue.
+	 * @throws \Exception
+	 */
+	protected function _prepareLock(): bool {
 		$contentId = (int)$this->request->getData('id');
 
 		$this->Categories->disable();
@@ -808,19 +803,21 @@ class ContentsController extends Controller {
 				'status' => 'error',
 			]);
 
-			return;
+			return false;
 		}
 
 		$page = $this->forPage($content->pageId);
 		if (!$page) {
-			return;
+			return false;
 		}
 
-		parent::releaseLock($method);
+		return true;
 	}
 
 
 	/**
+	 * Save the system order only when all requested contents belong to the same page.
+	 *
 	 * @param array $requestData
 	 * @param \Awyiss\Model\Table $table
 	 * @return int
@@ -837,12 +834,17 @@ class ContentsController extends Controller {
 			}
 		}
 
-		/**
-		 * Get the page id of the first content
-		 *
-		 * @var \Awyiss\Model\Entity\Content $content
-		 */
+		if (!$orderData || !array_column($orderData, 'id')) {
+			return 0;
+		}
+
+		$orderContentIds = array_column($orderData, 'id');
+
+		/** @var \Awyiss\Model\Entity\Content $content */
 		$content = $table->findById($orderData[0]['id'])->first();
+		if (!$content) {
+			return 0;
+		}
 
 		// Calling this ensures access to the pageId/it's scope resp. the page role.
 		$page = $this->forPage($content->pageId);
@@ -850,9 +852,9 @@ class ContentsController extends Controller {
 			return 0;
 		}
 
-		$this->Authorization->ensure('read');
+		$this->Authorization->ensure('contents');
 
-		// Now that we have the page id, we get all current contents
+		// Reject the request unless it contains exactly all contents of the selected page
 		$contents = $table
 			->find()
 			->where([
@@ -860,14 +862,10 @@ class ContentsController extends Controller {
 			])
 			->all()
 		;
-
-		// And make sure that all contents in the request data are part of the current contents
-		$filteredOrderData = array_filter($orderData, function (array $item) use ($contents) {
-			return $contents->firstMatch(['id' => $item['id']]);
-		});
-
-		// If the filtered order does not match the original order, we return 0
-		if ($filteredOrderData !== $orderData) {
+		$currentContentIds = $contents->extract('id')->toList();
+		sort($currentContentIds);
+		sort($orderContentIds);
+		if ($currentContentIds !== $orderContentIds) {
 			return 0;
 		}
 
@@ -889,7 +887,7 @@ class ContentsController extends Controller {
 				'systemOrder' => $systemOrderCase,
 			];
 		}, [
-			'id IN' => array_column($orderData, 'id'),
+			'id IN' => $orderContentIds,
 		]);
 
 
@@ -1059,6 +1057,20 @@ class ContentsController extends Controller {
 		}
 
 		$this->page = $page;
+		unset($this->contentTemplates, $this->threadedContents);
+
+		/** @var class-string<\Awyiss\Model\Enum\PageRoleEnumInterface> $pageRoleEnum */
+		$pageRoleEnum = App::className('PageRole', 'Model/Enum');
+		if ($page->pageRoleId === $pageRoleEnum::tryFromName('newsletter')) {
+			if ($this->request->is('ajax')) {
+				$this->response = $this->recordNotFoundResponse(__('newsletter_page_not_supported'), ['action' => 'overview'], 422);
+
+				return null;
+			}
+
+			$this->Flash->error(__('newsletter_page_not_supported'));
+			throw new RedirectException(Router::url(['controller' => 'dashboard', 'action' => 'overview'], true), 422);
+		}
 
 		$languageShortcode = null;
 		if ($this->request->is(['patch', 'post', 'put']) && in_array($this->request->getParam('action'), ['add', 'edit'])) {
