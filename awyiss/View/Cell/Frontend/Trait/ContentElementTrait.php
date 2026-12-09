@@ -167,10 +167,13 @@ trait ContentElementTrait {
 			$renderedContent = $this->renderElement($entity, $children);
 
 			$noContentRow = $initialNoContentRow;
-			if ($entity instanceof NewsletterContent) {
+			if ($entity instanceof FormElement && in_array($entity->type, ['fieldset', 'hidden'], true)) {
+				$noContentRow = true;
+			}
+			elseif ($entity instanceof NewsletterContent) {
 				$noContentRow = false;
 			}
-			elseif (!$noContentRow && !$entity instanceof FormElement) {
+			elseif (!$noContentRow && !($entity instanceof FormElement)) {
 				$template = $entity instanceof GlobalContent ? 'globalContentTemplate' : 'contentTemplate';
 
 				$noContentRow = !$entity->$template->inContentRow;
