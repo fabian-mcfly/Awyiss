@@ -191,7 +191,7 @@ class DashboardController extends Controller {
 				continue;
 			}
 
-			if (str_ends_with($field, '_id') && $field !== 'parentId') {
+			if (str_ends_with($field, 'Id') && $field !== 'parentId') {
 				$this->applyQuerySortingByAssociation($table, $query, $field, $direction);
 				continue;
 			}
