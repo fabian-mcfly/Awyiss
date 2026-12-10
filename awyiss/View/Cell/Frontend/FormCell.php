@@ -93,8 +93,12 @@ class FormCell extends Cell {
 
 	/**
 	 * @inheritDoc
+	 * @param \Awyiss\Model\Entity $entity
+	 * @param string $children
+	 * @param bool $isFirst Whether the entity is the first element in the current row.
+	 * @return string
 	 */
-	protected function renderElement(Entity $entity, string $children = ''): string {
+	protected function renderElement(Entity $entity, string $children = '', bool $isFirst = false): string {
 		// Not used in here.
 		return '';
 	}

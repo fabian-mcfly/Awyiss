@@ -162,9 +162,40 @@ trait ContentElementTrait {
 			$timerName = sprintf('ContentElementTrait::buildContent%s#%d', $entityType, $entity->id);
 			DebugTimer::start($timerName, sprintf('ContentElementTrait::buildContents: Building %s #%d', $entityType, $entity->id));
 
-			// Render the content before determining if it should be rendered in a content row
-			// This allows the template to modify the content row setting
-			$renderedContent = $this->renderElement($entity, $children);
+			// Determine the column width before checking whether the current row can contain the entity.
+			$columnWidth = 100 * $entity->column['width']->getFactor();
+
+			// If the content has a column indent, add the width of the indent to the current column width
+			if ($entity->column['indent']) {
+				$columnWidth += 100 * $entity->column['indent']->getFactor();
+			}
+
+			/*
+			 * Before rendering the content, check if the content row is full,
+			 * or if the content - including potential indentation - would exceed the row width.
+			 * If that is the case, render the current row and reset the row contents.
+			 */
+			if ($currentWidth > 100 || $currentWidth + $columnWidth > 100) {
+				if ($rowContent) {
+					$contentElements .= $this->renderContentRow(
+						$rowContent,
+						$type,
+						$contentRowClasses,
+						$autoSection,
+						$currentWidth >= 100,
+					);
+					// Unset the row class. Follow-up contents will start a new row and with a blank row class.
+					$contentRowClasses = [];
+				}
+
+				$currentWidth = 0;
+				$rowContent = '';
+			}
+
+			$isFirst = !$rowContent;
+			// Render the content before determining if it should be rendered in a content row.
+			// This allows the template to modify the content row setting.
+			$renderedContent = $this->renderElement($entity, $children, $isFirst);
 
 			$noContentRow = $initialNoContentRow;
 			if ($entity instanceof FormElement && in_array($entity->type, ['fieldset', 'hidden'], true)) {
@@ -188,7 +219,13 @@ trait ContentElementTrait {
 			 */
 			if ($noContentRow) {
 				if ($rowContent) {
-					$contentElements .= $this->renderContentRow($rowContent, $type, $contentRowClasses, $autoSection);
+					$contentElements .= $this->renderContentRow(
+						$rowContent,
+						$type,
+						$contentRowClasses,
+						$autoSection,
+						$currentWidth >= 100,
+					);
 
 					// Reset the row contents
 					$currentWidth = 0;
@@ -206,14 +243,6 @@ trait ContentElementTrait {
 				continue;
 			}
 
-			// Get the real column width of the content
-			$columnWidth = 100 * $entity->column['width']->getFactor();
-
-			// If the content has a column indent, add the width of the indent to the current column width
-			if ($entity->column['indent']) {
-				$columnWidth += 100 * $entity->column['indent']->getFactor();
-			}
-
 			/*
 			 * Before rendering the content, check if the content row is full,
 			 * or if the content - including potential indentation - would exceed the row width.
@@ -221,7 +250,13 @@ trait ContentElementTrait {
 			 */
 			if ($currentWidth > 100 || $currentWidth + $columnWidth > 100) {
 				if ($rowContent) {
-					$contentElements .= $this->renderContentRow($rowContent, $type, $contentRowClasses, $autoSection);
+					$contentElements .= $this->renderContentRow(
+						$rowContent,
+						$type,
+						$contentRowClasses,
+						$autoSection,
+						$currentWidth >= 100,
+					);
 					// Unset the row class. Follow-up contents will start a new row and with a blank row class.
 					$contentRowClasses = [];
 				}
@@ -256,19 +291,22 @@ trait ContentElementTrait {
 
 			// Add the content to the row contents
 			$rowContent .= $renderedContent;
+			$currentWidth += $columnWidth;
 
 			// If the content is a finisher, render the row and reset the row contents
 			if ($entity->columnLast) {
-				$contentElements .= $this->renderContentRow($rowContent, $type, $contentRowClasses, $autoSection);
+				$contentElements .= $this->renderContentRow(
+					$rowContent,
+					$type,
+					$contentRowClasses,
+					$autoSection,
+					$currentWidth >= 100,
+				);
 				// Unset the row class. Follow-up contents will start a new row and with a blank row class.
 				$contentRowClasses = [];
 
 				$currentWidth = 0;
 				$rowContent = '';
-			}
-			else {
-				// Add the width of the content to the current row width
-				$currentWidth += $columnWidth;
 			}
 
 			// Clear the row class for the next content element
@@ -280,7 +318,13 @@ trait ContentElementTrait {
 
 		// Render the last row
 		if ($rowContent) {
-			$contentElements .= $this->renderContentRow($rowContent, $type, $contentRowClasses, $autoSection);
+			$contentElements .= $this->renderContentRow(
+				$rowContent,
+				$type,
+				$contentRowClasses,
+				$autoSection,
+				$currentWidth >= 100,
+			);
 		}
 
 		// Unset the row class.
@@ -298,9 +342,10 @@ trait ContentElementTrait {
 	 *
 	 * @param \Awyiss\Model\Entity $entity
 	 * @param string $children
+	 * @param bool $isFirst Whether the entity is the first element in the current row.
 	 * @return string
 	 */
-	abstract protected function renderElement(Entity $entity, string $children = ''): string;
+	abstract protected function renderElement(Entity $entity, string $children = '', bool $isFirst = false): string;
 
 
 	/**
@@ -308,13 +353,15 @@ trait ContentElementTrait {
 	 * @param string $type
 	 * @param array $rowClasses
 	 * @param bool $autoSection
+	 * @param bool $isComplete Whether the row fills the available width.
 	 * @return string
 	 */
 	protected function renderContentRow(
 		string $contents,
 		string $type = 'content',
 		array $rowClasses = [],
-		bool $autoSection = false
+		bool $autoSection = false,
+		bool $isComplete = false
 	): string {
 		/** @noinspection PhpPossiblePolymorphicInvocationInspection */
 		$rowTemplate = match ($type) {
@@ -330,6 +377,7 @@ trait ContentElementTrait {
 				'class' => implode(' ', array_unique($rowClasses)),
 				'autoSection' => $autoSection,
 				'type' => $type,
+				'isComplete' => $isComplete,
 			])
 		;
 	}

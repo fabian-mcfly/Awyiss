@@ -174,11 +174,12 @@ class ContentsCell extends Cell {
 	 * @inheritDoc
 	 * @param \Awyiss\Model\Entity $entity
 	 * @param string $children
+	 * @param bool $isFirst Whether the entity is the first element in the current row.
 	 * @return string
 	 * @throws \ReflectionException
 	 * @throws \Exception
 	 */
-	protected function renderElement(Entity $entity, string $children = ''): string {
+	protected function renderElement(Entity $entity, string $children = '', bool $isFirst = false): string {
 		if (!$entity instanceof Content) {
 			throw new LogicException('ContentsCell expects a Content entity.');
 		}

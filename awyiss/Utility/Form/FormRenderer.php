@@ -339,10 +339,11 @@ class FormRenderer {
 	 * @inheritDoc
 	 * @param \Awyiss\Model\Entity $entity
 	 * @param string $children
+	 * @param bool $isFirst Whether the entity is the first element in the current row.
 	 * @return string
 	 * @throws \Exception
 	 */
-	protected function renderElement(Entity $entity, string $children = ''): string {
+	protected function renderElement(Entity $entity, string $children = '', bool $isFirst = false): string {
 		if (!$entity instanceof FormElement) {
 			throw new RuntimeException('Entity must be an instance of FormElement.');
 		}

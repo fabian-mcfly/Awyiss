@@ -22,10 +22,13 @@
 
 {% set class = 'ContentRow ' ~ class %}
 
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="{{ class|trim }}">
+<table role="presentation" class="{{ class|trim }}">
 	<tbody>
 		<tr>
 			{{ contents|raw }}
+			{% if not isComplete %}
+				<td class="RowFiller" aria-hidden="true">&nbsp;</td>
+			{% endif %}
 		</tr>
 	</tbody>
 </table>

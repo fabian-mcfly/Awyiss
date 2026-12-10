@@ -167,13 +167,14 @@ class NewsletterContentsCell extends Cell {
 
 	/**
 	 * @inheritDoc
-	 * @param \Awyiss\Model\Entity $entity
+	 * @param \Awyiss\Model\Entity\NewsletterContent $entity
 	 * @param string $children
+	 * @param bool $isFirst Whether the entity is the first element in the current row.
 	 * @return string
 	 * @throws \ReflectionException
 	 * @throws \Exception
 	 */
-	protected function renderElement(Entity $entity, string $children = ''): string {
+	protected function renderElement(Entity $entity, string $children = '', bool $isFirst = false): string {
 		if (!$entity instanceof NewsletterContent) {
 			throw new LogicException('NewsletterContentsCell expects a NewsletterContent entity.');
 		}
@@ -218,6 +219,7 @@ class NewsletterContentsCell extends Cell {
 		$result = $fullWidthMissingWarning . $view->newsletterContent($entity->newsletterContentTemplate->fileName, [
 			'newsletterContent' => $entity,
 			'children' => $children,
+			'isFirst' => $isFirst,
 			'mediaRenderOptions' => $mediaRenderOptions,
 		]);
 
