@@ -6,8 +6,16 @@
 @var AttributesHelper \Awyiss\View\Helper\AttributesHelper
 @var AuditHelper \Awyiss\View\Helper\AuditHelper
 @var AuthorizationHelper \Awyiss\View\Helper\AuthorizationHelper
+@var CategoriesHelper \Awyiss\View\Helper\CategoriesHelper
+@var FlashHelper \Awyiss\View\Helper\FlashHelper
 @var FormHelper \Awyiss\View\Helper\FormHelper
 @var HtmlHelper \Awyiss\View\Helper\HtmlHelper
+@var LocaleHelper \Awyiss\View\Helper\LocaleHelper
+@var MediaHelper \Awyiss\View\Helper\MediaHelper
+@var PaginatorHelper \Awyiss\View\Helper\PaginatorHelper
+@var SystemOrderHelper \Awyiss\View\Helper\SystemOrderHelper
+@var TimeHelper \Cake\View\Helper\TimeHelper
+@var UrlHelper \Awyiss\View\Helper\UrlHelper
 #}
 
 {% extends '@Backend/element/overview/nested_list_item.twig' %}
@@ -29,29 +37,27 @@
 {% endblock %}
 
 {% block nestedListItem %}
-	{% set selectedNewsletterContentTemplate = settings.newsletterContentTemplates[ entity.newsletterContentTemplateId ] ?? null %}
-	{% set parentElement = selectedNewsletterContentTemplate ? (selectedNewsletterContentTemplate.newsletterContentTemplateElements|filter(element => element.identifier == 'parentId')|first) : null %}
-	{% set columnWidthElement = selectedNewsletterContentTemplate ? (selectedNewsletterContentTemplate.newsletterContentTemplateElements|filter(element => element.identifier == 'columnWidth')|first) : null %}
-	{% set contentAreaIds = selectedNewsletterContentTemplate ? selectedNewsletterContentTemplate.contentAreas|map(area => area.id) : [] %}
+	{% set newsletterContentTemplate = settings.newsletterContentTemplates[ entity.newsletterContentTemplateId ] ?? null %}
 	<li
 		{{ block('nestedListItemId') }}
 		{{ block('nestedListItemClass') }}
-		{%- if parentElement is null %}
+		{%- if newsletterContentTemplate.newsletterContentTemplateElements.parentId is not defined %}
 			data-nestable="false"
-		{%- elseif parentElement.required %}
+		{%- elseif newsletterContentTemplate.newsletterContentTemplateElements.parentId.required %}
 			data-disallow-top-level="true"
 		{%- endif %}
-		{%- if columnWidthElement is null %}
+		{%- if newsletterContentTemplate.newsletterContentTemplateElements.columnWidth is not defined %}
 			data-resizable="false"
 		{%- endif %}
-		data-content-area-ids="{{ contentAreaIds|jsonEncode }}"
+		data-content-area-ids="{{ (newsletterContentTemplate.contentAreaIds ?? [])|jsonEncode }}"
 		data-column-width-class="{{ entity.column.width.cssClass }}"
+		data-column-width="{{ entity.column.width.fraction }}"
 		data-max-column-width="{{ 1 - entity.column.indent.percentage }}"
 	>
 		{% block nestedListItemInner %}
 			<div
 				{{ block('nestedListItemInnerClass') }}
-				title="{{ entity.title|default(entity.label)|striptags }} ({{ entity.column.width.label -}}
+				title="{{ entity.forcedTitle|striptags }} ({{ entity.column.width.label -}}
 				{%- if entity.column.indent.label %} / {{ entity.column.indent.label }}{% endif %})"
 			>
 				{% block nestedListItemData %}
@@ -59,8 +65,25 @@
 				{% endblock %}
 
 				{{ block('nestedListItemAuditInfo') }}
-				{{ block('nestedListActions') }}
+
+				{% set actions = block('nestedListActions') %}
+				{% if actions|trim is not empty %}
+					{{ actions|raw }}
+
+					{% block nestedListItemContextMenuButton %}
+						<button
+							type="button" class="ListItem-ContextMenuToggle"
+							popovertarget="ContextMenu-{{ entity.id }}"
+							aria-label="{{ __('actions') }}"></button>
+					{% endblock %}
+				{% endif %}
 			</div>
+
+			{% if actions|trim is not empty %}
+				<div id="ContextMenu-{{ entity.id }}" class="ListItem-ContextMenu" popover>
+					{{ actions|raw }}
+			</div>
+			{% endif %}
 		{% endblock %}
 
 		{% block nestedListChildren %}

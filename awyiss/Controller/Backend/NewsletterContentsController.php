@@ -8,6 +8,7 @@ use Awyiss\Annotation\NoDirectAccess;
 use Awyiss\Awyiss;
 use Awyiss\Controller\BackendController as Controller;
 use Awyiss\Middleware\LocaleMiddleware;
+use Awyiss\Model\Entity\ContentArea;
 use Awyiss\Model\Entity\Newsletter;
 use Awyiss\Model\Entity\NewsletterContent;
 use Awyiss\Model\Entity\NewsletterContentTemplate;
@@ -157,11 +158,30 @@ class NewsletterContentsController extends Controller {
 
 		/** @var class-string<\Awyiss\Utility\Content\ColumnSystem\ColumnSystemInterface> $columnSystemClass */
 		$columnSystemClass = $this->NewsletterContents->getColumnSystemClass();
+
 		$newsletterContentTemplates = $this
 			->getNewsletterContentTemplates()
 			->indexBy('id')
 			->toArray()
 		;
+
+		array_map(function (NewsletterContentTemplate $contentTemplate) {
+			// Build an array of assigned content elements, indexed by their identifier
+			$contentTemplate->newsletterContentTemplateElements = collection($contentTemplate->newsletterContentTemplateElements)
+				->indexBy('identifier')
+				->toArray()
+			;
+
+			// Build an array of assigned content areas, indexed by their id
+			$contentTemplate->contentAreaIds = collection($contentTemplate->contentAreas)
+				->filter(function (ContentArea $contentArea) {
+					return $contentArea->_joinData->pageTemplateId === $this->newsletter->pageTemplateId;
+				})
+				->extract('id')
+				->unique()
+				->toList()
+			;
+		}, $newsletterContentTemplates);
 
 		$this->set([
 			'newsletterContents' => $newsletterContents,
