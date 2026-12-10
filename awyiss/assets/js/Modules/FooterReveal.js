@@ -291,12 +291,12 @@ export default class FooterReveal {
 	}
 
 	/**
-	 * Returns whether a dialog currently prevents page scrolling.
+	 * Returns whether a dialog or an open custom select currently prevents page scrolling.
 	 *
 	 * @returns {boolean}
 	 */
 	isDialogOpen() {
-		if (document.querySelector('dialog[open], .jodit-dialog.active')) {
+		if (document.querySelector('dialog[open], .jodit-dialog.active, .CustomSelect.Opened')) {
 			return true;
 		}
 
