@@ -331,6 +331,10 @@
 			background-color:transparent;
 			line-height:26px;
 
+			@media screen and (width > 768px) {
+				padding-block:10px;
+			}
+
 			@media screen and (width <= 768px) {
 				height:38px;
 			}
