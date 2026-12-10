@@ -223,7 +223,8 @@
 				}
 
 				.Resizer {
-					display:none;
+					//display:none;
+					z-index:21;
 				}
 
 				.ListItem {
