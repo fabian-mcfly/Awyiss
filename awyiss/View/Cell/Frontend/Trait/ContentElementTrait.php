@@ -417,7 +417,13 @@ trait ContentElementTrait {
 		$entity->cssClass .= 'Element';
 
 		if ($template) {
-			$entity->cssClass .= ' Template-' . Inflector::ucparts(Inflector::underscore($entity->$template->fileName), false);
+			$entity->cssClass .= ' ';
+
+			if ($entity instanceof NewsletterContent) {
+				$entity->cssClass .= ' Newsletter';
+			}
+
+			$entity->cssClass .= 'Template-' . Inflector::ucparts(Inflector::underscore($entity->$template->fileName), false);
 		}
 
 		$entity->cssClass .= ' ' . $entity->column['width']->getCssClass();
