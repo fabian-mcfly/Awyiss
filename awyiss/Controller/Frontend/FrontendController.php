@@ -248,9 +248,11 @@ class FrontendController extends AppController {
 		DebugTimer::start('FrontendController::newsletter');
 
 		// Default to a different layout when the page was requested with the view = email parameter
-		dump($this->getRequest()->getQuery('view'));
 		if ($this->getRequest()->getQuery('view') === 'email') {
-			$this->viewBuilder()->setLayout('Frontend/newsletterEmail');
+			$this->viewBuilder()->setLayout('email/newsletter');
+		}
+		else {
+			$this->viewBuilder()->setLayout('newsletter');
 		}
 
 		$this->set('page', $page);
@@ -1186,12 +1188,14 @@ class FrontendController extends AppController {
 		$formElementsEditable = $permissionCollection->scopeIsAccessible('Forms', [], 'update');
 		$globalContentsEditable = $permissionCollection->scopeIsAccessible('GlobalContents', [], 'update');
 		$menuEntriesEditable = $permissionCollection->scopeIsAccessible('Menus', [], 'read');
+		$newsletterContentsEditable = $permissionCollection->scopeIsAccessible('Newsletters', [], 'newsletterContents');
 
 		if (
 			!$contentsEditable
 			&& !$formElementsEditable
 			&& !$globalContentsEditable
 			&& !$menuEntriesEditable
+			&& !$newsletterContentsEditable
 		) {
 			DebugTimer::stop('FrontendController::loadFrontendEditor');
 
@@ -1204,6 +1208,7 @@ class FrontendController extends AppController {
 				'formElements' => ['enabled' => $formElementsEditable],
 				'globalContents' => ['enabled' => $globalContentsEditable],
 				'menuEntries' => ['enabled' => $menuEntriesEditable],
+				'newsletterContents' => ['enabled' => $newsletterContentsEditable],
 			],
 		]);
 

@@ -1,0 +1,66 @@
+{#
+@var newsletterContent \Awyiss\Model\Entity\NewsletterContent
+@var children string
+@var isFirst bool
+@var newsletter \Awyiss\Model\Entity\Newsletter
+@var baseUrl string
+@var currentLanguage \Awyiss\Model\Entity\Language
+@var currentPath string
+@var currentUrl string
+@var folder string
+@var languages \Awyiss\Model\Entity\Language[]
+@var languageShortcode string
+@var _view \Awyiss\View\FrontendView
+@var AssetHelper \Awyiss\View\Helper\AssetHelper
+@var HtmlHelper \Awyiss\View\Helper\HtmlHelper
+@var LocaleHelper \Awyiss\View\Helper\LocaleHelper
+@var MediaHelper \Awyiss\View\Helper\MediaHelper
+@var TimeHelper \Cake\View\Helper\TimeHelper
+@var UrlHelper \Awyiss\View\Helper\UrlHelper
+@var mediaRenderOptions \Awyiss\Utility\Media\MediaRenderOptions
+
+// In case you need to set a class for the row, you can do it like this:
+{%- do _view.setRowClass('FlexRow') -%}
+
+#}
+
+{% if not isFirst %}
+	<td class="ColumnSpacer"></td>
+{% endif %}
+
+<td class="{{ newsletterContent.cssClass }}" {{ newsletterContent.data|dataAttr|raw }}
+	id="NewsletterContent{{ newsletterContent.id }}">
+	<table>
+		<tbody>
+			{% if newsletterContent.title %}
+				{% set tag = newsletterContent.titleTag ?? 'div' %}
+				<tr class="Title">
+					<td class="Title">
+						<{{ tag }} id="{{ newsletterContent.title|ucparts(false) }}">{{ newsletterContent.title|raw }}</{{ tag }}>
+					</td>
+				</tr>
+			{% endif %}
+
+			{% if newsletterContent.subtitle %}
+				{% set tag = newsletterContent.subtitleTag ?? 'div' %}
+				<tr class="Subtitle">
+					<td class="Subtitle">
+						<{{ tag }} id="{{ newsletterContent.subtitle|ucparts(false) }}">{{ newsletterContent.subtitle|raw }}</{{ tag }}>
+					</td>
+				</tr>
+			{% endif %}
+
+			{% if newsletterContent.text %}
+				<tr class="Text">
+					<td class="Text">{{ newsletterContent.text|raw }}</td>
+				</tr>
+			{% endif %}
+
+			{% if children %}
+				<tr class="Children">
+					<td class="Children">{{ children|raw }}</td>
+				</tr>
+			{% endif %}
+		</tbody>
+	</table>
+</td>

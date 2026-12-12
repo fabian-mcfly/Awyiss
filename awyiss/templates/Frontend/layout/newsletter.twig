@@ -1,0 +1,5 @@
+{% extends '@Frontend/layout/default.twig' %}
+
+{%- block headStylesheetsFullStylesheet -%}
+	{%- do AssetHelper.add('newsletter.css', critical: true, priority: 0) -%}
+{%- endblock -%}
