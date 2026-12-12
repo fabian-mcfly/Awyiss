@@ -181,7 +181,7 @@ export default class DesignsController {
 		}, fontSelect);
 
 		// Trigger update
-		setValue(fontSelect, fontSelect.value, 'input');
+		setValue(fontSelect, fontSelect.value, null);
 	}
 
 
