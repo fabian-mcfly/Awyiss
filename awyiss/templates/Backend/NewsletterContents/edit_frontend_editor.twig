@@ -1,0 +1,66 @@
+{#
+@var newsletterContent \Awyiss\Model\Entity\NewsletterContent
+@var newsletterContentTemplates \Cake\Collection\CollectionInterface
+@var possibleParentContents \Cake\Collection\CollectionInterface
+@var newsletter \Awyiss\Model\Entity\Newsletter
+@var assignedAttributes array
+@var contentAreas array
+@var contentElementsByFieldset array
+@var columnWidths array
+@var columnIndents array
+@var currentPageRole string
+@var languageRealm string
+@var languageShortcode string
+@var isOverlayForm bool|null
+@var _view \Awyiss\View\BackendView
+@var AssetHelper \Awyiss\View\Helper\AssetHelper
+@var AttributesHelper \Awyiss\View\Helper\AttributesHelper
+@var AuditHelper \Awyiss\View\Helper\AuditHelper
+@var AuthorizationHelper \Awyiss\View\Helper\AuthorizationHelper
+@var CategoriesHelper \Awyiss\View\Helper\CategoriesHelper
+@var FlashHelper \Awyiss\View\Helper\FlashHelper
+@var FormHelper \Awyiss\View\Helper\FormHelper
+@var HtmlHelper \Awyiss\View\Helper\HtmlHelper
+@var LocaleHelper \Awyiss\View\Helper\LocaleHelper
+@var MediaHelper \Awyiss\View\Helper\MediaHelper
+@var PaginatorHelper \Awyiss\View\Helper\PaginatorHelper
+@var SystemOrderHelper \Awyiss\View\Helper\SystemOrderHelper
+@var TimeHelper \Cake\View\Helper\TimeHelper
+@var UrlHelper \Awyiss\View\Helper\UrlHelper
+#}
+
+{% do AuthorizationHelper.setScope(currentPageRole) %}
+
+<div class="NewsletterContents Form Edit EditFrontendEditor{% if expertMode %} ExpertMode{% endif %}" data-title="{{ __('headline_edit') }}">
+	{% block buttonArea %}
+		<div class="ButtonArea">
+			{% block formEditButtons %}
+				{% block formEditButtonSave %}
+					{{ FormHelper.button(__('save'), {class: 'Button Button-Success Button-Save', form: 'NewsletterContentForm'}) }}
+				{% endblock %}
+			{% endblock %}
+
+			{% block formEditButtonClose %}
+				{{ FormHelper.button(__('close'), {class: 'Button Button-Close'}) }}
+			{% endblock %}
+		</div>
+	{% endblock %}
+
+	{% block flashMessages %}
+		{{ FlashHelper.render() }}
+	{% endblock %}
+
+	{% block formEdit %}
+		{% include('@Backend/NewsletterContents/form.twig') %}
+	{% endblock %}
+
+	<input type="hidden" name="submitType" value="submitClose" form="NewsletterContentForm">
+
+	{% block buttonAreaBottom %}
+		<div class="ButtonArea ButtonArea-Bottom">
+			{{ block('formEditButtons') }}
+
+			{{ block('formEditButtonClose') }}
+		</div>
+	{% endblock %}
+</div>

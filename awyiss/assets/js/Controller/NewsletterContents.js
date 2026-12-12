@@ -34,6 +34,24 @@ export default class NewsletterContentsController {
 		if (document.body.classList.contains('OverviewAction')) {
 			this.initOverview();
 		}
+
+		const frontendEditor = document.querySelector('.Form.EditFrontendEditor');
+		if (frontendEditor) {
+			// Find the close buttons and send an event to the parent window
+			const closeButtons = frontendEditor.querySelectorAll('.Button-Close');
+			closeButtons.forEach(closeButton => {
+				if (closeButton.closest('dialog')) {
+					return;
+				}
+
+				closeButton.addEventListener('click', () => {
+					window.parent.postMessage('closeFrontendEditor', window.location.origin);
+				});
+			});
+
+			document.getElementById('Content').dataset.title = frontendEditor.dataset.title;
+			frontendEditor.focus();
+		}
 	}
 
 	/**

@@ -71,17 +71,23 @@ class Editor {
 			selector: '.FormElement[id^="Form"]',
 			uri: 'form-elements/edit/id:'
 		},
+		globalContents: {
+			enabled: false,
+			overlayForm: true,
+			selector: '.GlobalContentElement[id^="GlobalContent"]',
+			uri: 'global-contents/edit/id:'
+		},
 		menuEntries: {
 			enabled: false,
 			overlayForm: false,
 			selector: 'ul.Level1[class*="Menu-"]',
 			uri: 'menu-entries/overview/menu-identifier:'
 		},
-		globalContents: {
+		newsletterContents: {
 			enabled: false,
 			overlayForm: true,
-			selector: '.GlobalContentElement[id^="GlobalContent"]',
-			uri: 'global-contents/edit/id:'
+			selector: '.NewsletterContentElement[id^="NewsletterContent"]',
+			uri: 'newsletter-contents/edit/id:'
 		},
 	};
 

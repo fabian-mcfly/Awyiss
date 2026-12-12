@@ -1849,7 +1849,8 @@ textarea {
 :is(
 	.ContentsController,
 	.FormElementsController,
-	.GlobalContentsController
+	.GlobalContentsController,
+	.NewsletterContentsController
 ) {
 	&:has(.EditFrontendEditor) {
 		padding-block:0;
