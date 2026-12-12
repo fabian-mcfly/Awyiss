@@ -35,7 +35,6 @@
 		"scssphp/scssphp": "^2.1",
 		"spomky-labs/otphp": "^11.5",
 		"symfony/var-dumper": "^8.1.5",
-		"tijsverkoyen/css-to-inline-styles": "^2.4",
 		"tinymce/tinymce": "^8.8.2"
 	},
 	"require-dev": {

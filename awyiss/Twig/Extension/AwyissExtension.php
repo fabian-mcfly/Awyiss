@@ -9,9 +9,11 @@ use Awyiss\Core\App;
 use Awyiss\Core\LocalConfig;
 use Awyiss\Middleware\LocaleMiddleware;
 use Awyiss\Model\Entity\Page;
+use Awyiss\Routing\Router;
 use Awyiss\Twig\NodeVisitor\ExtendsNodeVisitor;
 use Awyiss\Utility\Arrays;
 use Awyiss\Utility\Inflector;
+use Awyiss\Utility\Mail\Inliner\CssInliner;
 use Awyiss\View\Cell\Frontend\ContentsCell;
 use Awyiss\View\Cell\Frontend\NewsletterContentsCell;
 use Awyiss\Widget\WidgetsProvider;
@@ -21,7 +23,6 @@ use Cake\Http\Exception\RedirectException;
 use Cake\Utility\Hash;
 use Dom\HTMLDocument;
 use InvalidArgumentException;
-use TijsVerkoyen\CssToInlineStyles\CssToInlineStyles;
 use Twig\Extension\AbstractExtension;
 use Twig\Markup;
 use Twig\TwigFilter;
@@ -505,17 +506,16 @@ class AwyissExtension extends AbstractExtension {
 
 	/**
 	 * @param string $body
-	 * @param string ...$cssFiles
+	 * @param string ...$cssFiles Additional CSS, applied before the <style>-tags already present in $body
 	 * @return string
 	 */
 	public static function inlineCss(string $body, string ...$cssFiles): string {
 		static $inliner;
 
-		if (!isset($inliner)) {
-			$inliner = new CssToInlineStyles();
-		}
+		$inliner ??= new CssInliner();
+		$nonce = Router::getRequest()?->getAttribute('cspStyleNonce');
 
-		return $inliner->convert($body, implode("\n", $cssFiles));
+		return $inliner->inline($body, implode("\n", $cssFiles), $nonce);
 	}
 
 
