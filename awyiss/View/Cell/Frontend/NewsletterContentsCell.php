@@ -167,7 +167,7 @@ class NewsletterContentsCell extends Cell {
 
 	/**
 	 * @inheritDoc
-	 * @param \Awyiss\Model\Entity\NewsletterContent $entity
+	 * @param \Awyiss\Model\Entity|\Awyiss\Model\Entity\NewsletterContent $entity
 	 * @param string $children
 	 * @param bool $isFirst Whether the entity is the first element in the current row.
 	 * @return string

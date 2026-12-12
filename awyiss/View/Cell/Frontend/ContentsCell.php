@@ -375,7 +375,11 @@ class ContentsCell extends Cell {
 			])
 		;
 
-		return $query->all()->groupBy('pageId')->toArray();
+		return $query
+			->all()
+			->groupBy('pageId')
+			->toArray()
+		;
 	}
 
 
