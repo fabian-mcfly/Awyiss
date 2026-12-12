@@ -195,7 +195,7 @@ class AwyissColumnSystemTest extends TestCase {
 		$this->assertArrayHasKey(0, $filePaths['post']);
 
 		$this->assertEquals(
-			ROOT . DS . implode(DS, ['awyiss', 'assets', 'scss', 'Frontend', 'ColumnSystem', 'Awyiss', '_helpers.scss']),
+			ROOT . DS . implode(DS, ['awyiss', 'assets', 'scss', 'Frontend', 'ColumnSystem', '_helpers.scss']),
 			$filePaths['pre'][0]
 		);
 		$this->assertEquals(

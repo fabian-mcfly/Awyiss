@@ -10,7 +10,7 @@ use Awyiss\ORM\Association\BelongsTo;
 use Awyiss\ORM\Association\HasMany;
 use Awyiss\ORM\Association\HasOne;
 use Awyiss\Test\TestSuite\TestCase;
-use Awyiss\Utility\Content\ColumnSystem\AwyissColumn;
+use Awyiss\Utility\Content\ColumnSystem\TableColumn;
 use Awyiss\Utility\Content\ColumnSystem\TableColumnSystem;
 use Awyiss\Validation\Validator;
 use Cake\Datasource\FactoryLocator;
@@ -145,7 +145,7 @@ class NewsletterContentsTableTest extends TestCase {
 
 		foreach ($columnWidths as $key => $value) {
 			$this->assertIsString($key);
-			$this->assertInstanceOf(AwyissColumn::class, $value);
+			$this->assertInstanceOf(TableColumn::class, $value);
 		}
 	}
 
@@ -162,7 +162,7 @@ class NewsletterContentsTableTest extends TestCase {
 
 		foreach ($columnIndents as $key => $value) {
 			$this->assertIsString($key);
-			$this->assertInstanceOf(AwyissColumn::class, $value);
+			$this->assertInstanceOf(TableColumn::class, $value);
 		}
 	}
 

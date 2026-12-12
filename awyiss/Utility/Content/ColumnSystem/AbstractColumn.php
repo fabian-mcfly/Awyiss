@@ -68,6 +68,14 @@ abstract class AbstractColumn implements ColumnInterface, JsonSerializable {
 	/**
 	 * @inheritDoc
 	 */
+	public function getCssClassPrefix(): string {
+		return $this->cssClassPrefix;
+	}
+
+
+	/**
+	 * @inheritDoc
+	 */
 	public function setCssClassPrefix(string $prefix): static {
 		$this->cssClassPrefix = $prefix;
 

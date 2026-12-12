@@ -50,10 +50,20 @@ class ScssVariableProviderTest extends TestCase {
 	public function testConstructor(): void {
 		$scssVariableProvider = new ScssVariableProvider($this->designConfig);
 
-		$this->assertSame(['includeColumnSystem'], $scssVariableProvider->getConfig('blocklistedVariables'));
-		$this->assertSame([ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets' . DS . 'scss' . DS . 'test.scss'], $scssVariableProvider->getConfig('previewScssFiles'));
+		$this->assertSame(
+			['includeColumnSystem', 'includeNewsletterColumnSystem'],
+			$scssVariableProvider->getConfig('blocklistedVariables', 'includeNewsletterColumnSystem')
+		);
 
-		$this->assertSame([ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets' . DS . 'scss' . DS . '_variables.scss'], $scssVariableProvider->getScssFiles());
+		$this->assertSame(
+			[ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets' . DS . 'scss' . DS . 'test.scss'],
+			$scssVariableProvider->getConfig('previewScssFiles')
+		);
+
+		$this->assertSame(
+			[ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets' . DS . 'scss' . DS . '_variables.scss'],
+			$scssVariableProvider->getScssFiles()
+		);
 	}
 
 
@@ -125,6 +135,8 @@ class ScssVariableProviderTest extends TestCase {
 			'columnMargin',
 			'menuBreakpoint',
 			'singleColumnBreakpoint',
+			'newsletterColumnMargin',
+			'newsletterSingleColumnBreakpoint',
 			'exampleFunction',
 			'exampleVariable',
 		], array_keys($internalVariables));
@@ -154,6 +166,8 @@ class ScssVariableProviderTest extends TestCase {
 		$this->assertInstanceOf(NumberExpression::class, $internalVariables['columnMargin']);
 		$this->assertInstanceOf(NumberExpression::class, $internalVariables['menuBreakpoint']);
 		$this->assertInstanceOf(NumberExpression::class, $internalVariables['singleColumnBreakpoint']);
+		$this->assertInstanceOf(NumberExpression::class, $internalVariables['newsletterColumnMargin']);
+		$this->assertInstanceOf(NumberExpression::class, $internalVariables['newsletterSingleColumnBreakpoint']);
 		$this->assertInstanceOf(FunctionExpression::class, $internalVariables['exampleFunction']);
 		$this->assertInstanceOf(VariableExpression::class, $internalVariables['exampleVariable']);
 	}
@@ -169,9 +183,9 @@ class ScssVariableProviderTest extends TestCase {
 			'variableIsBlocklisted',
 			'mergeOptions',
 		])->getMock();
-		$scssVariableProvider->expects($this->exactly(27))->method('variableIsBlocklisted')->willReturn(false);
-		$scssVariableProvider->expects($this->exactly(27))->method('normalizeValue')->willReturn([]);
-		$scssVariableProvider->expects($this->exactly(27))->method('mergeOptions')->willReturn([]);
+		$scssVariableProvider->expects($this->exactly(29))->method('variableIsBlocklisted')->willReturn(false);
+		$scssVariableProvider->expects($this->exactly(29))->method('normalizeValue')->willReturn([]);
+		$scssVariableProvider->expects($this->exactly(29))->method('mergeOptions')->willReturn([]);
 
 		$internalVariables = $scssVariableProvider->getNormalizedInternalVariables();
 
@@ -201,6 +215,8 @@ class ScssVariableProviderTest extends TestCase {
 			'columnMargin',
 			'menuBreakpoint',
 			'singleColumnBreakpoint',
+			'newsletterColumnMargin',
+			'newsletterSingleColumnBreakpoint',
 			'exampleFunction',
 			'exampleVariable',
 		], array_keys($internalVariables));

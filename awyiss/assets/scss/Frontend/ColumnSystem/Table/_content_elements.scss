@@ -1,0 +1,114 @@
+$columnWidthVariableName:'columnWidth' !default;
+$columnIndentVariableName:'columnIndent' !default;
+$columnMarginVariableName:'columnMargin' !default;
+
+$combinedSelector:null;
+$variables:();
+@each $column in $columnWidths {
+	$class:'.#{map-get($column, 'class')}';
+	$combinedSelector:join($combinedSelector, $class, comma);
+	$numerator:map-get($column, 'numerator');
+	$denominator:map-get($column, 'denominator');
+	$width:columnWidth($numerator, $denominator, $columnMargin);
+
+	$variables:map-merge($variables, ('--#{$columnWidthVariableName}#{str-slice($class, 14)}': #{$width}));
+
+	#{$class} {
+		--elementWidth:var(--#{$columnWidthVariableName}#{str-slice($class, 14)});
+	}
+}
+
+@each $column in $columnIndents {
+	$class:'.#{map-get($column, 'class')}';
+	$numerator:map-get($column, 'numerator');
+	$denominator:map-get($column, 'denominator');
+	$width:#{columnWidth($numerator, $denominator, $columnMargin, true)};
+
+	$variables:map-merge($variables, ('--#{$columnIndentVariableName}#{str-slice($class, 20)}': #{$width}));
+
+	#{$class} {
+		--elementMargin:var(--#{$columnIndentVariableName}#{str-slice($class, 20)});
+	}
+}
+
+:root {
+	@each $key, $value in $variables {
+		#{$key}:#{$value};
+	}
+}
+
+@scope (table.ContentRow) to (.ContentRow) {
+	:where(:scope) {
+		width:100%;
+		margin-bottom:0;
+		border-collapse:collapse;
+		border-spacing:0;
+		table-layout:fixed;
+
+		@media screen and (width <= $singleColumnBreakpoint) {
+			:is(
+				&,
+				& > tbody,
+				& > tbody > tr,
+				& > tbody > tr > :is(.ContentElement, .NewsletterContentElement)
+			) {
+				display:block;
+				width:100%;
+			}
+
+			.ColumnSpacer {
+				display:none;
+			}
+		}
+
+		> tbody {
+			> tr {
+				> :is(
+					.ContentElement,
+					.NewsletterContentElement,
+					.ColumnSpacer,
+					.RowFiller
+				) {
+					padding:0;
+					vertical-align:top;
+				}
+
+				> .ColumnSpacer {
+					width:var(--#{$columnMarginVariableName}, 0);
+				}
+
+				> .RowFiller {
+					width:auto;
+				}
+			}
+		}
+	}
+
+
+	:is(.ContentElement, .NewsletterContentElement) {
+		width:var(--elementWidth, 100%);
+		position:relative;
+
+		&:is(.FlexAlign-Top, .FlexAlign-FlexStart) {
+			vertical-align:top;
+		}
+
+		&.FlexAlign-Center {
+			vertical-align:middle;
+		}
+
+		&:is(.FlexAlign-Bottom, .FlexAlign-FlexEnd) {
+			vertical-align:bottom;
+		}
+
+		&.FlexAlign-Stretch {
+			vertical-align:middle;
+		}
+	}
+
+	#{$combinedSelector} {
+		@media screen and (width <= $singleColumnBreakpoint) {
+			--elementWidth:100%;
+		}
+	}
+}

@@ -149,8 +149,17 @@ class ScssCompiler {
 			$internalVariables = $scssVariableProvider->getInternalVariables();
 			$includeColumnSystem = isset($internalVariables['includeColumnSystem'])
 				&& $internalVariables['includeColumnSystem']->getValue() === true;
+			$includeNewsletterColumnSystem = isset($internalVariables['includeNewsletterColumnSystem'])
+				&& $internalVariables['includeNewsletterColumnSystem']->getValue() === true;
 
-			$compiledCss[] = self::compileScss($file, $basePath, $vars, $returnCss, $includeColumnSystem);
+			$compiledCss[] = self::compileScss(
+				$file,
+				$basePath,
+				$vars,
+				$returnCss,
+				$includeColumnSystem,
+				$includeNewsletterColumnSystem,
+			);
 		}
 
 		// Return the compiled CSS content
@@ -222,6 +231,7 @@ class ScssCompiler {
 	 * @param array $vars The variables to be passed to the SCSS compiler.
 	 * @param bool $returnCss If true, returns the compiled CSS content; otherwise, writes it to the file system.
 	 * @param bool $includeColumnSystem
+	 * @param bool $includeNewsletterColumnSystem
 	 * @return \ScssPhp\ScssPhp\CompilationResult|string|false
 	 * @throws \ScssPhp\ScssPhp\Exception\SassException
 	 * @throws \Exception
@@ -231,7 +241,8 @@ class ScssCompiler {
 		string $basePath,
 		array $vars,
 		bool $returnCss,
-		bool $includeColumnSystem = false
+		bool $includeColumnSystem = false,
+		bool $includeNewsletterColumnSystem = false
 	): CompilationResult|string|false {
 		// Make sure it's a .scss file.
 		if ($file->getExtension() !== 'scss') {
@@ -276,9 +287,6 @@ class ScssCompiler {
 			'awyissVersionName' => ValueConverter::fromPhp(Inflector::dasherize(Awyiss::VERSION_NAME)),
 		]);
 
-		/** @noinspection PhpParamsInspection */
-		static::$compiler->addVariables(static::getColumnSystemVariables());
-
 		$sourceRoot = '..' . DS;
 		$subDir = trim(substr($cssFolderPath, strlen($basePath)), DS);
 		if (str_contains($subDir, DS)) {
@@ -303,30 +311,69 @@ class ScssCompiler {
 			static::$compiler->setSourceMap(Compiler::SOURCE_MAP_NONE);
 		}
 
+		// Collect the column systems that should be embedded, each with its own custom property prefix so
+		// that the Contents and NewsletterContents column systems can be included simultaneously without
+		// their `:root` variable declarations overwriting each other.
+		$columnSystemsToInclude = [];
+
+		if ($includeColumnSystem) {
+			/** @var class-string<\Awyiss\Utility\Content\ColumnSystem\ColumnSystemInterface> $contentColumnSystemClassName */
+			$contentColumnSystemClassName = Configure::read(
+				'Awyiss.Contents.Backend.columnSystem.className',
+				AwyissColumnSystem::class,
+			);
+
+			$columnSystemsToInclude[] = [
+				'layerName' => 'columnSystem',
+				'className' => $contentColumnSystemClassName,
+				'maxColumns' => (int)Configure::read('Awyiss.Contents.Backend.columnSystem.maxColumns', 5),
+				'variablePrefix' => '',
+			];
+		}
+
+		if ($includeNewsletterColumnSystem) {
+			/** @var class-string<\Awyiss\Utility\Content\ColumnSystem\ColumnSystemInterface> $newsletterColumnSystemClassName */
+			$newsletterColumnSystemClassName = Configure::read(
+				'Awyiss.NewsletterContents.Backend.columnSystem.className',
+				AwyissColumnSystem::class,
+			);
+
+			$columnSystemsToInclude[] = [
+				'layerName' => 'newsletterColumnSystem',
+				'className' => $newsletterColumnSystemClassName,
+				'maxColumns' => (int)Configure::read('Awyiss.NewsletterContents.Backend.columnSystem.maxColumns', 4),
+				'variablePrefix' => 'newsletter',
+			];
+		}
+
 		$fileContents = '';
 
-		/**
-		 * `Backend` is hardcoded here since both frontend and backend use the same column system.
-		 *
-		 * @var \Awyiss\Utility\Content\ColumnSystem\ColumnSystemInterface $columnSystemClassName
-		 */
-		$columnSystemClassName = Configure::read('Awyiss.Contents.Backend.columnSystem.className', AwyissColumnSystem::class);
-		$columnSystemFilePaths = $columnSystemClassName::getScssFilePaths();
-		if ($includeColumnSystem && !empty($columnSystemFilePaths['pre'])) {
-			foreach ($columnSystemFilePaths['pre'] as $columnSystemFilePath) {
-				$scssCompiler->addImportPath(dirname($columnSystemFilePath));
-				$fileContents .= sprintf('@import \'%s\';' . PHP_EOL, basename($columnSystemFilePath));
+		// The `pre` files (e.g. shared helper functions/mixins) are embedded unwrapped, since Sass does not
+		// allow `@function`/`@mixin` declarations to be nested within a `@layer` block.
+		foreach ($columnSystemsToInclude as $columnSystem) {
+			$filePaths = $columnSystem['className']::getScssFilePaths();
+
+			foreach ($filePaths['pre'] ?? [] as $preFilePath) {
+				$scssCompiler->addImportPath(dirname($preFilePath));
+				$fileContents .= file_get_contents($preFilePath) . PHP_EOL;
 			}
 		}
 
 		try {
 			$fileContents .= file_get_contents($file->getPathname());
 
-			if ($includeColumnSystem && !empty($columnSystemFilePaths['pre'])) {
-				foreach ($columnSystemFilePaths['post'] as $columnSystemFilePath) {
-					$scssCompiler->addImportPath(dirname($columnSystemFilePath));
-					$fileContents .= sprintf('@import \'%s\';' . PHP_EOL, basename($columnSystemFilePath));
-				}
+			// The `post` files (the column system's actual selector output) are embedded wrapped in their own
+			// cascade layer, together with the column system's own locally scoped Sass variables.
+			foreach ($columnSystemsToInclude as $columnSystem) {
+				$filePaths = $columnSystem['className']::getScssFilePaths();
+
+				$fileContents .= static::buildColumnSystemLayer(
+					$columnSystem['layerName'],
+					$columnSystem['className'],
+					$columnSystem['maxColumns'],
+					$columnSystem['variablePrefix'],
+					$filePaths['post'] ?? [],
+				);
 			}
 
 			$compilationResult = $scssCompiler->compileString($fileContents, $file->getPathname());
@@ -376,45 +423,128 @@ class ScssCompiler {
 
 
 	/**
-	 * Returns the column system variables.
+	 * Wraps a column system's `post` SCSS files, together with its locally scoped Sass variables, in a CSS cascade layer.
 	 *
-	 * @return array<string, array<array<string, string|int>>>
+	 * The variables are declared directly within the layer block (instead of as global compiler variables), so that
+	 * the Contents and NewsletterContents column systems can be included simultaneously, each with its own widths,
+	 * indents, margin and maximum columns, without their values overwriting each other.
+	 *
+	 * @param string $layerName The name of the CSS cascade layer the column system should be wrapped in.
+	 * @param class-string<\Awyiss\Utility\Content\ColumnSystem\ColumnSystemInterface> $columnSystemClassName
+	 * @param int $maxColumns The maximum denominator to generate columns for.
+	 * @param string $variablePrefix The prefix for the `columnWidth`/`columnIndent` custom property names. Empty for none.
+	 * @param array<string> $filePaths The `post` SCSS file paths of the column system.
+	 * @return string The generated SCSS source.
 	 */
-	protected static function getColumnSystemVariables(): array {
-		/**
-		 * `Backend` is hardcoded here since both frontend and backend use the same column system.
-		 *
-		 * @var \Awyiss\Utility\Content\ColumnSystem\ColumnSystemInterface $columnSystemClassName
-		 */
-		$columnSystemClassName = Configure::read('Awyiss.Contents.Backend.columnSystem.className', AwyissColumnSystem::class);
-		$columnSystemClassName::setMaxDenominator(Configure::read('Awyiss.Contents.Backend.columnSystem.maxColumns', 5));
+	protected static function buildColumnSystemLayer(
+		string $layerName,
+		string $columnSystemClassName,
+		int $maxColumns,
+		string $variablePrefix,
+		array $filePaths
+	): string {
+		$scssCompiler = static::getCompiler();
 
-		$widths = [];
-		$indents = [];
-		foreach ($columnSystemClassName::getColumnWidths() as $column) {
-			$widths[] = [
-				'class' => $column->getCssClass(),
-				'numerator' => $column->getNumerator(),
-				'denominator' => $column->getDenominator(),
-				'percentage' => $column->getFactor() * 100,
-			];
+		$layerContents = static::getColumnSystemVariablesScss($columnSystemClassName, $maxColumns, $variablePrefix);
+
+		foreach ($filePaths as $filePath) {
+			$scssCompiler->addImportPath(dirname($filePath));
+			$layerContents .= file_get_contents($filePath) . PHP_EOL;
 		}
 
-		foreach ($columnSystemClassName::getColumnIndents() as $column) {
-			$indents[] = [
-				'class' => $column->getCssClass(),
-				'numerator' => $column->getNumerator(),
-				'denominator' => $column->getDenominator(),
-				'percentage' => $column->getFactor() * 100,
-			];
+		return sprintf('@layer %s {' . PHP_EOL . '%s' . '}' . PHP_EOL, $layerName, $layerContents);
+	}
+
+
+	/**
+	 * Returns the Sass variable declarations for a column system, to be embedded directly into the generated stylesheet.
+	 *
+	 * For prefixed column systems (e.g. the newsletter column system), the `$columnMargin` and `$singleColumnBreakpoint`
+	 * variables used by the column system's templates are reassigned to their prefixed counterparts (e.g.
+	 * `$newsletterColumnMargin`/`$newsletterSingleColumnBreakpoint`), which default to the regular variables in
+	 * `_variables.scss` but can be overridden independently. Since this happens after the regular column system's
+	 * layer has already been embedded, it does not affect the regular column system's computed values.
+	 *
+	 * @param class-string<\Awyiss\Utility\Content\ColumnSystem\ColumnSystemInterface> $columnSystemClassName
+	 * @param int $maxColumns The maximum denominator to generate columns for.
+	 * @param string $variablePrefix The prefix for the `columnWidth`/`columnIndent`/`columnMargin` custom property names.
+	 *  Empty for none.
+	 * @return string
+	 */
+	protected static function getColumnSystemVariablesScss(string $columnSystemClassName, int $maxColumns, string $variablePrefix): string {
+		/** @var \Awyiss\Utility\Content\ColumnSystem\ColumnSystemInterface $columnSystemClassName */
+		$columnSystemClassName::setMaxDenominator($maxColumns);
+
+		$widthVariableName = $variablePrefix !== '' ? $variablePrefix . 'ColumnWidth' : 'columnWidth';
+		$indentVariableName = $variablePrefix !== '' ? $variablePrefix . 'ColumnIndent' : 'columnIndent';
+		$marginVariableName = $variablePrefix !== '' ? $variablePrefix . 'ColumnMargin' : 'columnMargin';
+
+		$variablesScss = '$columnSystem:' . static::toSassString($columnSystemClassName::getName()) . ';' . PHP_EOL
+			. '$columnWidths:' . static::columnsToSassList($columnSystemClassName::getColumnWidths()) . ';' . PHP_EOL
+			. '$columnIndents:' . static::columnsToSassList($columnSystemClassName::getColumnIndents()) . ';' . PHP_EOL
+			. '$maxColumns:' . $columnSystemClassName::getMaxDenominator() . ';' . PHP_EOL
+			. '$columnWidthVariableName:' . static::toSassString($widthVariableName) . ';' . PHP_EOL
+			. '$columnIndentVariableName:' . static::toSassString($indentVariableName) . ';' . PHP_EOL
+			. '$columnMarginVariableName:' . static::toSassString($marginVariableName) . ';' . PHP_EOL
+		;
+
+		if ($variablePrefix !== '') {
+			$variablesScss .= '$columnMargin:$' . $variablePrefix . 'ColumnMargin;' . PHP_EOL
+				. '$singleColumnBreakpoint:$' . $variablePrefix . 'SingleColumnBreakpoint;' . PHP_EOL
+			;
 		}
 
-		return [
-			'columnSystem' => ValueConverter::fromPhp($columnSystemClassName::getName()),
-			'columnWidths' => ValueConverter::fromPhp($widths),
-			'columnIndents' => ValueConverter::fromPhp($indents),
-			'maxColumns' => ValueConverter::fromPhp($columnSystemClassName::getMaxDenominator()),
-		];
+		return $variablesScss;
+	}
+
+
+	/**
+	 * Converts a list of columns into a Sass list of maps, as consumed by the column system SCSS templates.
+	 *
+	 * @param array<string, \Awyiss\Utility\Content\ColumnSystem\ColumnInterface> $columns
+	 * @return string
+	 */
+	protected static function columnsToSassList(array $columns): string {
+		if (!$columns) {
+			return '()';
+		}
+
+		$items = [];
+		foreach ($columns as $column) {
+			$items[] = sprintf(
+				'(class: %s, numerator: %d, denominator: %d, percentage: %s)',
+				static::toSassString($column->getCssClass()),
+				$column->getNumerator(),
+				$column->getDenominator(),
+				static::toSassNumber($column->getFactor() * 100),
+			);
+		}
+
+		return '(' . implode(', ', $items) . ')';
+	}
+
+
+	/**
+	 * Converts a string into a quoted Sass string literal.
+	 *
+	 * @param string $value
+	 * @return string
+	 */
+	protected static function toSassString(string $value): string {
+		return "'" . str_replace("'", "\\'", $value) . "'";
+	}
+
+
+	/**
+	 * Converts a float into a Sass number literal without floating point artifacts.
+	 *
+	 * @param float $value
+	 * @return string
+	 */
+	protected static function toSassNumber(float $value): string {
+		$formatted = rtrim(rtrim(number_format($value, 6, '.', ''), '0'), '.');
+
+		return $formatted === '' ? '0' : $formatted;
 	}
 
 

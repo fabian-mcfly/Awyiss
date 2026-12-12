@@ -15,6 +15,12 @@ interface ColumnInterface {
 
 
 	/**
+	 * @return string
+	 */
+	public function getCssClassPrefix(): string;
+
+
+	/**
 	 * @param string $prefix
 	 * @return $this
 	 */

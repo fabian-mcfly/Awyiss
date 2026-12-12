@@ -9,6 +9,10 @@ namespace Awyiss\Utility\Content\ColumnSystem;
  */
 final class TableColumnSystem extends AbstractColumnSystem {
 	/**
+	 * @var string The class name of the column
+	 */
+	protected static string $columnClassName = TableColumn::class;
+	/**
 	 * @var array<int, array<string, \Awyiss\Utility\Content\ColumnSystem\ColumnInterface>>
 	 */
 	protected static array $columnWidths = [];
@@ -30,9 +34,15 @@ final class TableColumnSystem extends AbstractColumnSystem {
 	 * @inheritDoc
 	 */
 	public static function getScssFilePaths(): array {
+		$path = APP . implode(DS, ['assets', 'scss', 'Frontend', 'ColumnSystem']) . DS;
+
 		return [
-			'pre' => [],
-			'post' => [],
+			'pre' => [
+				$path . '_helpers.scss',
+			],
+			'post' => [
+				$path . 'Table' . DS . '_content_elements.scss',
+			],
 		];
 	}
 }

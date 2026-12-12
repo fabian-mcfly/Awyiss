@@ -6,9 +6,12 @@ namespace Awyiss\Test\TestCase\Utility\Design;
 
 use Awyiss\Awyiss;
 use Awyiss\Test\TestSuite\TestCase;
+use Awyiss\Utility\Content\ColumnSystem\AwyissColumnSystem;
+use Awyiss\Utility\Content\ColumnSystem\TableColumnSystem;
 use Awyiss\Utility\Design\ScssCompiler;
 use Awyiss\Utility\Design\ScssFilesCollection;
 use Awyiss\Utility\Inflector;
+use Cake\Core\Configure;
 use InvalidArgumentException;
 use ScssPhp\ScssPhp\CompilationResult;
 use SplFileInfo;
@@ -49,6 +52,12 @@ class ScssCompilerTest extends TestCase {
 		}
 
 		$testScssPath = ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets' . DS . 'scss' . DS . 'test_all_variables.scss';
+		if (file_exists($testScssPath)) {
+			unlink($testScssPath);
+		}
+
+		$testScssPath = ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets'
+			. DS . 'scss' . DS . 'tmp_include_newsletter.scss';
 		if (file_exists($testScssPath)) {
 			unlink($testScssPath);
 		}
@@ -521,6 +530,217 @@ class ScssCompilerTest extends TestCase {
 			. '    --columnIndent75: 77.25%;' . PHP_EOL
 			. '    --columnIndent80: 82.4%;', $compiled);
 	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Utility\Design\ScssCompiler::compileScss()
+	 * @throws \ScssPhp\ScssPhp\Exception\SassException
+	 */
+	public function testCompileScssIncludesNewsletterColumnSystemWhenColumnSystemIsExcluded(): void {
+		Configure::write('Awyiss.Contents.Backend.columnSystem.className', AwyissColumnSystem::class);
+		Configure::write('Awyiss.NewsletterContents.Backend.columnSystem.className', TableColumnSystem::class);
+
+		$file = new SplFileInfo(ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets' . DS . 'scss' . DS . 'test.scss');
+		$compiled = ScssCompiler::compileScss(
+			$file,
+			ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets' . DS,
+			[],
+			true,
+			false,
+			true,
+		);
+
+		$this->assertIsString($compiled);
+		$this->assertStringContainsString('@layer newsletterColumnSystem {', $compiled);
+		$this->assertStringNotContainsString('@layer columnSystem {', $compiled);
+		$this->assertStringContainsString('table-layout: fixed;', $compiled);
+		$this->assertStringNotContainsString('display: flex;', $compiled);
+		$this->assertStringContainsString('--newsletterColumnWidth', $compiled);
+		$this->assertStringNotContainsString('--columnWidth', $compiled);
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Utility\Design\ScssCompiler::compileScss()
+	 * @throws \ScssPhp\ScssPhp\Exception\SassException
+	 */
+	public function testCompileScssIncludesBothColumnSystemsSimultaneously(): void {
+		Configure::write('Awyiss.Contents.Backend.columnSystem.className', AwyissColumnSystem::class);
+		Configure::write('Awyiss.NewsletterContents.Backend.columnSystem.className', TableColumnSystem::class);
+
+		$file = new SplFileInfo(ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets' . DS . 'scss' . DS . 'test.scss');
+		$compiled = ScssCompiler::compileScss(
+			$file,
+			ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets' . DS,
+			[],
+			true,
+			true,
+			true,
+		);
+
+		$this->assertIsString($compiled);
+
+		// Both layers must be present, each exactly once.
+		$this->assertSame(1, substr_count($compiled, '@layer columnSystem {'));
+		$this->assertSame(1, substr_count($compiled, '@layer newsletterColumnSystem {'));
+
+		// The Contents system (Awyiss) renders flex-based rows, the NewsletterContents system (Table) a table layout.
+		$this->assertStringContainsString('display: flex;', $compiled);
+		$this->assertStringContainsString('table-layout: fixed;', $compiled);
+
+		// The unprefixed content variables and the "newsletter"-prefixed newsletter variables must coexist.
+		$this->assertStringContainsString('--columnWidth100: 100%;', $compiled);
+		$this->assertStringContainsString('--newsletterColumnWidth100: 100%;', $compiled);
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Utility\Design\ScssCompiler::compileScss()
+	 * @throws \ScssPhp\ScssPhp\Exception\SassException
+	 */
+	public function testCompileScssIncludesBothColumnSystemsEvenWhenClassesMatch(): void {
+		Configure::write('Awyiss.Contents.Backend.columnSystem.className', AwyissColumnSystem::class);
+		Configure::write('Awyiss.NewsletterContents.Backend.columnSystem.className', AwyissColumnSystem::class);
+
+		$file = new SplFileInfo(ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets' . DS . 'scss' . DS . 'test.scss');
+		$compiled = ScssCompiler::compileScss(
+			$file,
+			ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets' . DS,
+			[],
+			true,
+			true,
+			true,
+		);
+
+		$this->assertIsString($compiled);
+		$this->assertSame(1, substr_count($compiled, '@layer columnSystem {'));
+		$this->assertSame(1, substr_count($compiled, '@layer newsletterColumnSystem {'));
+		$this->assertStringContainsString('--columnWidth100: 100%;', $compiled);
+		$this->assertStringContainsString('--newsletterColumnWidth100: 100%;', $compiled);
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Utility\Design\ScssCompiler::compileScss()
+	 * @throws \ScssPhp\ScssPhp\Exception\SassException
+	 */
+	public function testCompileScssSkipsNewsletterColumnSystemWhenFlagIsFalse(): void {
+		Configure::write('Awyiss.Contents.Backend.columnSystem.className', AwyissColumnSystem::class);
+		Configure::write('Awyiss.NewsletterContents.Backend.columnSystem.className', TableColumnSystem::class);
+
+		$file = new SplFileInfo(ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets' . DS . 'scss' . DS . 'test.scss');
+		$compiled = ScssCompiler::compileScss(
+			$file,
+			ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets' . DS,
+			[],
+			true,
+			true,
+			false,
+		);
+
+		$this->assertIsString($compiled);
+		$this->assertSame(1, substr_count($compiled, '@layer columnSystem {'));
+		$this->assertStringNotContainsString('@layer newsletterColumnSystem {', $compiled);
+		$this->assertStringContainsString('display: flex;', $compiled);
+		$this->assertStringNotContainsString('table-layout: fixed;', $compiled);
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Utility\Design\ScssCompiler::compile()
+	 * @throws \ScssPhp\ScssPhp\Exception\SassException
+	 */
+	public function testCompileIncludesNewsletterColumnSystemFromInternalVariable(): void {
+		$tmpFilePath = ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets'
+			. DS . 'scss' . DS . 'tmp_include_newsletter.scss';
+		file_put_contents($tmpFilePath, <<<'SCSS'
+$includeColumnSystem:false !default;
+$includeNewsletterColumnSystem:true !default;
+
+@import 'variables';
+
+.tmp-include-newsletter {
+	color:$colorMain;
+}
+SCSS);
+
+		try {
+			Configure::write('Awyiss.Contents.Backend.columnSystem.className', AwyissColumnSystem::class);
+			Configure::write('Awyiss.NewsletterContents.Backend.columnSystem.className', TableColumnSystem::class);
+
+			$files = new ScssFilesCollection(dirname($tmpFilePath));
+			$files->addFile(new SplFileInfo($tmpFilePath));
+
+			$compiledFiles = ScssCompiler::compile(
+				$files,
+				ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets' . DS,
+				[],
+				true,
+			);
+			$this->assertCount(1, $compiledFiles);
+			$this->assertStringContainsString('table-layout: fixed;', $compiledFiles[0]);
+			$this->assertStringNotContainsString('display: flex;', $compiledFiles[0]);
+		}
+		finally {
+			if (file_exists($tmpFilePath)) {
+				unlink($tmpFilePath);
+			}
+		}
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Utility\Design\ScssCompiler::compile()
+	 * @throws \ScssPhp\ScssPhp\Exception\SassException
+	 */
+	public function testCompileIncludesBothColumnSystemsFromInternalVariables(): void {
+		$tmpFilePath = ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets'
+			. DS . 'scss' . DS . 'tmp_include_newsletter.scss';
+		file_put_contents($tmpFilePath, <<<'SCSS'
+$includeColumnSystem:true !default;
+$includeNewsletterColumnSystem:true !default;
+
+@import 'variables';
+
+.tmp-include-both-column-systems {
+	color:$colorMain;
+}
+SCSS);
+
+		try {
+			Configure::write('Awyiss.Contents.Backend.columnSystem.className', AwyissColumnSystem::class);
+			Configure::write('Awyiss.NewsletterContents.Backend.columnSystem.className', TableColumnSystem::class);
+
+			$files = new ScssFilesCollection(dirname($tmpFilePath));
+			$files->addFile(new SplFileInfo($tmpFilePath));
+
+			$compiledFiles = ScssCompiler::compile(
+				$files,
+				ROOT . DS . 'tests' . DS . 'customer' . DS . 'assets' . DS,
+				[],
+				true,
+			);
+			$this->assertCount(1, $compiledFiles);
+			$this->assertSame(1, substr_count($compiledFiles[0], '@layer columnSystem {'));
+			$this->assertSame(1, substr_count($compiledFiles[0], '@layer newsletterColumnSystem {'));
+			$this->assertStringContainsString('display: flex;', $compiledFiles[0]);
+			$this->assertStringContainsString('table-layout: fixed;', $compiledFiles[0]);
+			$this->assertStringContainsString('--columnWidth100: 100%;', $compiledFiles[0]);
+			$this->assertStringContainsString('--newsletterColumnWidth100: 100%;', $compiledFiles[0]);
+		}
+		finally {
+			if (file_exists($tmpFilePath)) {
+				unlink($tmpFilePath);
+			}
+		}
+	}
+
 
 
 	/**

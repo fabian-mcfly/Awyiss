@@ -15,7 +15,7 @@ return [
 		 * If a variable name contains a regex pattern but the exact variable name
 		 * is set in the variableMapping, the variable will still be shown.
 		 */
-		'blocklistedVariables' => ['includeColumnSystem'],
+		'blocklistedVariables' => ['includeColumnSystem', 'includeNewsletterColumnSystem'],
 		'fontStacks' => [
 			'sans-serif' => [
 				'Arial, Helvetica, sans-serif',

@@ -605,11 +605,20 @@ class DesignsController extends Controller {
 				$internalVariables = $scssVariableProvider->getInternalVariables();
 				$includeColumnSystem = isset($internalVariables['includeColumnSystem'])
 					&& $internalVariables['includeColumnSystem']->getValue() === true;
+				$includeNewsletterColumnSystem = isset($internalVariables['includeNewsletterColumnSystem'])
+					&& $internalVariables['includeNewsletterColumnSystem']->getValue() === true;
 
 				// compileScss expects SplFileInfo, not a string, so convert it
-				$scssFile = new SplFileInfo($scssFile);
+				$scssFileInfo = new SplFileInfo($scssFile);
 
-				$css .= $className::compileScss($scssFile, $basePath, $data['settings'], true, $includeColumnSystem) . PHP_EOL;
+				$css .= $className::compileScss(
+					$scssFileInfo,
+					$basePath,
+					$data['settings'],
+					true,
+					$includeColumnSystem,
+					$includeNewsletterColumnSystem,
+				) . PHP_EOL;
 			}
 		}
 

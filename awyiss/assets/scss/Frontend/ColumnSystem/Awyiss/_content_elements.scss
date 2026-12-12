@@ -1,9 +1,48 @@
-@layer columnSystem {
+$columnWidthVariableName:'columnWidth' !default;
+$columnIndentVariableName:'columnIndent' !default;
+$columnMarginVariableName:'columnMargin' !default;
+
+$combinedSelector:null;
+$variables:();
+@each $column in $columnWidths {
+	$class:'.#{map-get($column, 'class')}';
+	$combinedSelector:join($combinedSelector, $class, comma);
+	$numerator:map-get($column, 'numerator');
+	$denominator:map-get($column, 'denominator');
+	$width:columnWidth($numerator, $denominator, $columnMargin);
+
+	$variables:map-merge($variables, ('--#{$columnWidthVariableName}#{str-slice($class, 9)}': #{$width}));
+
+	#{$class} {
+		--elementWidth:var(--#{$columnWidthVariableName}#{str-slice($class, 9)});
+	}
+}
+
+@each $column in $columnIndents {
+	$class:'.#{map-get($column, 'class')}';
+	$numerator:map-get($column, 'numerator');
+	$denominator:map-get($column, 'denominator');
+	$width:#{columnWidth($numerator, $denominator, $columnMargin, true)};
+
+	$variables:map-merge($variables, ('--#{$columnIndentVariableName}#{str-slice($class, 15)}': #{$width}));
+
+	#{$class} {
+		--elementMargin:var(--#{$columnIndentVariableName}#{str-slice($class, 15)});
+	}
+}
+
+:root {
+	@each $key, $value in $variables {
+		#{$key}:#{$value};
+	}
+}
+
+@scope (body) to (table.ContentRow) {
 	:is(
 		.ContentRow,
 		.FormRow
 	) {
-		--elementMargin:var(--columnMargin, 0);
+		--elementMargin:var(--#{$columnMarginVariableName}, 0);
 
 		display:flex;
 		flex-wrap:wrap;
@@ -24,8 +63,7 @@
 		align-self:flex-start;
 		flex:0 0 var(--elementWidth, 100%);
 
-		&.FlexAlign-Top,
-		&.FlexAlign-FlexStart {
+		&:is(.FlexAlign-Top, .FlexAlign-FlexStart) {
 			align-self:flex-start;
 		}
 
@@ -33,8 +71,7 @@
 			align-self:center;
 		}
 
-		&.FlexAlign-Bottom,
-		&.FlexAlign-FlexEnd {
+		&:is(.FlexAlign-Bottom, .FlexAlign-FlexEnd) {
 			align-self:flex-end;
 		}
 
@@ -66,7 +103,7 @@
 
 			&:first-child {
 				@media screen and (width > $singleColumnBreakpoint) {
-					margin-left:var(--columnMargin, 0);
+					margin-left:var(--#{$columnMarginVariableName}, 0);
 				}
 			}
 
@@ -77,41 +114,6 @@
 					}
 				}
 			}
-		}
-	}
-
-	$combinedSelector:null;
-	$variables:();
-	@each $column in $columnWidths {
-		$class:'.#{map-get($column, 'class')}';
-		$combinedSelector:join($combinedSelector, $class, comma);
-		$numerator:map-get($column, 'numerator');
-		$denominator:map-get($column, 'denominator');
-		$width:columnWidth($numerator, $denominator, $columnMargin);
-
-		$variables:map-merge($variables, ('--columnWidth#{str-slice($class, 9)}': #{$width}));
-
-		#{$class} {
-			--elementWidth:var(--columnWidth#{str-slice($class, 9)});
-		}
-	}
-
-	@each $column in $columnIndents {
-		$class:'.#{map-get($column, 'class')}';
-		$numerator:map-get($column, 'numerator');
-		$denominator:map-get($column, 'denominator');
-		$width:#{columnWidth($numerator, $denominator, $columnMargin, true)};
-
-		$variables:map-merge($variables, ('--columnIndent#{str-slice($class, 15)}': #{$width}));
-
-		#{$class} {
-			--elementMargin:var(--columnIndent#{str-slice($class, 15)});
-		}
-	}
-
-	:root {
-		@each $key, $value in $variables {
-			#{$key}:#{$value};
 		}
 	}
 

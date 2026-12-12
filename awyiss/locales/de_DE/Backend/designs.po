@@ -3,9 +3,9 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: 0.1.0\n"
+"Project-Id-Version: 0.4.0\n"
 "POT-Creation-Date: 2024-06-04 06:42+0000\n"
-"PO-Revision-Date: 2024-06-04 06:42+0000\n"
+"PO-Revision-Date: 2026-12-12 15:33+0000\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -95,8 +95,14 @@ msgstr "Breakpoint Menü"
 msgid "single_column_breakpoint"
 msgstr "Breakpoint Einspaltigkeit"
 
+msgid "newsletter_single_column_breakpoint"
+msgstr "Breakpoint Newsletter-Einspaltigkeit"
+
 msgid "column_margin"
 msgstr "Spaltenabstand"
+
+msgid "newsletter_column_margin"
+msgstr "Newsletter-Spaltenabstand"
 
 msgid "preview"
 msgstr "Vorschau"

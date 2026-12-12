@@ -29,14 +29,14 @@ final class AwyissColumnSystem extends AbstractColumnSystem {
 	 * @inheritDoc
 	 */
 	public static function getScssFilePaths(): array {
-		$path = APP . implode(DS, ['assets', 'scss', 'Frontend', 'ColumnSystem', 'Awyiss']) . DS;
+		$path = APP . implode(DS, ['assets', 'scss', 'Frontend', 'ColumnSystem']) . DS;
 
 		return [
 			'pre' => [
 				$path . '_helpers.scss',
 			],
 			'post' => [
-				$path . '_content_elements.scss',
+				$path . 'Awyiss' . DS . '_content_elements.scss',
 			],
 		];
 	}

@@ -58,7 +58,7 @@ abstract class AbstractColumnSystem implements ColumnSystemInterface {
 
 		foreach ($indents as $key => $column) {
 			$column = clone $column;
-			$column->setCssClassPrefix('ColumnIndent');
+			$column->setCssClassPrefix($column->getCssClassPrefix() . 'Indent');
 
 			$indents[ $key ] = $column;
 		}

@@ -5,9 +5,10 @@ namespace Awyiss\Test\TestCase\Utility\Content\ColumnSystem;
 
 
 use Awyiss\Test\TestSuite\TestCase;
-use Awyiss\Utility\Content\ColumnSystem\AwyissColumn;
+use Awyiss\Utility\Content\ColumnSystem\TableColumn;
 use Awyiss\Utility\Content\ColumnSystem\TableColumnSystem;
 use PHPUnit\Framework\Attributes\TestWith;
+use RuntimeException;
 
 
 /**
@@ -64,7 +65,7 @@ class TableColumnSystemTest extends TestCase {
 		$columnWidths = TableColumnSystem::getColumnWidths();
 
 		foreach ($columnWidths as $column) {
-			$this->assertInstanceOf(AwyissColumn::class, $column);
+			$this->assertInstanceOf(TableColumn::class, $column);
 		}
 	}
 
@@ -141,9 +142,9 @@ class TableColumnSystemTest extends TestCase {
 	public function testGetColumnIndentsColumnsHaveOffsetCssClassPrefix(): void {
 		$columnIndents = TableColumnSystem::getColumnIndents();
 
-		/** @var AwyissColumn $column */
+		/** @var \Awyiss\Utility\Content\ColumnSystem\TableColumn $column */
 		foreach ($columnIndents as $column) {
-			$this->assertStringStartsWith('ColumnIndent-', $column->getCssClass());
+			$this->assertStringStartsWith('TableColumnIndent-', $column->getCssClass());
 		}
 	}
 
@@ -182,10 +183,22 @@ class TableColumnSystemTest extends TestCase {
 	 * @see \Awyiss\Utility\Content\ColumnSystem\TableColumnSystem::getScssFilePaths()
 	 */
 	public function testGetScssFilePaths(): void {
-		$this->assertSame([
-			'pre' => [],
-			'post' => [],
-		], TableColumnSystem::getScssFilePaths());
+		$filePaths = TableColumnSystem::getScssFilePaths();
+
+		$this->assertArrayHasKey('pre', $filePaths);
+		$this->assertArrayHasKey(0, $filePaths['pre']);
+		$this->assertArrayHasKey('post', $filePaths);
+		$this->assertArrayHasKey(0, $filePaths['post']);
+
+		$this->assertEquals(
+			ROOT . DS . implode(DS, ['awyiss', 'assets', 'scss', 'Frontend', 'ColumnSystem', '_helpers.scss']),
+			$filePaths['pre'][0]
+		);
+
+		$this->assertEquals(
+			ROOT . DS . implode(DS, ['awyiss', 'assets', 'scss', 'Frontend', 'ColumnSystem', 'Table', '_content_elements.scss']),
+			$filePaths['post'][0]
+		);
 	}
 
 
@@ -227,7 +240,7 @@ class TableColumnSystemTest extends TestCase {
 	 * @see \Awyiss\Utility\Content\ColumnSystem\TableColumnSystem::setMaxDenominator()
 	 */
 	public function testSetMaxDenominatorRejectsZero(): void {
-		$this->expectException(\RuntimeException::class);
+		$this->expectException(RuntimeException::class);
 
 		TableColumnSystem::setMaxDenominator(0);
 	}
