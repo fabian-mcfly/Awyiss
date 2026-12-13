@@ -23,34 +23,49 @@ export default class CustomSettings {
 	 */
 	styleFormats = [
 		{
+			internalId: 'text',
 			title: 'Text',
 			items: [
-				{title: 'Hauptfarbe', inline: 'span', classes: 'Textcolor-Main'},
-				{title: 'Kontrastfarbe', inline: 'span', classes: 'Textcolor-Contrast'},
-				{title: 'Großbuchstaben', inline: 'span', classes: 'Uppercase'},
+				{internalId: 'textMainColor', title: 'Hauptfarbe', inline: 'span', classes: 'Textcolor-Main'},
+				{internalId: 'textContrastColor', title: 'Kontrastfarbe', inline: 'span', classes: 'Textcolor-Contrast'},
 				{
+					internalId: 'textAlternativeFont',
+					title: 'Schmuckschrift',
+					selector: 'p, h1, h2, h3, h4, h5, h6, li',
+					classes: 'FontAlternative'
+				},
+				{internalId: 'textUppercase', title: 'Großbuchstaben', inline: 'span', classes: 'Uppercase'},
+				{
+					internalId: 'textSize',
 					title: 'Größe',
 					items: [
-						{title: 'Wie H1', selector: 'p', classes: 'Textsize-LikeH1'},
-						{title: 'Wie H2', selector: 'p', classes: 'Textsize-LikeH2'},
-						{title: 'Wie H3', selector: 'p', classes: 'Textsize-LikeH3'},
-						{title: 'Wie H4', selector: 'p', classes: 'Textsize-LikeH4'}
+						{internalId: 'textSizeLikeH1', title: 'Wie H1', selector: 'p', classes: 'Textsize-LikeH1'},
+						{internalId: 'textSizeLikeH2', title: 'Wie H2', selector: 'p', classes: 'Textsize-LikeH2'},
+						{internalId: 'textSizeLikeH3', title: 'Wie H3', selector: 'p', classes: 'Textsize-LikeH3'},
+						{internalId: 'textSizeLikeH4', title: 'Wie H4', selector: 'p', classes: 'Textsize-LikeH4'}
 					]
 				}
 			]
 		},
 		{
+			internalId: 'images',
 			title: 'Bilder',
 			items: [
-				{title: 'Links vom Text', selector: 'img', classes: 'ImageAlign-Left'},
-				{title: 'Rechts vom Text', selector: 'img', classes: 'ImageAlign-Right'},
+				{internalId: 'imageAlignLeft', title: 'Links vom Text', selector: 'img', classes: 'ImageAlign-Left'},
+				{internalId: 'imageAlignRight', title: 'Rechts vom Text', selector: 'img', classes: 'ImageAlign-Right'},
 			]
 		},
 		{
+			internalId: 'links',
 			title: 'Links',
 			items: [
-				{title: 'Externer Link ohne Icon', selector: 'a[target]', classes: 'NoExternalLinkIcon'},
-				{title: 'Button', selector: 'a, button', classes: 'Button'}
+				{
+					internalId: 'externalLinkWithoutIcon',
+					title: 'Externer Link ohne Icon',
+					selector: 'a[target]',
+					classes: 'NoExternalLinkIcon'
+				},
+				{internalId: 'linkButton', title: 'Button', selector: 'a, button', classes: 'Button'}
 			]
 		}
 	];
@@ -61,19 +76,54 @@ export default class CustomSettings {
 	userLanguage;
 
 	/**
+	 * Applies style restrictions for newsletter content and the optional alternative font.
+	 *
 	 * @param {HTMLElement} element
 	 * @param {string} language
 	 * @param {string} userLanguage
 	 * @param {Object} designVariables
 	 */
 	constructor(element, language, userLanguage, designVariables) {
-		/*
-		 * Insert alternative font at offset 1 in styleFormats[0].items
-		 * if `fontNameAlternative` is set in designVariables and not empty
-		 */
-		if (designVariables.fontNameAlternative) {
-			this.styleFormats[0].items.splice(2, 0, {title: 'Schmuckschrift', selector: 'p, h1, h2, h3, h4, h5, h6, li', classes: 'FontAlternative'});
+		const internalIdsToRemove = [];
+
+		if (!designVariables.fontNameAlternative) {
+			internalIdsToRemove.push('textAlternativeFont');
 		}
+
+		if (element.closest('#NewsletterContentForm')) {
+			internalIdsToRemove.push('images', 'linkButton');
+		}
+
+		this.styleFormats = this.removeStyleFormatsByInternalId(this.styleFormats, internalIdsToRemove);
+	}
+
+	/**
+	 * Removes style formats with matching internal IDs at any nesting level.
+	 *
+	 * @param {Array} styleFormats
+	 * @param {Array} internalIds
+	 * @returns {Array}
+	 */
+	removeStyleFormatsByInternalId(styleFormats, internalIds) {
+		return styleFormats.reduce((filteredStyleFormats, styleFormat) => {
+			if (internalIds.includes(styleFormat.internalId)) {
+				return filteredStyleFormats;
+			}
+
+			if (styleFormat.items) {
+				const items = this.removeStyleFormatsByInternalId(styleFormat.items, internalIds);
+
+				if (!items.length) {
+					return filteredStyleFormats;
+				}
+
+				styleFormat = {...styleFormat, items};
+			}
+
+			filteredStyleFormats.push(styleFormat);
+
+			return filteredStyleFormats;
+		}, []);
 	}
 
 	/**
