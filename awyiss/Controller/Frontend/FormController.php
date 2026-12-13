@@ -304,26 +304,6 @@ class FormController extends AppController {
 
 
 	/**
-	 * Attempt to find the width of the page by
-	 * - checking the view vars for a page width
-	 *
-	 * @param array $options
-	 * @return float|null
-	 */
-	protected function findFullWidth(array $options): ?float {
-		if (isset($options['viewVars']['fullWidth'])) {
-			return (float)$options['viewVars']['fullWidth'];
-		}
-
-		if (isset($options['viewVars']['designSettings']['pageWidth'])) {
-			return (float)$options['viewVars']['designSettings']['pageWidth'];
-		}
-
-		return null;
-	}
-
-
-	/**
 	 * Attempt to find the single column breakpoint by
 	 * - checking the view vars for a single column breakpoint setting
 	 *
