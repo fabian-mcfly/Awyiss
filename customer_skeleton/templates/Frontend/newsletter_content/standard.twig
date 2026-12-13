@@ -24,9 +24,6 @@
 
 #}
 
-{% if not isFirst %}
-	<td class="ColumnSpacer"></td>
-{% endif %}
 
 <td class="{{ newsletterContent.cssClass }}" {{ newsletterContent.data|dataAttr|raw }}
 	id="NewsletterContent{{ newsletterContent.id }}">

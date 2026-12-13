@@ -55,7 +55,8 @@ $variables:();
 	:is(
 		.ContentElement,
 		.FormElement,
-		.GlobalContentElement
+		.GlobalContentElement,
+		.NewsletterContentElement
 	) {
 		width:var(--elementWidth, 100%);
 		margin-left:var(--elementMargin);
@@ -80,7 +81,7 @@ $variables:();
 		}
 
 		&.Centered {
-			&:last-of-type & {
+			&:last-of-type {
 				&:first-of-type {
 					margin-inline:auto;
 				}
@@ -107,7 +108,12 @@ $variables:();
 				}
 			}
 
-			~ .ContentElement {
+			~ :is(
+				.ContentElement,
+				.FormElement,
+				.GlobalContentElement,
+				.NewsletterContentElement
+			) {
 				&:last-child {
 					@media screen and (width > $singleColumnBreakpoint) {
 						margin-left:0;

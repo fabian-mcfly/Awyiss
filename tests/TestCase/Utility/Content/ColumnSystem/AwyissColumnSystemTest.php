@@ -173,6 +173,29 @@ class AwyissColumnSystemTest extends TestCase {
 
 	/**
 	 * @return void
+	 * @see \Awyiss\Utility\Content\ColumnSystem\AwyissColumnSystem::rendersStructuralIndents()
+	 */
+	public function testRendersStructuralIndentsReturnsFalse(): void {
+		$this->assertFalse(AwyissColumnSystem::rendersStructuralIndents());
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Utility\Content\ColumnSystem\AwyissColumnSystem::renderElementPrefix()
+	 */
+	public function testRenderElementPrefixReturnsEmptyString(): void {
+		$indent = AwyissColumnSystem::getColumnIndents()['1/2'];
+
+		$this->assertSame('', AwyissColumnSystem::renderElementPrefix(null, true));
+		$this->assertSame('', AwyissColumnSystem::renderElementPrefix(null, false));
+		$this->assertSame('', AwyissColumnSystem::renderElementPrefix($indent, true));
+		$this->assertSame('', AwyissColumnSystem::renderElementPrefix($indent, false));
+	}
+
+
+	/**
+	 * @return void
 	 * @see \Awyiss\Utility\Content\ColumnSystem\AwyissColumnSystem::getName()
 	 */
 	public function testGetNameReturnsAwyiss(): void {

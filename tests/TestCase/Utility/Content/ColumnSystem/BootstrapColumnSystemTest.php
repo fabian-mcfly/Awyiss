@@ -147,6 +147,29 @@ class BootstrapColumnSystemTest extends TestCase {
 
 	/**
 	 * @return void
+	 * @see \Awyiss\Utility\Content\ColumnSystem\BootstrapColumnSystem::rendersStructuralIndents()
+	 */
+	public function testRendersStructuralIndentsReturnsFalse(): void {
+		$this->assertFalse(BootstrapColumnSystem::rendersStructuralIndents());
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Utility\Content\ColumnSystem\BootstrapColumnSystem::renderElementPrefix()
+	 */
+	public function testRenderElementPrefixReturnsEmptyString(): void {
+		$indent = BootstrapColumnSystem::getColumnIndents()['1/12'];
+
+		$this->assertSame('', BootstrapColumnSystem::renderElementPrefix(null, true));
+		$this->assertSame('', BootstrapColumnSystem::renderElementPrefix(null, false));
+		$this->assertSame('', BootstrapColumnSystem::renderElementPrefix($indent, true));
+		$this->assertSame('', BootstrapColumnSystem::renderElementPrefix($indent, false));
+	}
+
+
+	/**
+	 * @return void
 	 * @see \Awyiss\Utility\Content\ColumnSystem\BootstrapColumnSystem::getName()
 	 */
 	public function testGetNameReturnsBootstrap(): void {

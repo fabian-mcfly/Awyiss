@@ -33,6 +33,24 @@ final class TableColumnSystem extends AbstractColumnSystem {
 	/**
 	 * @inheritDoc
 	 */
+	public static function rendersStructuralIndents(): bool {
+		return true;
+	}
+
+
+	/**
+	 * @inheritDoc
+	 */
+	public static function renderElementPrefix(?ColumnInterface $indent, bool $isFirst): string {
+		$prefix = $isFirst ? '' : '<td class="ColumnSpacer"></td>';
+
+		return $indent ? $prefix . sprintf('<td class="%s"></td>', $indent->getCssClass()) : $prefix;
+	}
+
+
+	/**
+	 * @inheritDoc
+	 */
 	public static function getScssFilePaths(): array {
 		$path = APP . implode(DS, ['assets', 'scss', 'Frontend', 'ColumnSystem']) . DS;
 

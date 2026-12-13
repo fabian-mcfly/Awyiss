@@ -71,6 +71,22 @@ abstract class AbstractColumnSystem implements ColumnSystemInterface {
 	/**
 	 * @inheritDoc
 	 */
+	public static function rendersStructuralIndents(): bool {
+		return false;
+	}
+
+
+	/**
+	 * @inheritDoc
+	 */
+	public static function renderElementPrefix(?ColumnInterface $indent, bool $isFirst): string {
+		return '';
+	}
+
+
+	/**
+	 * @inheritDoc
+	 */
 	public static function getMaxDenominator(): int {
 		return static::$maxDenominator;
 	}

@@ -24,9 +24,6 @@
 
 #}{% endverbatim %}
 
-{% verbatim %}{% if not isFirst %}{% endverbatim %}
-	<td class="ColumnSpacer"></td>
-{% verbatim %}{% endif %}{% endverbatim %}
 
 <td class="{% verbatim %}{{ newsletterContent.cssClass }}{% endverbatim %}"{% verbatim %} {{ newsletterContent.data|dataAttr|raw }}{% endverbatim %}
 	id="NewsletterContent{% verbatim %}{{ newsletterContent.id }}{% endverbatim %}">

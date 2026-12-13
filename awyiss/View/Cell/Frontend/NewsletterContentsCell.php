@@ -194,11 +194,17 @@ class NewsletterContentsCell extends Cell {
 			->helpers()
 			->get('Media')
 			->mediaRenderOptions(
-				baseWidth: $this->getView()->get('fullWidth', 1920),
+				baseWidth: $this->getView()->get('newsletterFullWidth', $this->getView()->get('fullWidth', 1920)),
 				breakpoints: Configure::read('Awyiss.Media.Frontend.defaultBreakpoints', []),
 				columnWidth: $entity->realColumnWidth,
+				lazyload: false,
 				selector: '#NewsletterContent' . $entity->id,
-				singleColumnBreakpoint: $this->getView()->get('singleColumnBreakpoint'),
+				singleColumnBreakpoint: $this
+					->getView()
+					->get(
+						'newsletterSingleColumnBreakpoint',
+						$this->getView()->get('singleColumnBreakpoint')
+					),
 			)
 		;
 
@@ -209,14 +215,18 @@ class NewsletterContentsCell extends Cell {
 		$this->parseWidgets($entity, $mediaRenderOptions);
 
 		$fullWidthMissingWarning = '';
-		if (!$this->getView()->get('fullWidth')) {
-			$fullWidthMissingWarning = '<!-- Full width is missing. Please add the `fullWidth`-option to the newsletter contents cell. -->';
+		if (!$this->getView()->get('newsletterFullWidth', $this->getView()->get('fullWidth'))) {
+			$fullWidthMissingWarning = '<!-- Full width is missing. Please add the `newsletterFullWidth`- or `fullWidth`-option to the'
+				. ' newsletter contents cell. -->'
+			;
 		}
 
 		/** @var \Awyiss\View\FrontendView $view */
 		$view = $this->getView();
+		$columnSystemClass = $this->getColumnSystemClass($entity);
+		$prefix = $columnSystemClass::renderElementPrefix($entity->column['indent'], $isFirst);
 
-		$result = $fullWidthMissingWarning . $view->newsletterContent($entity->newsletterContentTemplate->fileName, [
+		$result = $fullWidthMissingWarning . $prefix . $view->newsletterContent($entity->newsletterContentTemplate->fileName, [
 			'newsletterContent' => $entity,
 			'children' => $children,
 			'isFirst' => $isFirst,

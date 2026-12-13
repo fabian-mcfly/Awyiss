@@ -55,4 +55,22 @@ interface ColumnSystemInterface {
 	 * @return array{pre: string[], post: string[]} The SCSS file paths
 	 */
 	public static function getScssFilePaths(): array;
+
+
+	/**
+	 * Returns whether indents are rendered as structural elements instead of CSS classes.
+	 *
+	 * @return bool
+	 */
+	public static function rendersStructuralIndents(): bool;
+
+
+	/**
+	 * Renders the markup before a content element in its row.
+	 *
+	 * @param \Awyiss\Utility\Content\ColumnSystem\ColumnInterface|null $indent
+	 * @param bool $isFirst Whether the element is the first element in the current row.
+	 * @return string
+	 */
+	public static function renderElementPrefix(?ColumnInterface $indent, bool $isFirst): string;
 }

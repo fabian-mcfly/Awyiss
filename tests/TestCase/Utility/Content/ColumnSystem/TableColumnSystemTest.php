@@ -171,6 +171,64 @@ class TableColumnSystemTest extends TestCase {
 
 	/**
 	 * @return void
+	 * @see \Awyiss\Utility\Content\ColumnSystem\TableColumnSystem::rendersStructuralIndents()
+	 */
+	public function testRendersStructuralIndentsReturnsTrue(): void {
+		$this->assertTrue(TableColumnSystem::rendersStructuralIndents());
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Utility\Content\ColumnSystem\TableColumnSystem::renderElementPrefix()
+	 */
+	public function testRenderElementPrefixReturnsEmptyStringForFirstElementWithoutIndent(): void {
+		$this->assertSame('', TableColumnSystem::renderElementPrefix(null, true));
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Utility\Content\ColumnSystem\TableColumnSystem::renderElementPrefix()
+	 */
+	public function testRenderElementPrefixReturnsColumnSpacerForNonFirstElementWithoutIndent(): void {
+		$this->assertSame(
+			'<td class="ColumnSpacer"></td>',
+			TableColumnSystem::renderElementPrefix(null, false)
+		);
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Utility\Content\ColumnSystem\TableColumnSystem::renderElementPrefix()
+	 */
+	public function testRenderElementPrefixReturnsIndentCellForFirstElementWithIndent(): void {
+		$indent = TableColumnSystem::getColumnIndents()['1/2'];
+
+		$this->assertSame(
+			'<td class="TableColumnIndent-50"></td>',
+			TableColumnSystem::renderElementPrefix($indent, true)
+		);
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Utility\Content\ColumnSystem\TableColumnSystem::renderElementPrefix()
+	 */
+	public function testRenderElementPrefixReturnsSpacerAndIndentCellForNonFirstElementWithIndent(): void {
+		$indent = TableColumnSystem::getColumnIndents()['1/2'];
+
+		$this->assertSame(
+			'<td class="ColumnSpacer"></td><td class="TableColumnIndent-50"></td>',
+			TableColumnSystem::renderElementPrefix($indent, false)
+		);
+	}
+
+
+	/**
+	 * @return void
 	 * @see \Awyiss\Utility\Content\ColumnSystem\TableColumnSystem::getName()
 	 */
 	public function testGetNameReturnsTable(): void {

@@ -27,7 +27,7 @@ $variables:();
 	$variables:map-merge($variables, ('--#{$columnIndentVariableName}#{str-slice($class, 20)}': #{$width}));
 
 	#{$class} {
-		--elementMargin:var(--#{$columnIndentVariableName}#{str-slice($class, 20)});
+		width:var(--#{$columnIndentVariableName}#{str-slice($class, 20)});
 	}
 }
 
@@ -50,7 +50,12 @@ $variables:();
 				&,
 				& > tbody,
 				& > tbody > tr,
-				& > tbody > tr > :is(.ContentElement, .NewsletterContentElement)
+				& > tbody > tr > :is(
+					.ContentElement,
+					.FormElement,
+					.GlobalContentElement,
+					.NewsletterContentElement
+				)
 			) {
 				display:block;
 				width:100%;
@@ -65,6 +70,8 @@ $variables:();
 			> tr {
 				> :is(
 					.ContentElement,
+					.FormElement,
+					.GlobalContentElement,
 					.NewsletterContentElement,
 					.ColumnSpacer,
 					.RowFiller
@@ -85,7 +92,12 @@ $variables:();
 	}
 
 
-	:is(.ContentElement, .NewsletterContentElement) {
+	:is(
+		.ContentElement,
+		.FormElement,
+		.GlobalContentElement,
+		.NewsletterContentElement
+	) {
 		width:var(--elementWidth, 100%);
 		position:relative;
 

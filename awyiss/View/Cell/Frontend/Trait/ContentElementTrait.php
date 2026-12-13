@@ -385,7 +385,7 @@ trait ContentElementTrait {
 
 	/**
 	 * Set the cssClass property
-	 * Each element gets a css class based on its template, column width and indent,
+	 * Each element gets a css class based on its template, column width and non-table indent,
 	 * as well as the cssClass property set in the database.
 	 *
 	 * @param \Awyiss\Model\Entity $entity
@@ -439,8 +439,9 @@ trait ContentElementTrait {
 			$entity->cssClass .= ' GlobalContent-' . Inflector::ucparts(Inflector::underscore($entity->identifier), false);
 		}
 
-		if ($entity->column['indent']) {
-			$entity->cssClass .= ' ' . $entity->column['indent']?->getCssClass();
+		$columnSystemClass = $this->getColumnSystemClass($entity);
+		if ($entity->column['indent'] && !$columnSystemClass::rendersStructuralIndents()) {
+			$entity->cssClass .= ' ' . $entity->column['indent']->getCssClass();
 		}
 
 		if ($entity->columnRtl ?? false) {
@@ -464,6 +465,27 @@ trait ContentElementTrait {
 		) {
 			$entity->cssClass .= ' ' . FrontendView::getPreviewModeElementClass();
 		}
+	}
+
+
+	/**
+	 * Returns the ColumnSystem class configured for an entity type.
+	 *
+	 * @param \Awyiss\Model\Entity $entity
+	 * @return class-string<\Awyiss\Utility\Content\ColumnSystem\ColumnSystemInterface>
+	 */
+	protected function getColumnSystemClass(Entity $entity): string {
+		$tableAlias = match (true) {
+			$entity instanceof Content => 'Contents',
+			$entity instanceof FormElement => 'FormElements',
+			$entity instanceof GlobalContent => 'GlobalContents',
+			$entity instanceof NewsletterContent => 'NewsletterContents',
+		};
+
+		/** @var \Awyiss\Model\Table $table */
+		$table = $this->fetchTable($tableAlias);
+
+		return $table->getColumnSystemClass();
 	}
 
 
