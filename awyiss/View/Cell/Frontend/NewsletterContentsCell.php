@@ -196,16 +196,14 @@ class NewsletterContentsCell extends Cell {
 		);
 
 		/** @var \Awyiss\Utility\Media\MediaRenderOptions $mediaRenderOptions */
+		$mediaViewValues = $this->getNewsletterMediaViewValues();
 		$mediaRenderOptionsOptions = [
-			'baseWidth' => $this->getView()->get('newsletterFullWidth', $this->getView()->get('fullWidth', 1920)),
+			'baseWidth' => $mediaViewValues['baseWidth'],
 			'breakpoints' => Configure::read('Awyiss.Media.Frontend.defaultBreakpoints', []),
 			'columnWidth' => $entity->realColumnWidth,
 			'lazyload' => false,
 			'selector' => '#NewsletterContent' . $entity->id,
-			'singleColumnBreakpoint' => $this->getView()->get(
-				'newsletterSingleColumnBreakpoint',
-				$this->getView()->get('singleColumnBreakpoint')
-			),
+			'singleColumnBreakpoint' => $mediaViewValues['singleColumnBreakpoint'],
 		];
 
 		$mediaRenderOptions = $this->mediaRenderOptions instanceof MediaRenderOptions
@@ -224,9 +222,10 @@ class NewsletterContentsCell extends Cell {
 		$this->parseWidgets($entity, $mediaRenderOptions);
 
 		$fullWidthMissingWarning = '';
-		if (!$this->getView()->get('newsletterFullWidth', $this->getView()->get('fullWidth'))) {
-			$fullWidthMissingWarning = '<!-- Full width is missing. Please add the `newsletterFullWidth`- or `fullWidth`-option to the'
-				. ' newsletter contents cell. -->'
+		if (!$mediaViewValues['configuredFullWidth']) {
+			$widthOption = $mediaViewValues['isEmail'] ? '`newsletterFullWidth`- or `fullWidth`' : '`fullWidth`';
+			$fullWidthMissingWarning = '<!-- Full width is missing. Please add the ' . $widthOption . '-option'
+				. ' to the newsletter contents cell. -->'
 			;
 		}
 
@@ -245,6 +244,28 @@ class NewsletterContentsCell extends Cell {
 		DebugTimer::stop('NewsletterContentsCell::renderElement' . $entity->id);
 
 		return $result;
+	}
+
+
+	/**
+	 * Selects media-related view values according to the active newsletter rendering mode.
+	 *
+	 * Newsletter-specific values are only meaningful for e-mail rendering; all other modes must use the regular values.
+	 *
+	 * @return array{baseWidth: mixed, configuredFullWidth: mixed, singleColumnBreakpoint: mixed, isEmail: bool}
+	 */
+	protected function getNewsletterMediaViewValues(): array {
+		$view = $this->getView();
+		$isEmail = $view->get('newsletterViewMode') === 'email';
+		$widthKey = $isEmail ? 'newsletterFullWidth' : 'fullWidth';
+		$breakpointKey = $isEmail ? 'newsletterSingleColumnBreakpoint' : 'singleColumnBreakpoint';
+
+		return [
+			'baseWidth' => $view->get($widthKey, $view->get('fullWidth', 1920)),
+			'configuredFullWidth' => $view->get($widthKey, $view->get('fullWidth')),
+			'singleColumnBreakpoint' => $view->get($breakpointKey, $view->get('singleColumnBreakpoint')),
+			'isEmail' => $isEmail,
+		];
 	}
 
 
@@ -335,5 +356,32 @@ class NewsletterContentsCell extends Cell {
 		]);
 
 		return $query;
+	}
+
+
+	/**
+	 * Attempt to find the width of the page by
+	 * - checking the view vars for a page width
+	 *
+	 * @param array $options
+	 * @return float|null
+	 */
+	protected function findFullWidth(array $options): ?float {
+		if (!empty($options['viewVars']['fullWidth'])) {
+			return (float)$options['viewVars']['fullWidth'];
+		}
+
+		if (
+			!empty($options['viewVars']['designSettings']['newsletterPageWidth'])
+			&& ($options['viewVars']['newsletterViewMode'] ?? null) === 'email'
+		) {
+			return (float)$options['viewVars']['designSettings']['newsletterPageWidth'];
+		}
+
+		if (!empty($options['viewVars']['designSettings']['pageWidth'])) {
+			return (float)$options['viewVars']['designSettings']['pageWidth'];
+		}
+
+		return null;
 	}
 }

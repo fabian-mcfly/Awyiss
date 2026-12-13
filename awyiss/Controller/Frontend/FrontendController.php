@@ -250,6 +250,7 @@ class FrontendController extends AppController {
 		// Default to a different layout when the page was requested with the view = email parameter
 		if ($this->getRequest()->getQuery('view') === 'email') {
 			$this->viewBuilder()->setLayout('email/newsletter');
+			$this->viewBuilder()->setVar('newsletterViewMode', 'email');
 		}
 		else {
 			$this->viewBuilder()->setLayout('newsletter');
