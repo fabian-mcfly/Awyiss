@@ -46,6 +46,12 @@ class MenuCell extends Cell {
 		],
 	];
 	/**
+	 * Whether to render the submenu trigger and inputs
+	 *
+	 * @var bool $renderSubmenuTrigger
+	 */
+	protected bool $renderSubmenuTrigger = true;
+	/**
 	 * Options for the display method
 	 *
 	 * @var array $options
@@ -67,6 +73,10 @@ class MenuCell extends Cell {
 
 		if ($this->isPreview()) {
 			$this->rendererOptions['activeOnly'] = false;
+		}
+
+		if (isset($this->args['options']['renderSubmenuTrigger'])) {
+			$this->renderSubmenuTrigger = (bool)$this->args['options']['renderSubmenuTrigger'];
 		}
 	}
 
@@ -297,7 +307,7 @@ class MenuCell extends Cell {
 		$data['id'] = $data['item']->identifier;
 		$data['identifier'] = Inflector::ucparts($data['title'], false);
 
-		if (!empty($data['children'])) {
+		if ($this->renderSubmenuTrigger && !empty($data['children'])) {
 			$data['submenuTrigger'] = '<input type="checkbox" id="SubmenuTrigger-' . $data['id'] . '" class="SubmenuTrigger Level'
 				. $data['level'] . '" />'
 				. PHP_EOL

@@ -578,6 +578,25 @@ class MenuCellTest extends TestCase {
 	 * @return void
 	 * @see \Awyiss\View\Cell\Frontend\MenuCell::display()
 	 */
+	public function testDisplayWithoutSubmenuTrigger(): void {
+		$output = (string)$this->cell('Frontend/Menu', [
+			'main',
+			'de',
+			$this->view,
+			'options' => [
+				'renderSubmenuTrigger' => false,
+			],
+		]);
+
+		$this->assertStringContainsString('Level2', $output);
+		$this->assertStringNotContainsString('SubmenuTrigger', $output);
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\View\Cell\Frontend\MenuCell::display()
+	 */
 	public function testDisplayUsesCustomerClasses(): void {
 		$cell = $this->cell('Frontend/Menu', [
 			'main',
