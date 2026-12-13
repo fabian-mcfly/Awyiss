@@ -135,6 +135,8 @@ class ScssVariableProviderTest extends TestCase {
 			'columnMargin',
 			'menuBreakpoint',
 			'singleColumnBreakpoint',
+			'newsletterPageWidth',
+			'newsletterPagePadding',
 			'newsletterColumnMargin',
 			'newsletterSingleColumnBreakpoint',
 			'exampleFunction',
@@ -166,6 +168,8 @@ class ScssVariableProviderTest extends TestCase {
 		$this->assertInstanceOf(NumberExpression::class, $internalVariables['columnMargin']);
 		$this->assertInstanceOf(NumberExpression::class, $internalVariables['menuBreakpoint']);
 		$this->assertInstanceOf(NumberExpression::class, $internalVariables['singleColumnBreakpoint']);
+		$this->assertInstanceOf(NumberExpression::class, $internalVariables['newsletterPageWidth']);
+		$this->assertInstanceOf(NumberExpression::class, $internalVariables['newsletterPagePadding']);
 		$this->assertInstanceOf(NumberExpression::class, $internalVariables['newsletterColumnMargin']);
 		$this->assertInstanceOf(NumberExpression::class, $internalVariables['newsletterSingleColumnBreakpoint']);
 		$this->assertInstanceOf(FunctionExpression::class, $internalVariables['exampleFunction']);
@@ -183,9 +187,9 @@ class ScssVariableProviderTest extends TestCase {
 			'variableIsBlocklisted',
 			'mergeOptions',
 		])->getMock();
-		$scssVariableProvider->expects($this->exactly(29))->method('variableIsBlocklisted')->willReturn(false);
-		$scssVariableProvider->expects($this->exactly(29))->method('normalizeValue')->willReturn([]);
-		$scssVariableProvider->expects($this->exactly(29))->method('mergeOptions')->willReturn([]);
+		$scssVariableProvider->expects($this->exactly(31))->method('variableIsBlocklisted')->willReturn(false);
+		$scssVariableProvider->expects($this->exactly(31))->method('normalizeValue')->willReturn([]);
+		$scssVariableProvider->expects($this->exactly(31))->method('mergeOptions')->willReturn([]);
 
 		$internalVariables = $scssVariableProvider->getNormalizedInternalVariables();
 
@@ -215,6 +219,8 @@ class ScssVariableProviderTest extends TestCase {
 			'columnMargin',
 			'menuBreakpoint',
 			'singleColumnBreakpoint',
+			'newsletterPageWidth',
+			'newsletterPagePadding',
 			'newsletterColumnMargin',
 			'newsletterSingleColumnBreakpoint',
 			'exampleFunction',

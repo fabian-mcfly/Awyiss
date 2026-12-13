@@ -95,6 +95,12 @@ msgstr "Breakpoint menu"
 msgid "single_column_breakpoint"
 msgstr "Breakpoint single column"
 
+msgid "newsletter_page_width"
+msgstr "Newsletter width"
+
+msgid "newsletter_page_padding"
+msgstr "Newsletter padding"
+
 msgid "newsletter_single_column_breakpoint"
 msgstr "Breakpoint newsletter single column"
 

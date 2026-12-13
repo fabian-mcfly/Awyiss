@@ -30,8 +30,10 @@ $columnMargin:3% !default;
 $menuBreakpoint:768px !default;
 $singleColumnBreakpoint:860px !default;
 
-$newsletterColumnMargin:3% !default;
-$newsletterSingleColumnBreakpoint:640px !default;
+//$newsletterPageWidth:860px !default;
+//$newsletterPagePadding:30px !default;
+//newsletterColumnMargin:3% !default;
+//newsletterSingleColumnBreakpoint:640px !default;
 
 :root {
 	--fontNameMain:'#{inspect($fontNameMain)}';
@@ -70,11 +72,14 @@ $newsletterSingleColumnBreakpoint:640px !default;
 	--headerHeight:80px;
 	--menuBreakpoint:#{$menuBreakpoint};
 	--singleColumnBreakpoint:#{$singleColumnBreakpoint};
-	--newsletterSingleColumnBreakpoint:#{$newsletterSingleColumnBreakpoint};
 	--columnMargin:#{$columnMargin};
-	--newsletterColumnMargin:#{$newsletterColumnMargin};
 	--contentRowGap:calc(var(--lineHeightMain) * 2);
 	--formRowGap:calc(var(--lineHeightMain) * .5);
+
+	//--newsletterPageWidth:#{$newsletterPageWidth};
+	//--newsletterPagePadding:#{$newsletterPagePadding};
+	//--newsletterSingleColumnBreakpoint:#{$newsletterSingleColumnBreakpoint};
+	//--newsletterColumnMargin:#{$newsletterColumnMargin};
 
 	@media (width <= $pageWidth) {
 		--pagePadding:#{$pagePadding};
