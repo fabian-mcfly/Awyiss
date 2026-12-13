@@ -7,6 +7,7 @@ namespace Awyiss\Test\TestCase\View\Cell\Frontend;
 use Awyiss\Awyiss;
 use Awyiss\Middleware\LocaleMiddleware;
 use Awyiss\Test\TestSuite\TestCase;
+use Awyiss\Utility\Media\MediaRenderOptions;
 use Awyiss\View\FrontendView;
 use Cake\Core\Configure;
 use Cake\Http\Response;
@@ -171,6 +172,33 @@ class FormCellTest extends TestCase {
 		$this->assertStringContainsString('<picture>', $output);
 		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].avif"', $output);
 		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].avif"', $output);
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\View\Cell\Frontend\FormCell::display()
+	 * @noinspection HtmlUnknownTarget
+	 * @noinspection HtmlRequiredAltAttribute
+	 */
+	public function testDisplayUsesPassedMediaRenderOptions(): void {
+		$page = $this->getTableLocator()->get('Pages')->get(1);
+
+		$this->request = $this->request->withParam('formEntry', 'aa43b23308dd6bdff9edb15deb2b3b41');
+
+		$output = (string)$this->cell('Frontend/Form', [
+			1,
+			$page,
+			$this->view,
+			[
+				'fullWidth' => 1440.00,
+				'singleColumnBreakpoint' => 768.00,
+				'mediaRenderOptions' => new MediaRenderOptions(lazyload: false),
+			],
+		]);
+
+		$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1440].avif"', $output);
+		$this->assertStringNotContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].avif"', $output);
 	}
 
 

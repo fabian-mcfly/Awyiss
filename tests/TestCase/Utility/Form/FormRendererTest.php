@@ -11,6 +11,7 @@ use Awyiss\Model\Entity\FormEntry;
 use Awyiss\Routing\Router;
 use Awyiss\Test\TestSuite\TestCase;
 use Awyiss\Utility\Form\FormRenderer;
+use Awyiss\Utility\Media\MediaRenderOptions;
 use Awyiss\View\FrontendView;
 use Cake\Http\Exception\RedirectException;
 use Cake\Http\ServerRequest;
@@ -690,6 +691,36 @@ class FormRendererTest extends TestCase {
 			'<noscript><img src="_resized/dummypath/logo-awyiss-[w576].avif" srcset="_resized/dummypath/logo-awyiss-[w1152].avif 2x" alt="logo-awyiss.png"',
 			$formBody
 		);
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Utility\Form\FormRenderer::getFormBody()
+	 * @see \Awyiss\Utility\Form\FormRenderer::renderElement()
+	 * @throws \Exception
+	 * @throws \ReflectionException
+	 * @noinspection HtmlUnknownTarget
+	 */
+	public function testGetFormBodyUsesPassedMediaRenderOptions(): void {
+		$renderer = $this
+			->getStubBuilder(FormRenderer::class)
+			->onlyMethods(['isPreview'])
+			->setConstructorArgs([$this->view, new MediaRenderOptions(lazyload: false)])
+			->getStub()
+		;
+		$renderer->method('isPreview')->willReturn(true);
+
+		$renderer->initForm(1, []);
+		$renderer->process();
+
+		$formBody = $renderer->getFormBody([
+			'fullWidth' => 1440.00,
+		]);
+
+		$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1152].avif"', $formBody);
+		$this->assertStringNotContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1152].avif"', $formBody);
+		$this->assertStringNotContainsString('data-srcset=', $formBody);
 	}
 
 

@@ -865,6 +865,30 @@ class GlobalContentsCellTest extends TestCase {
 
 	/**
 	 * @return void
+	 * @see \Awyiss\View\Cell\Frontend\GlobalContentsCell::renderElement()
+	 * @noinspection HtmlRequiredAltAttribute
+	 * @noinspection HtmlUnknownTarget
+	 */
+	public function testUsesPassedMediaRenderOptions(): void {
+		$output = (string)$this->cell('Frontend/GlobalContents', [
+			'inlineImg',
+			$this->view,
+			[
+				'fullWidth' => 1440.00,
+				'singleColumnBreakpoint' => 768.00,
+				'mediaRenderOptions' => new MediaRenderOptions(lazyload: false),
+			],
+		]);
+
+		$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1152].avif"', $output);
+		$this->assertStringNotContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1152].avif"', $output);
+		$this->assertStringContainsString('<source media="(width <= 768px)" srcset=', $output);
+		$this->assertStringNotContainsString('data-srcset=', $output);
+	}
+
+
+	/**
+	 * @return void
 	 * @see \Awyiss\View\Cell\Frontend\GlobalContentsCell::parseWidgets()
 	 * @throws \PHPUnit\Framework\MockObject\Exception
 	 * @throws \Exception

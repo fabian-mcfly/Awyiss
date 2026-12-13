@@ -8,6 +8,7 @@ use Awyiss\Core\App;
 use Awyiss\Model\Entity;
 use Awyiss\Model\Entity\Page;
 use Awyiss\Utility\DebugTimer;
+use Awyiss\Utility\Media\MediaRenderOptions;
 use Awyiss\View\Cell\Frontend\Trait\ContentElementTrait;
 use Awyiss\View\Cell\Frontend\Trait\RedirectAwareTrait;
 use Awyiss\View\Cell\Frontend\Trait\RenderTrimmedTrait;
@@ -54,7 +55,11 @@ class FormCell extends Cell {
 		/** @var class-string<\Awyiss\Utility\Form\FormRenderer> $className */
 		$className = App::className('FormRenderer', 'Utility/Form');
 
-		$formRenderer = new $className($this->createView('Frontend'));
+		$mediaRenderOptions = $options['mediaRenderOptions'] ?? null;
+		$formRenderer = new $className(
+			$this->createView('Frontend'),
+			$mediaRenderOptions instanceof MediaRenderOptions ? $mediaRenderOptions : null,
+		);
 
 		$formRenderer->initForm(
 			$identifier,

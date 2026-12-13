@@ -7,6 +7,7 @@ namespace Awyiss\View\Cell\Frontend;
 use Awyiss\Model\Entity;
 use Awyiss\Model\Entity\GlobalContent;
 use Awyiss\Utility\DebugTimer;
+use Awyiss\Utility\Media\MediaRenderOptions;
 use Awyiss\View\Cell\Frontend\Trait\ContentElementTrait;
 use Awyiss\View\Cell\Frontend\Trait\PreviewTrait;
 use Awyiss\View\Cell\Frontend\Trait\RedirectAwareTrait;
@@ -31,6 +32,12 @@ class GlobalContentsCell extends Cell {
 
 
 	/**
+	 * @var \Awyiss\Utility\Media\MediaRenderOptions|null
+	 */
+	protected ?MediaRenderOptions $mediaRenderOptions = null;
+
+
+	/**
 	 * @param string $identifier
 	 * @param \Awyiss\View\FrontendView $view
 	 * @param array $options
@@ -46,6 +53,8 @@ class GlobalContentsCell extends Cell {
 		$this->View = $view;
 
 		$options = $this->initCellOptions($options);
+		$mediaRenderOptions = $options['mediaRenderOptions'] ?? null;
+		$this->mediaRenderOptions = $mediaRenderOptions instanceof MediaRenderOptions ? $mediaRenderOptions : null;
 		$options['viewVars']['identifier'] = $identifier;
 
 		$globalContents = $this->getThreadedGlobalContents($identifier, $this->isPreview());
@@ -110,17 +119,21 @@ class GlobalContentsCell extends Cell {
 		 * @var \Awyiss\Utility\Media\MediaRenderOptions $mediaRenderOptions
 		 * @noinspection PhpPossiblePolymorphicInvocationInspection
 		 */
-		$mediaRenderOptions = $this
-			->getView()
-			->helpers()
-			->get('Media')
-			->mediaRenderOptions(
-				baseWidth: $this->getView()->get('fullWidth', 1920),
-				breakpoints: Configure::read('Awyiss.Media.Frontend.defaultBreakpoints', []),
-				columnWidth: $entity->realColumnWidth,
-				selector: '#GlobalContent' . $entity->id,
-				singleColumnBreakpoint: $this->getView()->get('singleColumnBreakpoint'),
-			)
+		$mediaRenderOptionsOptions = [
+			'baseWidth' => $this->getView()->get('fullWidth', 1920),
+			'breakpoints' => Configure::read('Awyiss.Media.Frontend.defaultBreakpoints', []),
+			'columnWidth' => $entity->realColumnWidth,
+			'selector' => '#GlobalContent' . $entity->id,
+			'singleColumnBreakpoint' => $this->getView()->get('singleColumnBreakpoint'),
+		];
+
+		$mediaRenderOptions = $this->mediaRenderOptions instanceof MediaRenderOptions
+			? $this->mediaRenderOptions->with($mediaRenderOptionsOptions)
+			: $this
+				->getView()
+				->helpers()
+				->get('Media')
+				->mediaRenderOptions(...$mediaRenderOptionsOptions)
 		;
 
 		// Parse the Awyiss image tags

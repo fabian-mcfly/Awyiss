@@ -14,6 +14,7 @@ use Awyiss\Model\Entity\Page;
 use Awyiss\Routing\Router;
 use Awyiss\Utility\DebugTimer;
 use Awyiss\Utility\Inflector;
+use Awyiss\Utility\Media\MediaRenderOptions;
 use Awyiss\View\Cell\Frontend\Trait\ContentElementTrait;
 use Awyiss\View\Cell\Frontend\Trait\PreviewTrait;
 use Awyiss\View\FrontendView;
@@ -49,13 +50,19 @@ class FormRenderer {
 	 * @var \Awyiss\Model\Entity\Page|null $page
 	 */
 	protected ?Page $page = null;
+	/**
+	 * @var \Awyiss\Utility\Media\MediaRenderOptions|null
+	 */
+	protected ?MediaRenderOptions $mediaRenderOptions = null;
 
 
 	/**
 	 * @param \Awyiss\View\FrontendView $view
+	 * @param \Awyiss\Utility\Media\MediaRenderOptions|null $mediaRenderOptions
 	 */
-	public function __construct(FrontendView $view) {
+	public function __construct(FrontendView $view, ?MediaRenderOptions $mediaRenderOptions = null) {
 		$this->View = $view;
+		$this->mediaRenderOptions = $mediaRenderOptions;
 	}
 
 
@@ -355,18 +362,22 @@ class FormRenderer {
 
 		/**
 		 * @var \Awyiss\Utility\Media\MediaRenderOptions $mediaRenderOptions
-		 * @noinspection PhpPossiblePolymorphicInvocationInspection
 		 */
-		$mediaRenderOptions = $this->View
-			->helpers()
-			->get('Media')
-			->mediaRenderOptions(
-				baseWidth: $this->View->get('fullWidth', 1920),
-				breakpoints: Configure::read('Awyiss.Media.Frontend.defaultBreakpoints', []),
-				columnWidth: $entity->realColumnWidth,
-				selector: '#FormElement' . $entity->id,
-				singleColumnBreakpoint: $this->View->get('singleColumnBreakpoint'),
-			)
+		$mediaRenderOptionsOptions = [
+			'baseWidth' => $this->View->get('fullWidth', 1920),
+			'breakpoints' => Configure::read('Awyiss.Media.Frontend.defaultBreakpoints', []),
+			'columnWidth' => $entity->realColumnWidth,
+			'selector' => '#FormElement' . $entity->id,
+			'singleColumnBreakpoint' => $this->View->get('singleColumnBreakpoint'),
+		];
+
+		/** @noinspection PhpPossiblePolymorphicInvocationInspection */
+		$mediaRenderOptions = $this->mediaRenderOptions instanceof MediaRenderOptions
+			? $this->mediaRenderOptions->with($mediaRenderOptionsOptions)
+			: $this->View
+				->helpers()
+				->get('Media')
+				->mediaRenderOptions(...$mediaRenderOptionsOptions)
 		;
 
 		if ($entity->type === 'freeText') {
@@ -382,7 +393,6 @@ class FormRenderer {
 			$fullWidthMissingWarning = '<!-- Full width is missing. Please add the `fullWidth`-option to the form cell. -->';
 		}
 
-		/** @noinspection PhpPossiblePolymorphicInvocationInspection */
 		$renderedElement = $this->View->element('form/form_elements', [
 			'form' => $this->form,
 			'formData' => $this->form->getFormData(),
@@ -500,38 +510,47 @@ class FormRenderer {
 	 * @throws \Exception
 	 */
 	public function parseTagsInForm(array $options = []): static {
-		$options['mediaRenderOptions'] ??= [];
+		$mediaRenderOptions = $options['mediaRenderOptions'] ?? $this->mediaRenderOptions;
+		$mediaRenderOptionsOptions = [
+			'baseWidth' => $options['fullWidth'] ?? $this->View->get('fullWidth', 1920),
+			'breakpoints' => Configure::read('Awyiss.Media.Frontend.defaultBreakpoints', []),
+			'columnWidth' => $options['columnWidth'] ?? $this->View->get('columnWidth', 100.0),
+			'selector' => '#Form' . $this->form->id,
+			'singleColumnBreakpoint' => $options['singleColumnBreakpoint'] ?? $this->View->get('singleColumnBreakpoint'),
+		];
 
-		// Determine the full width
-		$options['mediaRenderOptions']['fullWidth'] ??= $options['fullWidth'] ?? $this->View->get('fullWidth', 1920);
+		if (is_array($mediaRenderOptions)) {
+			// Determine the full width
+			$mediaRenderOptions['fullWidth'] ??= $mediaRenderOptionsOptions['baseWidth'];
 
-		// Set the breakpoints to the default if not set
-		$options['mediaRenderOptions']['breakpoints'] ??= Configure::read('Awyiss.Media.Frontend.defaultBreakpoints', []);
+			// Set the breakpoints to the default if not set
+			$mediaRenderOptions['breakpoints'] ??= $mediaRenderOptionsOptions['breakpoints'];
 
-		// Determine the column width
-		$options['mediaRenderOptions']['columnWidth'] ??= $options['columnWidth'] ?? $this->View->get('columnWidth', 100.0);
+			// Determine the column width
+			$mediaRenderOptions['columnWidth'] ??= $mediaRenderOptionsOptions['columnWidth'];
 
-		// Set the selector to the form if not set
-		$options['mediaRenderOptions']['selector'] ??= '#Form' . $this->form->id;
+			// Set the selector to the form if not set
+			$mediaRenderOptions['selector'] ??= $mediaRenderOptionsOptions['selector'];
 
-		// Determine the single column breakpoint
-		$options['mediaRenderOptions']['singleColumnBreakpoint'] ??= $options['singleColumnBreakpoint']
-			?? $this->View->get('singleColumnBreakpoint');
+			// Determine the single column breakpoint
+			$mediaRenderOptions['singleColumnBreakpoint'] ??= $mediaRenderOptionsOptions['singleColumnBreakpoint'];
 
-		/**
-		 * @var \Awyiss\Utility\Media\MediaRenderOptions $mediaRenderOptions
-		 * @noinspection PhpPossiblePolymorphicInvocationInspection
-		 */
-		$mediaRenderOptions = $this->View
-			->helpers()
-			->get('Media')
-			->mediaRenderOptions(
-				baseWidth: $options['mediaRenderOptions']['fullWidth'],
-				breakpoints: $options['mediaRenderOptions']['breakpoints'],
-				columnWidth: $options['mediaRenderOptions']['columnWidth'],
-				selector: $options['mediaRenderOptions']['selector'],
-				singleColumnBreakpoint: $options['mediaRenderOptions']['singleColumnBreakpoint']
-			)
+			$mediaRenderOptionsOptions = [
+				'baseWidth' => $mediaRenderOptions['fullWidth'],
+				'breakpoints' => $mediaRenderOptions['breakpoints'],
+				'columnWidth' => $mediaRenderOptions['columnWidth'],
+				'selector' => $mediaRenderOptions['selector'],
+				'singleColumnBreakpoint' => $mediaRenderOptions['singleColumnBreakpoint'],
+			];
+		}
+
+		/** @noinspection PhpPossiblePolymorphicInvocationInspection */
+		$mediaRenderOptions = $mediaRenderOptions instanceof MediaRenderOptions
+			? $mediaRenderOptions->with($mediaRenderOptionsOptions)
+			: $this->View
+				->helpers()
+				->get('Media')
+				->mediaRenderOptions(...$mediaRenderOptionsOptions)
 		;
 
 		// Parse the Awyiss image tags

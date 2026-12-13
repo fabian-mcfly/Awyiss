@@ -8,6 +8,7 @@ use Awyiss\Model\Entity;
 use Awyiss\Model\Entity\NewsletterContent;
 use Awyiss\Model\Entity\Page;
 use Awyiss\Utility\DebugTimer;
+use Awyiss\Utility\Media\MediaRenderOptions;
 use Awyiss\View\Cell\Frontend\Trait\ContentElementTrait;
 use Awyiss\View\Cell\Frontend\Trait\PreviewTrait;
 use Awyiss\View\Cell\Frontend\Trait\RedirectAwareTrait;
@@ -40,6 +41,10 @@ class NewsletterContentsCell extends Cell {
 	 */
 	protected array $options = [];
 	/**
+	 * @var \Awyiss\Utility\Media\MediaRenderOptions|null
+	 */
+	protected ?MediaRenderOptions $mediaRenderOptions = null;
+	/**
 	 * @var \Cake\Collection\CollectionInterface
 	 */
 	protected CollectionInterface $threadedContents;
@@ -71,6 +76,8 @@ class NewsletterContentsCell extends Cell {
 		$this->options['options'] ??= [];
 		$this->View = $this->args['view'];
 		$options = $this->initCellOptions($this->options['options']);
+		$mediaRenderOptions = $options['mediaRenderOptions'] ?? null;
+		$this->mediaRenderOptions = $mediaRenderOptions instanceof MediaRenderOptions ? $mediaRenderOptions : null;
 		unset($this->args['view']);
 
 		if ($options['pageId'] ?? null) {
@@ -189,23 +196,25 @@ class NewsletterContentsCell extends Cell {
 		);
 
 		/** @var \Awyiss\Utility\Media\MediaRenderOptions $mediaRenderOptions */
-		$mediaRenderOptions = $this
-			->getView()
-			->helpers()
-			->get('Media')
-			->mediaRenderOptions(
-				baseWidth: $this->getView()->get('newsletterFullWidth', $this->getView()->get('fullWidth', 1920)),
-				breakpoints: Configure::read('Awyiss.Media.Frontend.defaultBreakpoints', []),
-				columnWidth: $entity->realColumnWidth,
-				lazyload: false,
-				selector: '#NewsletterContent' . $entity->id,
-				singleColumnBreakpoint: $this
-					->getView()
-					->get(
-						'newsletterSingleColumnBreakpoint',
-						$this->getView()->get('singleColumnBreakpoint')
-					),
-			)
+		$mediaRenderOptionsOptions = [
+			'baseWidth' => $this->getView()->get('newsletterFullWidth', $this->getView()->get('fullWidth', 1920)),
+			'breakpoints' => Configure::read('Awyiss.Media.Frontend.defaultBreakpoints', []),
+			'columnWidth' => $entity->realColumnWidth,
+			'lazyload' => false,
+			'selector' => '#NewsletterContent' . $entity->id,
+			'singleColumnBreakpoint' => $this->getView()->get(
+				'newsletterSingleColumnBreakpoint',
+				$this->getView()->get('singleColumnBreakpoint')
+			),
+		];
+
+		$mediaRenderOptions = $this->mediaRenderOptions instanceof MediaRenderOptions
+			? $this->mediaRenderOptions->with($mediaRenderOptionsOptions)
+			: $this
+				->getView()
+				->helpers()
+				->get('Media')
+				->mediaRenderOptions(...$mediaRenderOptionsOptions)
 		;
 
 		// Parse the Awyiss image tags
