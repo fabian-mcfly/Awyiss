@@ -35,31 +35,53 @@ readonly class CssInliner {
 	 * @throws \Random\RandomException
 	 */
 	public function inline(string $html, string $css = '', ?string $nonce = null): string {
-		$document = $this->load($html);
-		$sheet = ['rules' => [], 'kept' => [], 'layers' => []];
-		$this->collect($this->parser->stripComments($css), $sheet);
+		// Encode non-ASCII text before DOM parsing so saveHTML() cannot alter the original UTF-8 characters.
+		$document = HTMLDocument::createFromString(
+			mb_encode_numericentity($html, [0x80, 0x10FFFF, 0, 0x1FFFFF], 'UTF-8'),
+			LIBXML_NOERROR | LIBXML_COMPACT,
+			'UTF-8',
+		);
 
+		$sheet = ['rules' => [], 'kept' => [], 'layers' => []];
+		// Process caller-provided CSS first so document styles can participate in the same source-order cascade afterward.
+		$this->collectCss($this->parser->stripComments($css), $sheet);
+
+		// Collect CSS from <style> elements in the document
+		// Take a snapshot because each processed style element is removed from the document during this loop.
 		foreach (iterator_to_array($document->querySelectorAll('style')) as $style) {
 			// data-keep: leave this element completely untouched (client hacks)
 			if ($style->hasAttribute('data-keep')) {
 				continue;
 			}
 
-			$this->collect($this->parser->stripComments($style->textContent ?? ''), $sheet);
+			$this->collectCss($this->parser->stripComments($style->textContent ?? ''), $sheet);
+
+			// Remove the <style> element after collecting its CSS
 			$style->parentNode->removeChild($style);
 		}
 
-		$rootVariables = $this->apply($document->documentElement, $sheet, []);
+		// Apply the collected CSS to the document and write any remaining non-inlinable CSS into a <style> element
+		$rootVariables = $this->applyCascadeToElementTree($document->documentElement, $sheet, []);
+
+		// Write the remaining non-inlinable CSS into a <style> element
 		$this->writeStyleElement($document, $sheet, $rootVariables, $nonce);
+
+		// Mask URLs to prevent saveHTML() from percent-encoding them
 		$urls = $this->maskUrls($document);
+
+		// Decode numeric entities for non-ASCII Unicode code points (U+0080–U+10FFFF).
 		$result = mb_decode_numericentity($document->saveHTML(), [0x80, 0x10FFFF, 0, 0x1FFFFF], 'UTF-8');
 
+		// Restore masked URLs after serializing the document
 		return strtr($result, $urls);
 	}
 
 
 	/**
 	 * saveHTML() percent-encodes URL attributes, which destroys placeholders like {{unsubscribeUrl}}. So they are masked while serializing.
+	 * Values of href, src, and action attributes are replaced with masks containing `mailurl`, twelve random hexadecimal characters,
+	 * a counter, and `x`.
+	 * The escaped original values are stored under these masks and restored after saveHTML() has serialized the document.
 	 *
 	 * @param \Dom\HTMLDocument $document
 	 * @return array<string, string> Mask => escaped original value
@@ -70,6 +92,7 @@ readonly class CssInliner {
 		$urls = [];
 		$prefix = 'mailurl' . bin2hex(random_bytes(6));
 
+		// Inspect every supported URL attribute because one element may contain more than one target.
 		foreach ($document->querySelectorAll('[href], [src], [action]') as $element) {
 			foreach (['href', 'src', 'action'] as $attributeName) {
 				if (!$element->hasAttribute($attributeName)) {
@@ -89,20 +112,7 @@ readonly class CssInliner {
 
 
 	/**
-	 * @param string $html
-	 * @return \Dom\HTMLDocument
-	 */
-	protected function load(string $html): HTMLDocument {
-		return HTMLDocument::createFromString(
-			mb_encode_numericentity($html, [0x80, 0x10FFFF, 0, 0x1FFFFF], 'UTF-8'),
-			LIBXML_NOERROR | LIBXML_COMPACT,
-			'UTF-8',
-		);
-	}
-
-
-	/**
-	 * Walks through a stylesheet and sorts everything into inlinable rules and CSS to keep.
+	 * Parses a stylesheet recursively and sorts everything into inlinable rules and CSS to keep.
 	 *
 	 * @param string $css
 	 * @param array{rules: array[], kept: array[], layers: array<string, int>} $sheet
@@ -112,7 +122,7 @@ readonly class CssInliner {
 	 * @param array<string> $conditions Surrounding @media / @supports preludes
 	 * @return void
 	 */
-	protected function collect(
+	protected function collectCss(
 		string $css,
 		array &$sheet,
 		array $layer = [],
@@ -122,16 +132,27 @@ readonly class CssInliner {
 	): void {
 		$declarations = [];
 
+		// Process top-level CSS items in source order so the cascade order survives recursive traversal.
 		foreach ($this->parser->parseTopLevelItems($css) as [$prelude, $body]) {
 			if (!str_starts_with($prelude, '@')) {
 				if ($body !== null) {
-					// Flush declarations before descending so their source-order position is preserved.
+					// Declarations collected before a nested block must be emitted first; otherwise the recursive call would
+					// change source order.
 					$this->addRule($sheet, $parent, $declarations, $layer, $conditions);
 					$declarations = [];
-					$this->collect($body, $sheet, $layer, $layerName, $this->nest($prelude, $parent), $conditions);
+					// The nested selector becomes the parent context for all rules inside this block.
+					$this->collectCss(
+						$body,
+						$sheet,
+						$layer,
+						$layerName,
+						$this->combineNestedSelectors($prelude, $parent),
+						$conditions,
+					);
 					continue;
 				}
 
+				// A declaration without a block is accumulated until the next boundary so it can be added as one rule.
 				$declaration = $this->parser->parseDeclaration($prelude);
 				if ($declaration !== null) {
 					$declarations[] = $declaration;
@@ -140,15 +161,17 @@ readonly class CssInliner {
 				continue;
 			}
 
+			// At-rules need their name and parameters separated before their handling can be selected.
 			preg_match('~^@([\w-]+)\s*(.*)$~s', $prelude, $match);
 			[, $atRule, $parameters] = $match + [1 => '', 2 => ''];
 
 			if ($atRule === 'layer') {
+				// A comma-separated layer statement declares sibling layers; a block declares one layer and its contents.
 				foreach ($body === null ? explode(',', $parameters) : [$parameters] as $name) {
 					$path = $layer;
 					$fullName = $layerName;
 
-					// Assign one order number to each complete path so nested layers retain declared order.
+					// Store one order number for every path segment so nested layers remain comparable with their siblings.
 					foreach (explode('.', trim($name) ?: '#' . count($sheet['layers'])) as $segment) {
 						$fullName .= '.' . $segment;
 						$sheet['layers'][ $fullName ] ??= count($sheet['layers']);
@@ -156,20 +179,23 @@ readonly class CssInliner {
 					}
 
 					if ($body !== null) {
-						// The child inherits the parent path so sibling and nested layers remain comparable.
-						$this->collect($body, $sheet, $path, $fullName, $parent, $conditions);
+						// The child keeps the computed layer path while inheriting the surrounding selector and conditions.
+						$this->collectCss($body, $sheet, $path, $fullName, $parent, $conditions);
 					}
 				}
 			}
 			elseif (in_array($atRule, ['media', 'supports', 'container'], true) && $body !== null) {
-				$this->collect($body, $sheet, $layer, $layerName, $parent, [...$conditions, $prelude]);
+				// Conditional rules cannot be applied statically, so collect their contents and retain the condition for later output.
+				$this->collectCss($body, $sheet, $layer, $layerName, $parent, [...$conditions, $prelude]);
 			}
 			else {
+				// Unsupported or declaration-style at-rules must remain in the stylesheet instead of being applied inline.
 				$css = $body === null ? $prelude . ';' : $prelude . ' {' . $body . '}';
 				$sheet['kept'][] = ['layer' => $layer, 'conditions' => $conditions, 'css' => $css, 'selector' => null];
 			}
 		}
 
+		// Emit declarations left at the end of this scope after all nested blocks have been processed.
 		$this->addRule($sheet, $parent, $declarations, $layer, $conditions);
 	}
 
@@ -181,15 +207,17 @@ readonly class CssInliner {
 	 * @param string $parent
 	 * @return string
 	 */
-	protected function nest(string $selector, string $parent): string {
+	protected function combineNestedSelectors(string $selector, string $parent): string {
 		if ($parent === '') {
 			return $selector;
 		}
 
 		$reference = count($this->matcher->splitList($parent)) > 1 ? ':is(' . $parent . ')' : $parent;
 
+		// Group parent selector lists before appending descendants so each parent alternative keeps its own scope.
 		return implode(', ', array_map(static function (string $item) use ($parent, $reference): string {
 			if (!str_contains($item, '&')) {
+				// Without &, nesting means that the child selector is a descendant of the parent.
 				return $reference . ' ' . $item;
 			}
 
@@ -216,6 +244,7 @@ readonly class CssInliner {
 			return;
 		}
 
+		// Compile each selector separately so one unsupported selector does not discard valid selectors in the same list.
 		foreach ($this->matcher->splitList($selectorList) as $selector) {
 			try {
 				$compiled = $this->matcher->compile($selector);
@@ -225,6 +254,7 @@ readonly class CssInliner {
 			}
 
 			if ($compiled !== null && $conditions === []) {
+				// Static selectors without conditions can be applied during this pass over the document.
 				$sheet['rules'][] = ['selector' => $compiled, 'declarations' => $declarations, 'layer' => $layer];
 			}
 
@@ -244,10 +274,11 @@ readonly class CssInliner {
 	 * @param array<string, string> $variables Inherited custom properties
 	 * @return array<string, string> Custom properties of this element
 	 */
-	protected function apply(Element $element, array $sheet, array $variables): array {
+	protected function applyCascadeToElementTree(Element $element, array $sheet, array $variables): array {
 		$entries = [];
 		$order = 0;
 
+		// Convert every matching stylesheet declaration into a sortable cascade entry.
 		foreach ($sheet['rules'] as $rule) {
 			if (!$this->matcher->matches($element, $rule['selector'])) {
 				continue;
@@ -258,6 +289,7 @@ readonly class CssInliner {
 			}
 		}
 
+		// Parse inline styles into the same entries so the sorter can apply their higher inline precedence consistently.
 		foreach ($this->parser->parseTopLevelItems($this->parser->stripComments($element->getAttribute('style') ?? '')) as [$statement]) {
 			$declaration = $this->parser->parseDeclaration($statement);
 			if ($declaration !== null) {
@@ -278,6 +310,7 @@ readonly class CssInliner {
 
 		$styles = [];
 
+		// Reinsert declarations in sorted order; removing an existing name preserves the winning declaration's position.
 		foreach ($entries as [5 => $name, 6 => $value]) {
 			unset($styles[ $name ]);
 			$styles[ $name ] = $value;
@@ -292,7 +325,7 @@ readonly class CssInliner {
 
 		// Emit custom properties too, so the matched rule is preserved on the element rather than only used internally.
 		foreach ($styles as $name => $value) {
-			$value = $this->resolve($value, $variables);
+			$value = $this->resolveCustomPropertyReferences($value, $variables);
 			if ($value !== null) {
 				$attribute[] = $name . ': ' . $value;
 			}
@@ -306,7 +339,7 @@ readonly class CssInliner {
 		// Only traverse renderable HTML content; metadata, scripts, and styles must not be modified as HTML content.
 		foreach ($element->childNodes as $child) {
 			if ($child instanceof Element && !in_array($child->nodeName, ['head', 'script', 'style'], true)) {
-				$this->apply($child, $sheet, $variables);
+				$this->applyCascadeToElementTree($child, $sheet, $variables);
 			}
 		}
 
@@ -322,6 +355,7 @@ readonly class CssInliner {
 	 * @return int
 	 */
 	protected function compareLayers(array $a, array $b): int {
+		// Add a sentinel so layer paths with different nesting depths can be compared consistently.
 		$a[] = PHP_INT_MAX;
 		$b[] = PHP_INT_MAX;
 
@@ -337,27 +371,193 @@ readonly class CssInliner {
 
 
 	/**
-	 * Replaces var() references.
+	 * Resolves var() references, including nested fallbacks and references inside custom properties.
 	 *
 	 * @param string $value
 	 * @param array<string, string> $variables
-	 * @param int $depth Protects against cycles
+	 * @param int $depth Current variable resolution depth
+	 * @param array<string, true> $resolving Custom properties currently being expanded
 	 * @return string|null Null if a variable is missing and has no fallback
 	 */
-	protected function resolve(string $value, array $variables, int $depth = 0): ?string {
-		while (preg_match('~var(\(((?:[^()]++|(?1))*)\))~i', $value, $match, PREG_OFFSET_CAPTURE)) {
-			$arguments = explode(',', $match[2][0], 2);
-			$replacement = $variables[ trim($arguments[0]) ] ?? (isset($arguments[1]) ? trim($arguments[1]) : null);
+	protected function resolveCustomPropertyReferences(string $value, array $variables, int $depth = 0, array $resolving = []): ?string {
+		// Bound expansion so malformed or mutually recursive custom properties cannot consume unbounded resources.
+		if ($depth > 100 || strlen($value) > 10_000) {
+			return null;
+		}
 
-			// Stop unresolved or recursive substitutions so cyclic variables cannot hang or expand without bounds.
-			if ($replacement === null || $depth++ > 20 || strlen($value) > 10_000) {
+		$resolved = '';
+		$length = strlen($value);
+		$quote = '';
+
+		for ($index = 0; $index < $length; $index++) {
+			$character = $value[ $index ];
+
+			if ($character === '\\') {
+				// Preserve escaped characters literally; an escaped quote or parenthesis is not CSS structure.
+				$resolved .= $character;
+				if ($index + 1 < $length) {
+					$resolved .= $value[ ++$index ];
+				}
+
+				continue;
+			}
+
+			if ($quote !== '') {
+				// var() text inside a quoted value is content, not a custom-property reference.
+				$resolved .= $character;
+				$quote = $character === $quote ? '' : $quote;
+				continue;
+			}
+
+			if ($character === '"' || $character === "'") {
+				$quote = $character;
+				$resolved .= $character;
+				continue;
+			}
+
+			if (
+				strncasecmp(substr($value, $index, 4), 'var(', 4) !== 0
+				|| (
+					$index > 0
+					&& preg_match('~[-\\w]~', $value[ $index - 1 ])
+				)
+			) {
+				// Only standalone var() functions are resolved; an identifier containing "var" must remain unchanged.
+				$resolved .= $character;
+				continue;
+			}
+
+			// Locate the matching parenthesis before splitting arguments so nested CSS functions remain intact.
+			$end = $this->findFunctionEnd($value, $index + 3);
+			if ($end === null) {
 				return null;
 			}
 
-			$value = substr_replace($value, $replacement, $match[0][1], strlen($match[0][0]));
+			// Split only at the outermost comma; fallback values may contain nested functions and their own commas.
+			$arguments = $this->splitVarArguments(substr($value, $index + 4, $end - $index - 4));
+			if ($arguments === null) {
+				return null;
+			}
+
+			[$name, $fallback] = $arguments;
+			$replacement = null;
+			if (isset($variables[ $name ]) && !isset($resolving[ $name ])) {
+				// Mark the property before recursion so a cycle can use its caller's fallback instead of looping forever.
+				$replacement = $this->resolveCustomPropertyReferences(
+					$variables[ $name ],
+					$variables,
+					$depth + 1,
+					[...$resolving, $name => true],
+				);
+			}
+
+			if ($replacement === null && $fallback !== null) {
+				// A missing or cyclic property activates the fallback, which may itself contain another var() reference.
+				$replacement = $this->resolveCustomPropertyReferences($fallback, $variables, $depth + 1, $resolving);
+			}
+
+			if ($replacement === null) {
+				return null;
+			}
+
+			// Skip the complete expression because its resolved replacement has already been appended.
+			$resolved .= $replacement;
+			$index = $end;
 		}
 
-		return $value;
+		return strlen($resolved) > 10_000 ? null : $resolved;
+	}
+
+
+	/**
+	 * Finds the closing parenthesis of a CSS function.
+	 *
+	 * @param string $value
+	 * @param int $openingPosition
+	 * @return int|null
+	 */
+	protected function findFunctionEnd(string $value, int $openingPosition): ?int {
+		$depth = 0;
+		$length = strlen($value);
+		$quote = '';
+
+		for ($index = $openingPosition; $index < $length; $index++) {
+			$character = $value[ $index ];
+
+			if ($character === '\\') {
+				// Ignore the escaped character so it cannot change the function or string nesting state.
+				$index++;
+				continue;
+			}
+
+			if ($quote !== '') {
+				$quote = $character === $quote ? '' : $quote;
+				continue;
+			}
+
+			if ($character === '"' || $character === "'") {
+				$quote = $character;
+			}
+			elseif ($character === '(') {
+				$depth++;
+			}
+			elseif ($character === ')' && --$depth === 0) {
+				return $index;
+			}
+		}
+
+		return null;
+	}
+
+
+	/**
+	 * Separates the custom property name from an optional fallback at the outermost comma.
+	 *
+	 * @param string $arguments
+	 * @return array{string, string|null}|null
+	 */
+	protected function splitVarArguments(string $arguments): ?array {
+		$length = strlen($arguments);
+		$depth = 0;
+		$quote = '';
+
+		for ($index = 0; $index < $length; $index++) {
+			$character = $arguments[ $index ];
+
+			if ($character === '\\') {
+				// Keep escaped delimiters inside the argument instead of treating them as syntax.
+				$index++;
+				continue;
+			}
+
+			if ($quote !== '') {
+				$quote = $character === $quote ? '' : $quote;
+				continue;
+			}
+
+			if ($character === '"' || $character === "'") {
+				$quote = $character;
+			}
+			elseif ($character === '(' || $character === '[') {
+				$depth++;
+			}
+			elseif ($character === ')' || $character === ']') {
+				if (--$depth < 0) {
+					return null;
+				}
+			}
+			elseif ($character === ',' && $depth === 0) {
+				$name = trim(substr($arguments, 0, $index));
+				return [$name, trim(substr($arguments, $index + 1))];
+			}
+		}
+
+		if ($depth !== 0 || $quote !== '') {
+			return null;
+		}
+
+		$name = trim($arguments);
+		return [$name, null];
 	}
 
 
@@ -375,7 +575,7 @@ readonly class CssInliner {
 			return;
 		}
 
-		if (preg_match('~^(\d+)(?:\.\d+)?(px|%)$~', $this->resolve($styles['width'], $variables) ?? '', $match)) {
+		if (preg_match('~^(\d+)(?:\.\d+)?(px|%)$~', $this->resolveCustomPropertyReferences($styles['width'], $variables) ?? '', $match)) {
 			// <img width> only accepts pixels
 			if ($match[2] === 'px' || $element->localName !== 'img') {
 				$element->setAttribute('width', $match[1] . ($match[2] === '%' ? '%' : ''));
@@ -404,19 +604,21 @@ readonly class CssInliner {
 
 		$css = '';
 
+		// Rebuild each retained rule in layer order, resolving variables before wrapping its conditions again.
 		foreach ($kept as ['conditions' => $conditions, 'css' => $content, 'selector' => $selector]) {
 			if ($selector !== null) {
 				$declarations = [];
 
 				// Resolve with document-level variables because preserved CSS remains active for future runtime matches.
 				foreach ($content as [$name, $value]) {
-					$value = $this->resolve($value, $variables);
+					$value = $this->resolveCustomPropertyReferences($value, $variables);
 					if ($value !== null) {
 						$declarations[] = $name . ': ' . $value . ' !important';
 					}
 				}
 
 				if ($declarations === []) {
+					// A rule whose variables cannot be resolved must not produce an invalid empty rule.
 					continue;
 				}
 
@@ -438,6 +640,7 @@ readonly class CssInliner {
 
 		$head = $document->querySelector('head');
 		if (!$head) {
+			// Fragments without a head still need one so retained CSS has a valid destination.
 			$head = $document->documentElement->insertBefore($document->createElement('head'), $document->documentElement->firstChild);
 		}
 		/** @var \Dom\HTMLElement $style */

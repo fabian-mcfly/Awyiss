@@ -308,6 +308,162 @@ class CssInlinerTest extends TestCase {
 	 * @throws \DOMException
 	 * @throws \Random\RandomException
 	 * @covers \Awyiss\Utility\Mail\Inliner\CssInliner::inline()
+	 * @noinspection CssUnusedSymbol
+	 */
+	public function testNestedVarFallbacksAreResolvedRecursively(): void {
+		/** @noinspection CssUnresolvedCustomProperty */
+		$css = <<<'CSS'
+			:root {
+				--primary-color: #336699;
+				--button-color: var(--missing-button, var(--primary-color, #333));
+			}
+			.button {
+				color: var(--button-color, var(--primary-color, #333));
+				border-color: var(--missing-border, var(--missing-secondary, rgb(1, 2, 3)));
+			}
+			.fallback {
+				color: var(--missing-color, var(--missing-secondary, #333));
+			}
+			CSS;
+		$html = $this->document('<style>' . $css . '</style>', '<p class="button">Button</p><p class="fallback">Fallback</p>');
+
+		$result = $this->inliner->inline($html);
+
+		$this->assertStringContainsString('--button-color: #336699', $result);
+		$this->assertStringContainsString('color: #336699', $result);
+		$this->assertStringContainsString('border-color: rgb(1, 2, 3)', $result);
+		$this->assertStringContainsString('color: #333', $result);
+	}
+
+
+	/**
+	 * Exercises variable inheritance and fallback resolution across a larger e-mail-like document.
+	 *
+	 * @return void
+	 * @throws \DOMException
+	 * @throws \Random\RandomException
+	 * @covers \Awyiss\Utility\Mail\Inliner\CssInliner::inline()
+	 * @noinspection CssUnusedSymbol
+	 * @noinspection CssNoGenericFontName
+	 * @noinspection HtmlUnknownTarget
+	 */
+	public function testComplexEmailMarkupAndStylesAreInlined(): void {
+		/** @noinspection CssUnresolvedCustomProperty */
+		$css = <<<'CSS'
+			:root {
+				--primary-color: #2563eb;
+				--surface-color: var(--missing-surface, #f8fafc);
+				--button-color: var(--missing-button, var(--primary-color, #333));
+				--body-font: Arial, sans-serif;
+			}
+			.email {
+				background-color: var(--surface-color);
+				color: var(--text-color, #334155);
+				font-family: var(--body-font);
+				margin: 0 auto;
+				max-width: 640px;
+				width: 100%;
+			}
+			.email .header {
+				background-color: var(--button-color, var(--primary-color, #333));
+				padding: var(--header-padding, 24px);
+			}
+			.email .header h1 {
+				color: #ffffff;
+				font-size: 28px;
+				margin: 0;
+			}
+			.email .content {
+				background: #ffffff;
+				padding: var(--content-padding, 32px 24px);
+			}
+			.email .content p {
+				line-height: 1.5;
+				margin: 0 0 16px;
+			}
+			.email .notice {
+				border: 1px solid var(--border-color, var(--missing-border, rgb(226, 232, 240)));
+				padding: 16px;
+			}
+			.email .button {
+				background-color: var(--button-color, #333);
+				color: #ffffff;
+				display: inline-block;
+				padding: 12px 20px;
+				text-decoration: none;
+			}
+			.email table {
+				border-collapse: collapse;
+				width: 100%;
+			}
+			.email td {
+				vertical-align: top;
+			}
+			.email .footer {
+				color: var(--muted-color, #64748b);
+				font-size: 12px;
+				padding: 20px 24px;
+				text-align: center;
+			}
+			@media (max-width: 600px) {
+				.email .content {
+					padding: 20px 16px;
+				}
+				.email .button {
+					display: block;
+				}
+			}
+			CSS;
+		$html = $this->document(
+			'<style>' . $css . '</style>',
+			<<<'HTML'
+				<table class="email" role="presentation">
+					<tr>
+						<td class="header">
+							<h1>Monthly update</h1>
+							<p>Important news for our subscribers.</p>
+						</td>
+					</tr>
+					<tr>
+						<td class="content">
+							<p>Hello, and thank you for reading this update.</p>
+							<div class="notice">
+								<strong>New this month</strong>
+								<p>Several improvements are now available in your account.</p>
+								<a class="button" href="{{accountUrl}}">Open your account</a>
+							</div>
+							<p>We will keep you informed about future changes and announcements.</p>
+						</td>
+					</tr>
+					<tr>
+						<td class="footer">
+							<p>You are receiving this message because you subscribed to our newsletter.</p>
+							<a href="{{unsubscribeUrl}}">Unsubscribe</a>
+						</td>
+					</tr>
+				</table>
+				HTML,
+		);
+
+		$result = $this->inliner->inline($html);
+
+		$this->assertStringContainsString('background-color: #f8fafc', $result);
+		$this->assertStringContainsString('font-family: Arial, sans-serif', $result);
+		$this->assertStringContainsString('background-color: #2563eb', $result);
+		$this->assertStringContainsString('border: 1px solid rgb(226, 232, 240)', $result);
+		$this->assertStringContainsString('width="100%"', $result);
+		$this->assertStringContainsString('@media (max-width: 600px)', $result);
+		$this->assertStringContainsString('.email .button { display: block !important; }', $result);
+		$this->assertStringContainsString('href="{{accountUrl}}"', $result);
+		$this->assertStringContainsString('href="{{unsubscribeUrl}}"', $result);
+	}
+
+
+	/**
+	 * @return void
+	 * @throws \DOMException
+	 * @throws \Random\RandomException
+	 * @covers \Awyiss\Utility\Mail\Inliner\CssInliner::inline()
 	 */
 	public function testDeclarationIsDroppedWhenItsVarReferenceHasNoFallbackAndTheVariableIsMissing(): void {
 		/** @noinspection CssUnresolvedCustomProperty */
