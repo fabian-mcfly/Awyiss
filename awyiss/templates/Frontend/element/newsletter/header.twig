@@ -1,0 +1,50 @@
+{#
+@var page \Awyiss\Model\Entity\Page
+@var pageRoleEnum \Awyiss\Model\Enum\PageRoleEnumInterface
+@var baseUrl string
+@var currentLanguage \Awyiss\Model\Entity\Language
+@var currentPath string
+@var currentUrl string
+@var folder string
+@var languages \Awyiss\Model\Entity\Language[]
+@var languageShortcode string
+@var _view \Awyiss\View\FrontendView
+@var AssetHelper \Awyiss\View\Helper\AssetHelper
+@var FormHelper \Awyiss\View\Helper\FormHelper
+@var HtmlHelper \Awyiss\View\Helper\HtmlHelper
+@var LocaleHelper \Awyiss\View\Helper\LocaleHelper
+@var MediaHelper \Awyiss\View\Helper\MediaHelper
+@var TimeHelper \Cake\View\Helper\TimeHelper
+@var UrlHelper \Awyiss\View\Helper\UrlHelper
+#}
+
+{% block webviewRow %}
+	<tr id="WebviewArea">
+		{% block webviewCell %}
+			<td class="Webview">
+				{% block webview %}
+					<a href="{{ webviewUrl }}" target="_blank">
+						{{ __d('newsletters', 'infotext_webview', webviewUrl) }}
+					</a>
+				{% endblock %}
+			</td>
+		{% endblock %}
+	</tr>
+{% endblock %}
+
+{% block headerRow %}
+	<tr id="HeaderArea">
+		{% block logoCell %}
+			<td class="Logo">
+				{% block logoLink %}
+					<a href="{{ baseUrl }}" class="Logo">
+						{% block logo %}
+
+						{% endblock %}
+					</a>
+				{% endblock %}
+			</td>
+		{% endblock %}
+	</tr>
+{% endblock %}
+

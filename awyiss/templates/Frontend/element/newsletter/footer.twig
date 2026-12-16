@@ -1,0 +1,80 @@
+{#
+@var page \Awyiss\Model\Entity\Page
+@var pageRoleEnum \Awyiss\Model\Enum\PageRoleEnumInterface
+@var baseUrl string
+@var currentLanguage \Awyiss\Model\Entity\Language
+@var currentPath string
+@var currentUrl string
+@var folder string
+@var languages \Awyiss\Model\Entity\Language[]
+@var languageShortcode string
+@var _view \Awyiss\View\FrontendView
+@var AssetHelper \Awyiss\View\Helper\AssetHelper
+@var FormHelper \Awyiss\View\Helper\FormHelper
+@var HtmlHelper \Awyiss\View\Helper\HtmlHelper
+@var LocaleHelper \Awyiss\View\Helper\LocaleHelper
+@var MediaHelper \Awyiss\View\Helper\MediaHelper
+@var TimeHelper \Cake\View\Helper\TimeHelper
+@var UrlHelper \Awyiss\View\Helper\UrlHelper
+#}
+
+{% block footerRow %}
+	<tr id="FooterArea">
+		<td>
+			<table>
+				{% block unsubscribeRow %}
+					<tr class="ContentRow Unsubscribe">
+						{% block unsubscribeCell %}
+							<td>
+								{% block unsubscribe %}
+									{{ __d('newsletters', 'infotext_legal')|raw }}<br>
+									{{ __d('newsletters', 'infotext_unsubscribe', unsubscribeUrl)|raw }}
+								{% endblock %}
+							</td>
+						{% endblock %}
+					</tr>
+				{% endblock %}
+				{% block legalRow %}
+					<tr class="ContentRow Legal">
+						{% block legalCell %}
+							<td>
+								{% block legal %}
+									{# Email clients support tables and absolute URLs more reliably than styled lists and relative URLs #}
+									{{ menu('legal', {
+										absoluteUrls: true,
+										includeWrapper: false,
+										maxLevel: 1,
+										renderSubmenuTrigger: false,
+										templates: {
+											list: '<table role="presentation" class="Level{{level}}{{identifier}}"><tbody><tr>{{content}}</tr></tbody></table>',
+											item: '<td class="Level{{level}}{{active}} {{identifier}}">{{link}}</td>',
+										},
+									}) }}
+								{% endblock %}
+							</td>
+						{% endblock %}
+					</tr>
+				{% endblock %}
+			</table>
+		</td>
+	</tr>
+{% endblock %}
+
+{% block awyissRow %}
+	<tr id="AwyissArea">
+		{% block awyissCell %}
+			<td>
+				{% block awyiss %}
+					<p>powered by</p>
+					<p>
+						<a href="https://awyiss.2f.media">
+							<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 458.776 107.959">
+								<use xlink:href="{{ baseUrl }}assets/img/logo-awyiss-cms.svg#Logo"/>
+							</svg>
+						</a>
+					</p>
+				{% endblock %}
+			</td>
+		{% endblock %}
+	</tr>
+{% endblock %}

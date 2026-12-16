@@ -251,6 +251,10 @@ class FrontendController extends AppController {
 		if ($this->getRequest()->getQuery('view') === 'email') {
 			$this->viewBuilder()->setLayout('email/newsletter');
 			$this->viewBuilder()->setVar('newsletterViewMode', 'email');
+
+			if ($this->getRequest()->getQuery('inlineCss')) {
+				$this->viewBuilder()->setVar('inlineCss', true);
+			}
 		}
 		else {
 			$this->viewBuilder()->setLayout('newsletter');
@@ -688,7 +692,10 @@ class FrontendController extends AppController {
 	 * @return array
 	 */
 	protected function getOriginalQueryParams(): array {
-		parse_str($this->getRequest()->getUri()->getQuery(), $queryParams);
+		parse_str($this
+			->getRequest()
+			->getUri()
+			->getQuery(), $queryParams);
 
 		return $queryParams;
 	}

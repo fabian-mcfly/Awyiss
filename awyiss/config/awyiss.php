@@ -147,6 +147,14 @@ return [
 		'editor' => 'phpstorm',
 	],
 
+	'DebugKit' => [
+		/**
+		 * The output of `/inline-css:1/` is the final e-mail markup, so the toolbar must not add its script to it.
+		 * DebugKit wraps the whole request and reads its configuration on startup, so a controller cannot turn it off.
+		 */
+		'ignorePathsPattern' => '~/inline-css:(?!0(?:/|$))[^/]+~',
+	],
+
 	'Design' => [
 		/**
 		 * If set to true, the SCSS files will be compiled in 'production' environments

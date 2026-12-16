@@ -1,0 +1,21 @@
+# Newsletters translations of Awyiss CMS
+# Copyright 2026 Awyiss / 2F Media <awyiss@2f.media>
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: 0.4.0\n"
+"POT-Creation-Date: 2026-12-14 18:18+0000\n"
+"PO-Revision-Date: 2026-12-14 18:18+0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+msgid "infotext_webview"
+msgstr "If this newsletter does not display correctly, you can view it online here."
+
+msgid "infotext_legal"
+msgstr "You are receiving this newsletter because you subscribed to our mailing list."
+
+msgid "infotext_unsubscribe"
+msgstr "If you no longer wish to receive this newsletter, <a href=\"{0}\">unsubscribe here</a>."

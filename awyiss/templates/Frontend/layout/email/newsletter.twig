@@ -17,12 +17,13 @@
 @var MediaHelper \Awyiss\View\Helper\MediaHelper
 @var TimeHelper \Cake\View\Helper\TimeHelper
 @var UrlHelper \Awyiss\View\Helper\UrlHelper
-#}{% apply inlineCss %}
+#}{% set renderedHtml %}
 {%- block html %}
 {%- set htmlClass = fetch('htmlClass') %}
 {%- if htmlClass == '' %}
+	{%- set htmlClass = 'ViewMode-Email' %}
 	{%- if page %}
-		{%- set htmlClass = 'Page-' ~ page.title|trim|slug|ucparts(false) %}
+		{%- set htmlClass = htmlClass ~ ' Page-' ~ page.title|trim|slug|ucparts(false) %}
 		{%- set htmlClass = htmlClass ~ ' PageRole-' ~ page.pageRoleId.name|ucparts(false) %}
 	{%- endif %}
 {%- endif -%}
@@ -61,7 +62,7 @@
 
 				{%- block headStylesheets -%}
 					{%- block headStylesheetsCssLayer -%}
-						{%- do AssetHelper.addCssLayer(['reset', 'columnSystem', 'externalIcons', 'Awyiss']) -%}
+						{%- do AssetHelper.addCssLayer(['reset', 'columnSystem', 'newsletterColumnSystem', 'externalIcons', 'Awyiss']) -%}
 					{%- endblock -%}
 
 					{%- block headStylesheetsFrontendPreview -%}
@@ -82,22 +83,53 @@
 	{% block body %}
 		<body>
 			{% block bodyWrapper %}
-				<div class="Wrapper">
-					{% block bodyContent %}
-						{{ fetch('content') }}
-					{% endblock %}
-				</div>
+				<table class="Wrapper" align="center">
+					<tbody>
+						{% block bodyHeader %}
+							{% include '@Frontend/element/newsletter/header.twig' %}
+						{% endblock %}
+
+						{% block bodyContent %}
+							<tr id="ContentAreaRow">
+								<td>
+									{{ fetch('content') }}
+								</td>
+							</tr>
+						{% endblock %}
+
+						{% block bodyFooter %}
+							{% include '@Frontend/element/newsletter/footer.twig' %}
+						{% endblock %}
+					</tbody>
+				</table>
 			{% endblock %}
 
 			{%- block bodyStylesheets -%}
-				{{ AssetHelper.inlineStyles('email/newsletter.css', {
-					strReplace: {
-						'../font/' : baseUrl ~ 'assets/font/',
-					}
-				}) }}
+				{%- if inlineCss -%}
+					{{~ AssetHelper.inlineStyles('email/newsletter.css', {
+						strReplace: {
+							'../font/' : baseUrl ~ 'assets/font/',
+						}
+					}) ~}}
+					{%- if page %}
+						{{- AssetHelper.inlineDynamicContentsStylesheet(page.id) -}}
+					{%- endif -%}
+				{%- else -%}
+					{{~ AssetHelper.add('email/newsletter.css') ~}}
+					{%- if page %}
+						{{- AssetHelper.addDynamicContentsStylesheet(page.id) -}}
+					{%- endif -%}
+				{%- endif -%}
+				{{~ AssetHelper.getTags('all') ~}}
 			{%- endblock -%}
 		</body>
 	{% endblock %}
 </html>
 {% endblock %}
-{% endapply %}
+{% endset %}
+
+{% if inlineCss %}
+	{{ renderedHtml|inlineCss }}
+{% else %}
+	{{ renderedHtml }}
+{% endif %}
