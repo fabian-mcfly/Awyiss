@@ -27,6 +27,7 @@ use Cake\Datasource\FactoryLocator;
  * @property string $columnWidth
  * @property string|null $columnIndent
  * @property bool $columnLast
+ * @property string|null $css
  * @property string|null $cssClass
  * @property int $systemOrder
  * @property bool $active
@@ -79,6 +80,7 @@ class NewsletterContent extends Entity {
 		'columnIndent' => true,
 		'columnLast' => true,
 		'cssClass' => true,
+		'css' => true,
 		'systemOrder' => true,
 		'active' => true,
 	];

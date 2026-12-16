@@ -182,7 +182,7 @@
 			{{ FormHelper.hidden('reloadForm', {val: 0}) }}
 		{% endblock %}
 
-		{% include '@Backend/element/css_dialog.twig' %}
+		{% include '@Backend/element/css_dialog.twig' with {cssDialogInfo: __('css_dialog_info')} %}
 	</div>
 {% endblock %}
 

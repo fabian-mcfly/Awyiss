@@ -107,6 +107,16 @@ msgstr "Letzter Inhalt in der Zeile"
 msgid "css_class"
 msgstr "CSS-Klasse"
 
+msgid "edit_css"
+msgstr "(S)CSS bearbeiten"
+
+msgid "css"
+msgstr "(S)CSS"
+
+msgid "css_dialog_info"
+msgstr "(S)CSS, das hier eingegeben wird, wird mit dem <code>#NewsletterContent&lt;ID&gt;</code>-Selektor auf den aktuellen Inhalt angewendet. "
+"Es ist möglich, sowohl CSS- als auch SCSS-Code einzugeben. SCSS-Variablen, die in den Design-Einstellungen definiert wurden, sind verfügbar."
+
 msgid "title_tag"
 msgstr "Titel-Tag"
 

@@ -98,6 +98,8 @@ class NewsletterContentsCell extends Cell {
 
 		$this->prepareEntities($this->threadedContents, (float)$options['columnWidth']);
 
+		$this->addDynamicCss($this->threadedContents);
+
 		$this->setViewVars($options);
 
 		$this->args['page'] = $page;
@@ -356,6 +358,34 @@ class NewsletterContentsCell extends Cell {
 		]);
 
 		return $query;
+	}
+
+
+	/**
+	 * Registers the (S)CSS of the given newsletter contents and all their children with the asset helper.
+	 * The layout decides whether the compiled stylesheet is linked or inlined, so nothing is output here.
+	 *
+	 * @param \Cake\Collection\CollectionInterface $contents
+	 * @return void
+	 */
+	protected function addDynamicCss(CollectionInterface $contents): void {
+		DebugTimer::start(
+			'NewsletterContentsCell::addDynamicCss',
+			'NewsletterContentsCell::addDynamicCss: Adding dynamic CSS for newsletter contents'
+		);
+		/** @var \Awyiss\View\Helper\AssetHelper $assetHelper */
+		$assetHelper = $this->View->helpers()->get('Asset');
+
+		/** @var \Awyiss\Model\Entity\NewsletterContent $content */
+		foreach ($contents->listNested() as $content) {
+			if (empty($content->css)) {
+				continue;
+			}
+
+			$assetHelper->addContentStyleBlock('#NewsletterContent' . $content->id, $content->css);
+		}
+
+		DebugTimer::stop('NewsletterContentsCell::addDynamicCss');
 	}
 
 

@@ -4,10 +4,12 @@
 namespace Awyiss\Model\Table;
 
 
+use Awyiss\Core\App;
 use Awyiss\Model\Entity\NewsletterContent;
 use Awyiss\Model\Entity\NewsletterContentTemplate;
 use Awyiss\Model\Table;
 use Awyiss\ORM\RulesChecker;
+use Awyiss\Routing\Router;
 use Awyiss\Utility\Content\ColumnSystem\TableColumnSystem;
 use Awyiss\Validation\Validator;
 use Cake\Datasource\Exception\InvalidPrimaryKeyException;
@@ -15,6 +17,9 @@ use Cake\Datasource\Exception\RecordNotFoundException;
 use Cake\ORM\Query\SelectQuery;
 use Cake\ORM\RulesChecker as BaseRulesChecker;
 use Cake\Validation\Validator as BaseValidator;
+use Exception;
+use ScssPhp\ScssPhp\Exception\SassException;
+use SplFileInfo;
 
 
 /**
@@ -288,6 +293,13 @@ class NewsletterContentsTable extends Table {
 		]);
 
 
+		$validator->add('css', [
+			'isScalar' => ['rule' => 'isScalar'],
+			'notBoolean' => ['rule' => 'notBoolean'],
+			'maxLengthBytes' => ['rule' => ['maxLengthBytes', 65535]],
+		]);
+
+
 		$validator->add('systemOrder', [
 			'isInteger' => ['rule' => 'isInteger'],
 			'maxLength' => ['rule' => ['maxLength', 11]],
@@ -441,6 +453,60 @@ class NewsletterContentsTable extends Table {
 			'errorField' => '_general',
 			'message' => __df($this->getI18nDomain(), 'Validation', 'error_valid_width_indent_combination'),
 		]);
+
+
+		$rules->add(
+			function (NewsletterContent $entity): bool {
+				if (empty($entity->css) || !$entity->isDirty('css')) {
+					return true;
+				}
+
+				// Replace any Windows line endings with Unix line endings
+				$entity->css = str_replace("\r\n", "\n", $entity->css);
+
+				if ($entity->hasOriginal('css') && $entity->getOriginal('css') === $entity->css) {
+					return true;
+				}
+
+				// If there's an @import rule, the SCSS is invalid
+				if (str_contains($entity->css, '@import')) {
+					return false;
+				}
+
+				// compileScss requires a \SplFileInfo instance and the file needs to have the `.scss` extension
+				$tempFileName = tempnam(sys_get_temp_dir(), 'awyiss_scss_');
+				rename($tempFileName, $tempFileName . '.scss');
+				$tempFileName .= '.scss';
+				file_put_contents($tempFileName, '#NewsletterContent { ' . PHP_EOL . $entity->css . PHP_EOL . ' }');
+				$tempFile = new SplFileInfo($tempFileName);
+
+				ob_start();
+				/** @var class-string<\Awyiss\Utility\Design\ScssCompiler> $compilerClass */
+				$compilerClass = App::className('ScssCompiler', 'Utility/Design');
+				try {
+					/** @var \Awyiss\Middleware\DesignMiddleware $designMiddleware */
+					$designMiddleware = Router::getRequest()->getAttribute('design');
+					$css = $compilerClass::compileScss(
+						$tempFile,
+						ROOT . DS . CUSTOM_DIR . DS . 'asset' . DS,
+						$designMiddleware?->getDesignVariables() ?? [],
+						true
+					);
+				}
+				catch (Exception | SassException) {
+					$css = false;
+				}
+				ob_end_clean();
+
+				unlink($tempFile->getRealPath());
+
+				return $css !== false;
+			},
+			'validCss',
+			[
+				'errorField' => 'css',
+			]
+		);
 
 
 		return $rules;

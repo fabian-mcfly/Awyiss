@@ -38,6 +38,7 @@ class NewsletterContentTest extends TestCase {
 			'columnIndent' => true,
 			'columnLast' => true,
 			'cssClass' => true,
+			'css' => true,
 			'systemOrder' => true,
 			'active' => true,
 			'_translations' => true,

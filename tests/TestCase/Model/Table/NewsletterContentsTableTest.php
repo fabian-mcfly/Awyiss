@@ -4,16 +4,19 @@
 namespace Awyiss\Test\TestCase\Model\Table;
 
 
+use Awyiss\Middleware\DesignMiddleware;
 use Awyiss\Model\Entity\NewsletterContent;
 use Awyiss\Model\Table\NewsletterContentsTable;
 use Awyiss\ORM\Association\BelongsTo;
 use Awyiss\ORM\Association\HasMany;
 use Awyiss\ORM\Association\HasOne;
+use Awyiss\Routing\Router;
 use Awyiss\Test\TestSuite\TestCase;
 use Awyiss\Utility\Content\ColumnSystem\TableColumn;
 use Awyiss\Utility\Content\ColumnSystem\TableColumnSystem;
 use Awyiss\Validation\Validator;
 use Cake\Datasource\FactoryLocator;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 
 /**
@@ -194,6 +197,7 @@ class NewsletterContentsTableTest extends TestCase {
 		$this->assertTrue($result->hasField('columnIndent'));
 		$this->assertTrue($result->hasField('columnLast'));
 		$this->assertTrue($result->hasField('cssClass'));
+		$this->assertTrue($result->hasField('css'));
 		$this->assertTrue($result->hasField('systemOrder'));
 		$this->assertTrue($result->hasField('active'));
 		$this->assertTrue($result->hasField('deleted'));
@@ -257,6 +261,7 @@ class NewsletterContentsTableTest extends TestCase {
 			'newsletterContentTemplateId' => 'not_an_integer',
 			'columnLast' => 'not_a_boolean',
 			'cssClass' => true,
+			'css' => true,
 			'systemOrder' => 'not_an_integer',
 			'active' => 'not_a_boolean',
 			'deleted' => 'not_a_boolean',
@@ -276,6 +281,7 @@ class NewsletterContentsTableTest extends TestCase {
 		$this->assertArrayHasKey('newsletterContentTemplateId', $errors);
 		$this->assertArrayHasKey('columnLast', $errors);
 		$this->assertArrayHasKey('cssClass', $errors);
+		$this->assertArrayHasKey('css', $errors);
 		$this->assertArrayHasKey('systemOrder', $errors);
 		$this->assertArrayHasKey('active', $errors);
 		$this->assertArrayHasKey('deleted', $errors);
@@ -300,6 +306,7 @@ class NewsletterContentsTableTest extends TestCase {
 			'contentAreaId' => 123456789123,
 			'newsletterContentTemplateId' => 123456789123,
 			'cssClass' => str_repeat('e', 256),
+			'css' => str_repeat('f', 65536),
 			'systemOrder' => 123456789123,
 		];
 
@@ -316,6 +323,7 @@ class NewsletterContentsTableTest extends TestCase {
 		$this->assertArrayHasKey('contentAreaId', $errors);
 		$this->assertArrayHasKey('newsletterContentTemplateId', $errors);
 		$this->assertArrayHasKey('cssClass', $errors);
+		$this->assertArrayHasKey('css', $errors);
 	}
 
 
@@ -396,6 +404,50 @@ class NewsletterContentsTableTest extends TestCase {
 		]);
 
 		$this->assertTrue($this->newsletterContentsTable->checkRules($entity));
+	}
+
+
+	/**
+	 * @return array<string, array{css: string|null, variables: array<string, string>, isValid: bool}>
+	 */
+	public static function cssRuleProvider(): array {
+		return [
+			'null' => ['css' => null, 'variables' => [], 'isValid' => true],
+			'empty' => ['css' => '', 'variables' => [], 'isValid' => true],
+			'declarations' => ['css' => 'background-color: #ff0000; color: #ffffff;', 'variables' => [], 'isValid' => true],
+			'nested rule' => ['css' => 'color: #ff0000; a { color: #00ff00; }', 'variables' => [], 'isValid' => true],
+			'known variable' => ['css' => 'color: $primaryColor;', 'variables' => ['primaryColor' => '#ff0000'], 'isValid' => true],
+			'unknown variable' => ['css' => 'color: $unknownVariable;', 'variables' => [], 'isValid' => false],
+			'unclosed brace' => ['css' => 'color: #ff0000; a { color: #00ff00;', 'variables' => [], 'isValid' => false],
+			'import' => ['css' => '@import "some-file.css"; color: #ff0000;', 'variables' => [], 'isValid' => false],
+		];
+	}
+
+
+	/**
+	 * @param string|null $css
+	 * @param array<string, string> $variables
+	 * @param bool $isValid
+	 * @return void
+	 * @see \Awyiss\Model\Table\NewsletterContentsTable::buildRules()
+	 * @throws \PHPUnit\Framework\MockObject\Exception
+	 */
+	#[DataProvider('cssRuleProvider')]
+	public function testBuildRulesCss(?string $css, array $variables, bool $isValid): void {
+		$designMiddleware = $this->createStub(DesignMiddleware::class);
+		$designMiddleware->method('getDesignVariables')->willReturn($variables);
+		Router::setRequest(Router::getRequest()->withAttribute('design', $designMiddleware));
+
+		$entity = $this->newsletterContentsTable->newEntity([
+			'pageId' => 60,
+			'contentAreaId' => 1,
+			'newsletterContentTemplateId' => 1,
+			'systemOrder' => 1,
+			'css' => $css,
+		]);
+
+		$this->assertSame($isValid, $this->newsletterContentsTable->checkRules($entity));
+		$this->assertSame(!$isValid, isset($entity->getErrors()['css']['validCss']));
 	}
 
 

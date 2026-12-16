@@ -570,6 +570,11 @@ class CreateNewsletterContentTables extends BaseMigration {
 				'limit' => 255,
 				'null' => true,
 			])
+			->addColumn('css', 'text', [
+				'default' => null,
+				'limit' => null,
+				'null' => true,
+			])
 			->addColumn('systemOrder', 'integer', [
 				'default' => '0',
 				'limit' => null,

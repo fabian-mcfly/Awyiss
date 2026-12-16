@@ -107,6 +107,16 @@ msgstr "Last Content in the Row"
 msgid "css_class"
 msgstr "CSS Class"
 
+msgid "edit_css"
+msgstr "Edit (S)CSS"
+
+msgid "css"
+msgstr "(S)CSS"
+
+msgid "css_dialog_info"
+msgstr "(S)CSS entered here will be wrapped with the <code>#NewsletterContent&lt;ID&gt;</code> selector so it applies to the current content. "
+"It is possible to enter both CSS and SCSS code. SCSS variables, as defined in the Design settings, will be available."
+
 msgid "title_tag"
 msgstr "Title-Tag"
 
