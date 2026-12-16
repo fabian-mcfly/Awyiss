@@ -2521,6 +2521,43 @@ class AssetHelperTest extends TestCase {
 
 	/**
 	 * @return void
+	 * @see \Awyiss\View\Helper\AssetHelper::inlineDynamicContentsStylesheet()
+	 * @throws \Exception
+	 */
+	public function testInlineDynamicContentsStylesheet(): void {
+		$this->helper->setRealm(Awyiss::REALM_FRONTEND);
+		$this->helper->addContentStyleBlock('#NewsletterContent123', '$primary-color: #63d1a5; a { color: $primary-color; }');
+
+		try {
+			$styles = $this->helper->inlineDynamicContentsStylesheet(124);
+
+			$this->assertStringStartsWith('<style', $styles);
+			$this->assertStringContainsString('#NewsletterContent123 a {', $styles);
+			$this->assertStringContainsString('color: #63d1a5;', $styles);
+
+			// The stylesheet must not be linked in addition to the style tag
+			$this->assertStringNotContainsString('_dynamic/page_124_', $this->helper->getTags());
+		}
+		finally {
+			$this->callProtectedMethod($this->helper, 'unlinkDynamicAssets', 124);
+		}
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\View\Helper\AssetHelper::inlineDynamicContentsStylesheet()
+	 * @throws \Exception
+	 */
+	public function testInlineDynamicContentsStylesheetWithoutBlocks(): void {
+		$this->helper->clearContentStyleBlocks();
+
+		$this->assertSame('', $this->helper->inlineDynamicContentsStylesheet(124));
+	}
+
+
+	/**
+	 * @return void
 	 * @see \Awyiss\View\Helper\AssetHelper::addDynamicContentsStylesheet()
 	 * @throws \Exception
 	 */

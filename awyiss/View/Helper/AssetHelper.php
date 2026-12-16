@@ -1118,6 +1118,22 @@ class AssetHelper extends Helper {
 
 
 	/**
+	 * Returns a style tag with the compiled content style blocks.
+	 * The CSS inliner for e-mails only reads style tags, so it cannot use the linked file of `addDynamicContentsStylesheet()`.
+	 *
+	 * @param int $pageId The current page ID (for caching purposes)
+	 * @param array $options See \Awyiss\View\Helper\AssetHelper::inlineStyles()
+	 * @return string The style tag or an empty string if there are no content style blocks
+	 * @throws \Exception
+	 */
+	public function inlineDynamicContentsStylesheet(int $pageId, array $options = []): string {
+		$cssFileName = $this->compileContentStyles($pageId);
+
+		return $cssFileName ? $this->inlineStyles($cssFileName, $options) : '';
+	}
+
+
+	/**
 	 * Compiles and caches all registered content style blocks.
 	 * Returns the asset path if successful, null if no blocks registered.
 	 *
