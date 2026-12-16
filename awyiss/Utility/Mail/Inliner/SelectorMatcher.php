@@ -138,10 +138,11 @@ readonly class SelectorMatcher {
 	 * @param \Dom\Element $element
 	 * @param array{parts: array<array{string, array[]}>} $selector
 	 * @param \Dom\Element|null $anchor Reference element of a relative selector inside :has()
+	 * @param \Dom\Element|null $scope Element represented by :scope, the root element if null
 	 * @return bool
 	 */
-	public function matches(Element $element, array $selector, ?Element $anchor = null): bool {
-		return $this->matchesFrom($element, $selector['parts'], count($selector['parts']) - 1, $anchor);
+	public function matches(Element $element, array $selector, ?Element $anchor = null, ?Element $scope = null): bool {
+		return $this->matchesFrom($element, $selector['parts'], count($selector['parts']) - 1, $anchor, $scope);
 	}
 
 
@@ -152,15 +153,16 @@ readonly class SelectorMatcher {
 	 * @param array<array{string, array[]}> $parts
 	 * @param int $index
 	 * @param \Dom\Element|null $anchor
+	 * @param \Dom\Element|null $scope
 	 * @return bool
 	 */
-	protected function matchesFrom(Element $element, array $parts, int $index, ?Element $anchor): bool {
+	protected function matchesFrom(Element $element, array $parts, int $index, ?Element $anchor, ?Element $scope): bool {
 		[$combinator, $compound] = $parts[ $index ];
 
 		// Matching from right to left lets the final selector part identify candidates before checking their ancestors.
 		if (
-			array_any($compound, function ($test) use ($element) {
-				return !$this->test($element, $test);
+			array_any($compound, function ($test) use ($element, $scope) {
+				return !$this->test($element, $test, $scope);
 			})
 		) {
 			return false;
@@ -172,7 +174,7 @@ readonly class SelectorMatcher {
 
 		/** @noinspection PhpLoopCanBeConvertedToArrayAnyInspection */
 		foreach ($this->related($element, $combinator ?: ' ') as $candidate) {
-			if ($index === 0 ? $candidate->isSameNode($anchor) : $this->matchesFrom($candidate, $parts, $index - 1, $anchor)) {
+			if ($index === 0 ? $candidate->isSameNode($anchor) : $this->matchesFrom($candidate, $parts, $index - 1, $anchor, $scope)) {
 				return true;
 			}
 		}
@@ -210,9 +212,10 @@ readonly class SelectorMatcher {
 	/**
 	 * @param \Dom\Element $element
 	 * @param array $test
+	 * @param \Dom\Element|null $scope
 	 * @return bool
 	 */
-	protected function test(Element $element, array $test): bool {
+	protected function test(Element $element, array $test, ?Element $scope): bool {
 		// Compiled tests use a shared first value so each selector feature can dispatch to its matching implementation.
 		return match ($test[0]) {
 			'type' => $test[1] === '*' || strtolower($element->nodeName) === $test[1],
@@ -220,12 +223,14 @@ readonly class SelectorMatcher {
 			'class' => in_array($test[1], preg_split('~\s+~', $element->getAttribute('class') ?? '', -1, PREG_SPLIT_NO_EMPTY), true),
 			'attribute' => $this->testAttribute($element, $test[1], $test[2], $test[3], $test[4]),
 			'root' => !$element->parentNode instanceof Element,
+			// Outside of @scope, :scope represents the root element
+			'scope' => $scope === null ? !$element->parentNode instanceof Element : $element->isSameNode($scope),
 			'empty' => $element->childElementCount === 0 && trim($element->textContent) === '',
 			'link' => in_array($element->nodeName, ['a', 'area'], true) && $element->hasAttribute('href'),
 			'nth' => $this->testNth($element, $test[1], $test[2], $test[3], $test[4]),
-			'is' => $this->matchesAny($element, $test[1]),
-			'not' => !$this->matchesAny($element, $test[1]),
-			'has' => $this->has($element, $test[1]),
+			'is' => $this->matchesAny($element, $test[1], $scope),
+			'not' => !$this->matchesAny($element, $test[1], $scope),
+			'has' => $this->has($element, $test[1], $scope),
 			default => false,
 		};
 	}
@@ -234,11 +239,12 @@ readonly class SelectorMatcher {
 	/**
 	 * @param \Dom\Element $element
 	 * @param array<array> $selectors
+	 * @param \Dom\Element|null $scope Element represented by :scope, the root element if null
 	 * @return bool
 	 */
-	protected function matchesAny(Element $element, array $selectors): bool {
-		return array_any($selectors, function ($selector) use ($element) {
-			return $this->matches($element, $selector);
+	public function matchesAny(Element $element, array $selectors, ?Element $scope = null): bool {
+		return array_any($selectors, function ($selector) use ($element, $scope) {
+			return $this->matches($element, $selector, null, $scope);
 		});
 	}
 
@@ -246,16 +252,17 @@ readonly class SelectorMatcher {
 	/**
 	 * @param \Dom\Element $element
 	 * @param array<array> $selectors Relative selectors
+	 * @param \Dom\Element|null $scope
 	 * @return bool
 	 */
-	protected function has(Element $element, array $selectors): bool {
+	protected function has(Element $element, array $selectors, ?Element $scope): bool {
 		foreach ($selectors as $selector) {
 			// Relative sibling selectors must search the parent's subtree, not only the element's descendants.
 			$sibling = in_array($selector['parts'][0][0], ['+', '~'], true);
-			$scope = $sibling && $element->parentNode instanceof Element ? $element->parentNode : $element;
+			$container = $sibling && $element->parentNode instanceof Element ? $element->parentNode : $element;
 
-			foreach ($scope->querySelectorAll('*') as $candidate) {
-				if ($this->matches($candidate, $selector, $element)) {
+			foreach ($container->querySelectorAll('*') as $candidate) {
+				if ($this->matches($candidate, $selector, $element, $scope)) {
 					return true;
 				}
 			}
@@ -381,6 +388,7 @@ readonly class SelectorMatcher {
 			'only-child' => [['is', [$this->compile(':first-child:last-child')]], 1_000, false],
 			'only-of-type' => [['is', [$this->compile(':first-of-type:last-of-type')]], 1_000, false],
 			'root' => [['root'], 1_000, false],
+			'scope' => [['scope'], 1_000, false],
 			'empty' => [['empty'], 1_000, false],
 			'link', 'any-link' => [['link'], 1_000, false],
 			default => [['never'], 1_000, true],

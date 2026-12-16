@@ -6,6 +6,7 @@ namespace Awyiss\Test\TestCase\Utility\Mail\Inliner;
 
 use Awyiss\Test\TestSuite\TestCase;
 use Awyiss\Utility\Mail\Inliner\CssInliner;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 
 /**
@@ -553,6 +554,151 @@ class CssInlinerTest extends TestCase {
 
 		$this->assertStringContainsString('width="200"', $result);
 		$this->assertStringContainsString('width="100%"', $result);
+	}
+
+
+	/**
+	 * The markup is the same for all cases: an outer and a nested `.row`, each with a paragraph.
+	 *
+	 * @return array<string, array{string, string|null, string|null, string|null}> CSS and the expected color of the outer row, the outer
+	 *   paragraph and the inner paragraph
+	 */
+	public static function scopeProvider(): array {
+		return [
+			'descendants of the root' => ['@scope (.row) { p { color: red; } }', null, 'red', 'red'],
+			'root does not match without :scope' => ['@scope (.row) { .outer { color: red; } }', null, null, null],
+			'root matches with :scope' => ['@scope (.outer) { :scope { color: red; } }', 'red', null, null],
+			'root matches with &' => ['@scope (.outer) { & { color: red; } }', 'red', null, null],
+			'declarations without a selector' => ['@scope (.outer) { color: red; }', 'red', null, null],
+			'relative selector' => ['@scope (.outer) { > p { color: red; } }', null, 'red', null],
+			':scope inside of :where()' => ['@scope (.outer) { :where(:scope) > p { color: red; } }', null, 'red', null],
+			':scope inside of :is() with a list' => ['@scope (.outer) { :is(h1, :scope > p) { color: red; } }', null, 'red', null],
+			'limit' => ['@scope (.outer) to (.inner) { p { color: red; } }', null, 'red', null],
+			'limit equal to the root' => ['@scope (.outer) to (.row) { p { color: red; } }', null, 'red', null],
+			'limit relative to the root' => ['@scope (.outer) to (:scope > p) { p { color: red; } }', null, null, 'red'],
+			'list of roots' => ['@scope (.missing, .inner) { p { color: red; } }', null, null, 'red'],
+			'implicit :scope adds no specificity' => ['p { color: blue; } @scope (.outer) { p { color: red; } }', null, 'red', 'red'],
+			'higher specificity wins over the scope' => [
+				'p.text { color: blue; } @scope (.outer) { p { color: red; } }', null, 'blue', 'blue',
+			],
+			':scope has the specificity of a class' => [
+				'@scope (.outer) { :scope p { color: red; } } div p { color: blue; }', null, 'red', 'red',
+			],
+			'closer root wins over source order' => [
+				'@scope (.inner) { p { color: red; } } @scope (.outer) { p { color: blue; } }', null, 'blue', 'red',
+			],
+			'scoped rule wins over a later unscoped rule' => [
+				'@scope (.outer) { p { color: red; } } p { color: blue; }', null, 'red', 'red',
+			],
+			'layer wins over proximity' => [
+				'@layer a, b; @layer a { @scope (.inner) { p { color: red; } } } @layer b { p { color: blue; } }', null, 'blue', 'blue',
+			],
+			'nested scopes' => ['@scope (.outer) { @scope (.inner) { p { color: red; } } }', null, null, 'red'],
+			'nested scope outside of the outer scope' => ['@scope (.inner) { @scope (.outer) { p { color: red; } } }', null, null, null],
+			'inside of a style rule' => ['.outer { @scope (& > .inner) { p { color: red; } } }', null, null, 'red'],
+			'nested rules' => ['@scope (.outer) { .inner { p { color: red; } } }', null, null, 'red'],
+		];
+	}
+
+
+	/**
+	 * @param string $css
+	 * @param string|null $outerRow
+	 * @param string|null $outerText
+	 * @param string|null $innerText
+	 * @return void
+	 * @throws \DOMException
+	 * @throws \Random\RandomException
+	 * @covers \Awyiss\Utility\Mail\Inliner\CssInliner::inline()
+	 */
+	#[DataProvider('scopeProvider')]
+	public function testScopedRulesAreInlined(string $css, ?string $outerRow, ?string $outerText, ?string $innerText): void {
+		$html = $this->document(
+			'<style>' . $css . '</style>',
+			'<div class="row outer"><p class="text">Outer</p><div class="row inner"><p class="text">Inner</p></div></div>',
+		);
+
+		$result = $this->inliner->inline($html);
+
+		$style = static fn (?string $color): string => $color === null ? '' : ' style="color: ' . $color . ';"';
+		$this->assertStringContainsString('<div class="row outer"' . $style($outerRow) . '>', $result);
+		$this->assertStringContainsString('<p class="text"' . $style($outerText) . '>Outer</p>', $result);
+		$this->assertStringContainsString('<p class="text"' . $style($innerText) . '>Inner</p>', $result);
+		$this->assertStringNotContainsString('<style', $result);
+	}
+
+
+	/**
+	 * @return void
+	 * @throws \DOMException
+	 * @throws \Random\RandomException
+	 * @covers \Awyiss\Utility\Mail\Inliner\CssInliner::inline()
+	 */
+	public function testCustomPropertyIsResolvedInScopedRules(): void {
+		$css = '.column { --width: 31.33%; } @scope (table) { td { width: var(--width, 100%); } }';
+		$html = $this->document('<style>' . $css . '</style>', '<table><tr><td class="column">Cell</td></tr></table>');
+
+		$result = $this->inliner->inline($html);
+
+		$this->assertStringContainsString('<td class="column" style="width: 31.33%; --width: 31.33%;" width="31.33%">', $result);
+	}
+
+
+	/**
+	 * @return void
+	 * @throws \DOMException
+	 * @throws \Random\RandomException
+	 * @covers \Awyiss\Utility\Mail\Inliner\CssInliner::inline()
+	 */
+	public function testScopedRulesWithRuntimeConditionsAreKeptInsideTheirScope(): void {
+		$css = '@scope (.row) to (.end) { @media (width <= 640px) { p { color: red; } } a:hover { color: blue; } }';
+		$html = $this->document('<style>' . $css . '</style>', '<div class="row"><p>Text</p><a href="/">Link</a></div>');
+
+		$result = $this->inliner->inline($html);
+
+		$this->assertStringContainsString(
+			'@scope (.row) to (.end) { @media (width <= 640px) { :where(:scope) p { color: red !important; } } }',
+			$result,
+		);
+		$this->assertStringContainsString('@scope (.row) to (.end) { :where(:scope) a:hover { color: blue !important; } }', $result);
+		$this->assertStringContainsString('<p>Text</p><a href="/">Link</a>', $result);
+	}
+
+
+	/**
+	 * @return void
+	 * @throws \DOMException
+	 * @throws \Random\RandomException
+	 * @covers \Awyiss\Utility\Mail\Inliner\CssInliner::inline()
+	 */
+	public function testScopeWithDynamicRootIsKept(): void {
+		$html = $this->document('<style>@scope (.row:hover) { p { color: red; } }</style>', '<div class="row"><p>Text</p></div>');
+
+		$result = $this->inliner->inline($html);
+
+		$this->assertStringContainsString('@scope (.row:hover) { :where(:scope) p { color: red !important; } }', $result);
+		$this->assertStringContainsString('<p>Text</p>', $result);
+	}
+
+
+	/**
+	 * @return void
+	 * @throws \DOMException
+	 * @throws \Random\RandomException
+	 * @covers \Awyiss\Utility\Mail\Inliner\CssInliner::inline()
+	 */
+	public function testDecimalWidthIsNotTruncatedInTheAttributeForOutlook(): void {
+		$css = ':root { --columnWidth: 22.75%; } td { width: var(--columnWidth); } table { width: 99.5px; } img { width: 33.33%; }';
+		/** @noinspection HtmlRequiredAltAttribute, HtmlUnknownTarget */
+		$html = $this->document('<style>' . $css . '</style>', '<table><tr><td><img src="test.jpg"></td></tr></table>');
+
+		$result = $this->inliner->inline($html);
+
+		// Percentages keep their decimals, pixels are rounded to the closest integer
+		$this->assertStringContainsString('<td style="width: 22.75%;" width="22.75%">', $result);
+		$this->assertStringContainsString('<table style="width: 99.5px;" width="100">', $result);
+		// Percentages are not valid for images
+		$this->assertStringContainsString('<img src="test.jpg" style="width: 33.33%;">', $result);
 	}
 
 

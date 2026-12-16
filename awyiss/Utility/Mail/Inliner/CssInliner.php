@@ -10,11 +10,20 @@ use InvalidArgumentException;
 
 
 /**
- * Inlines CSS for e-mails: supports @layer, nesting, :is(), :where(), :not(), :has() and var().
+ * Inlines CSS for e-mails: supports @layer, @scope, nesting, :is(), :where(), :not(), :has() and var().
  *
  * Everything which cannot be inlined (@media, :hover, ...) is kept in a <style> element, with !important to override inline styles.
  */
 readonly class CssInliner {
+	/**
+	 * Parent selector of all rules directly inside @scope. Selectors without a reference to the scope only match descendants of the
+	 * scope root, without gaining specificity. That is the same as nesting them in this selector.
+	 *
+	 * @var string
+	 */
+	protected const string SCOPE_PARENT = ':where(:scope)';
+
+
 	/**
 	 * @param \Awyiss\Utility\Mail\Inliner\CssParser $parser
 	 * @param \Awyiss\Utility\Mail\Inliner\SelectorMatcher $matcher
@@ -119,7 +128,8 @@ readonly class CssInliner {
 	 * @param array<int> $layer Order numbers of the surrounding layers
 	 * @param string $layerName
 	 * @param string $parent Surrounding selector list (nesting)
-	 * @param array<string> $conditions Surrounding @media / @supports preludes
+	 * @param array<string> $conditions Surrounding @media / @supports / @scope preludes
+	 * @param array<array{roots: array[], limits: array[]}> $scopes Surrounding scopes which can be evaluated statically
 	 * @return void
 	 */
 	protected function collectCss(
@@ -129,6 +139,7 @@ readonly class CssInliner {
 		string $layerName = '',
 		string $parent = '',
 		array $conditions = [],
+		array $scopes = [],
 	): void {
 		$declarations = [];
 
@@ -138,7 +149,7 @@ readonly class CssInliner {
 				if ($body !== null) {
 					// Declarations collected before a nested block must be emitted first; otherwise the recursive call would
 					// change source order.
-					$this->addRule($sheet, $parent, $declarations, $layer, $conditions);
+					$this->addRule($sheet, $parent, $declarations, $layer, $conditions, $scopes);
 					$declarations = [];
 					// The nested selector becomes the parent context for all rules inside this block.
 					$this->collectCss(
@@ -148,6 +159,7 @@ readonly class CssInliner {
 						$layerName,
 						$this->combineNestedSelectors($prelude, $parent),
 						$conditions,
+						$scopes,
 					);
 					continue;
 				}
@@ -180,13 +192,26 @@ readonly class CssInliner {
 
 					if ($body !== null) {
 						// The child keeps the computed layer path while inheriting the surrounding selector and conditions.
-						$this->collectCss($body, $sheet, $path, $fullName, $parent, $conditions);
+						$this->collectCss($body, $sheet, $path, $fullName, $parent, $conditions, $scopes);
 					}
 				}
 			}
 			elseif (in_array($atRule, ['media', 'supports', 'container'], true) && $body !== null) {
 				// Conditional rules cannot be applied statically, so collect their contents and retain the condition for later output.
-				$this->collectCss($body, $sheet, $layer, $layerName, $parent, [...$conditions, $prelude]);
+				$this->collectCss($body, $sheet, $layer, $layerName, $parent, [...$conditions, $prelude], $scopes);
+			}
+			elseif ($atRule === 'scope' && $body !== null) {
+				[$scopePrelude, $scope] = $this->parseScope($parameters, $parent);
+				// A scope which cannot be evaluated statically is only a condition, so its rules are kept for later output.
+				$this->collectCss(
+					$body,
+					$sheet,
+					$layer,
+					$layerName,
+					static::SCOPE_PARENT,
+					[...$conditions, $scopePrelude],
+					$scope === null ? $scopes : [...$scopes, $scope],
+				);
 			}
 			else {
 				// Unsupported or declaration-style at-rules must remain in the stylesheet instead of being applied inline.
@@ -196,7 +221,56 @@ readonly class CssInliner {
 		}
 
 		// Emit declarations left at the end of this scope after all nested blocks have been processed.
-		$this->addRule($sheet, $parent, $declarations, $layer, $conditions);
+		$this->addRule($sheet, $parent, $declarations, $layer, $conditions, $scopes);
+	}
+
+
+	/**
+	 * Parses the parameters of @scope, e.g. "(.card) to (.content)".
+	 *
+	 * @param string $parameters
+	 * @param string $parent Surrounding selector list
+	 * @return array{string, array{roots: array[], limits: array[]}|null} Prelude for the output, and the compiled scope.
+	 *   The scope is null if it cannot be evaluated statically.
+	 */
+	protected function parseScope(string $parameters, string $parent): array {
+		// The recursive group keeps functional pseudo-classes like :is() inside the parentheses intact.
+		$pattern = '~^(?<roots>\((?:[^()]++|(?&roots))*\))(?:\s*to\s*(?<limits>\((?:[^()]++|(?&roots))*\)))?$~s';
+		if (!preg_match($pattern, trim($parameters), $match)) {
+			// Without a root selector, the scope depends on the position of the <style> element.
+			return [trim('@scope ' . $parameters), null];
+		}
+
+		$roots = substr($match['roots'], 1, -1);
+		if ($parent === static::SCOPE_PARENT || str_contains($roots, '&')) {
+			// Roots are only relative to an outer scope. Inside a style rule, they have to refer to it explicitly.
+			$roots = $this->combineNestedSelectors($roots, $parent === '' ? ':scope' : $parent);
+		}
+
+		$prelude = '@scope (' . $roots . ')';
+		$limits = '';
+		if (isset($match['limits'])) {
+			$limits = substr($match['limits'], 1, -1);
+			$prelude .= ' to (' . $limits . ')';
+			// Limits are relative to the root of their own scope.
+			$limits = $this->combineNestedSelectors($limits, static::SCOPE_PARENT);
+		}
+
+		try {
+			$scope = [
+				'roots' => array_map($this->matcher->compile(...), $this->matcher->splitList($roots)),
+				'limits' => array_map($this->matcher->compile(...), $this->matcher->splitList($limits)),
+			];
+		}
+		catch (InvalidArgumentException) {
+			return [$prelude, null];
+		}
+
+		$isDynamic = array_any([...$scope['roots'], ...$scope['limits']], static function (array $selector): bool {
+			return $selector['dynamic'];
+		});
+
+		return [$prelude, $isDynamic ? null : $scope];
 	}
 
 
@@ -217,6 +291,11 @@ readonly class CssInliner {
 		// Group parent selector lists before appending descendants so each parent alternative keeps its own scope.
 		return implode(', ', array_map(static function (string $item) use ($parent, $reference): string {
 			if (!str_contains($item, '&')) {
+				if ($parent === self::SCOPE_PARENT && preg_match('~:scope(?![\w-])~i', $item)) {
+					// The selector already defines its relation to the scope root.
+					return $item;
+				}
+
 				// Without &, nesting means that the child selector is a descendant of the parent.
 				return $reference . ' ' . $item;
 			}
@@ -237,12 +316,23 @@ readonly class CssInliner {
 	 * @param array<array{string, string, bool}> $declarations
 	 * @param array<int> $layer
 	 * @param array<string> $conditions
+	 * @param array<array{roots: array[], limits: array[]}> $scopes
 	 * @return void
 	 */
-	protected function addRule(array &$sheet, string $selectorList, array $declarations, array $layer, array $conditions): void {
+	protected function addRule(
+		array &$sheet,
+		string $selectorList,
+		array $declarations,
+		array $layer,
+		array $conditions,
+		array $scopes,
+	): void {
 		if ($selectorList === '' || $declarations === []) {
 			return;
 		}
+
+		// Every static scope is part of the conditions too. Any additional condition can only be evaluated at runtime.
+		$isConditional = count($conditions) > count($scopes);
 
 		// Compile each selector separately so one unsupported selector does not discard valid selectors in the same list.
 		foreach ($this->matcher->splitList($selectorList) as $selector) {
@@ -253,13 +343,18 @@ readonly class CssInliner {
 				$compiled = null;
 			}
 
-			if ($compiled !== null && $conditions === []) {
-				// Static selectors without conditions can be applied during this pass over the document.
-				$sheet['rules'][] = ['selector' => $compiled, 'declarations' => $declarations, 'layer' => $layer];
+			if ($compiled !== null && !$isConditional) {
+				// Static selectors without runtime conditions can be applied during this pass over the document.
+				$sheet['rules'][] = [
+					'selector' => $compiled,
+					'declarations' => $declarations,
+					'layer' => $layer,
+					'scopes' => $scopes,
+				];
 			}
 
 			// Dynamic or conditional rules are also kept because they must apply at runtime when their state changes.
-			if ($compiled === null || $compiled['dynamic'] || $conditions !== []) {
+			if ($compiled === null || $compiled['dynamic'] || $isConditional) {
 				$sheet['kept'][] = ['layer' => $layer, 'conditions' => $conditions, 'css' => $declarations, 'selector' => $selector];
 			}
 		}
@@ -280,12 +375,13 @@ readonly class CssInliner {
 
 		// Convert every matching stylesheet declaration into a sortable cascade entry.
 		foreach ($sheet['rules'] as $rule) {
-			if (!$this->matcher->matches($element, $rule['selector'])) {
+			$proximity = $this->getRuleProximity($element, $rule);
+			if ($proximity === null) {
 				continue;
 			}
 
 			foreach ($rule['declarations'] as [$name, $value, $important]) {
-				$entries[] = [$important, false, $rule['layer'], $rule['selector']['specificity'], $order++, $name, $value];
+				$entries[] = [$important, false, $rule['layer'], $rule['selector']['specificity'], $proximity, $order++, $name, $value];
 			}
 		}
 
@@ -294,7 +390,7 @@ readonly class CssInliner {
 			$declaration = $this->parser->parseDeclaration($statement);
 			if ($declaration !== null) {
 				[$name, $value, $important] = $declaration;
-				$entries[] = [$important, true, [], 0, $order++, $name, $value];
+				$entries[] = [$important, true, [], 0, PHP_INT_MAX, $order++, $name, $value];
 			}
 		}
 
@@ -305,13 +401,15 @@ readonly class CssInliner {
 				?: $a[1] <=> $b[1]
 					?: $this->compareLayers($a[2], $b[2]) * ($a[0] ? -1 : 1)
 						?: $a[3] <=> $b[3]
-							?: $a[4] <=> $b[4];
+							// The closer scope root wins, so the smaller distance has to be sorted last
+							?: $b[4] <=> $a[4]
+								?: $a[5] <=> $b[5];
 		});
 
 		$styles = [];
 
 		// Reinsert declarations in sorted order; removing an existing name preserves the winning declaration's position.
-		foreach ($entries as [5 => $name, 6 => $value]) {
+		foreach ($entries as [6 => $name, 7 => $value]) {
 			unset($styles[ $name ]);
 			$styles[ $name ] = $value;
 		}
@@ -344,6 +442,92 @@ readonly class CssInliner {
 		}
 
 		return $variables;
+	}
+
+
+	/**
+	 * Matches a rule against an element and returns the distance to the closest scope root for which the selector matches.
+	 *
+	 * @param \Dom\Element $element
+	 * @param array{selector: array, scopes: array[]} $rule
+	 * @return int|null PHP_INT_MAX for rules outside of @scope, null if the rule does not match
+	 */
+	protected function getRuleProximity(Element $element, array $rule): ?int {
+		if ($rule['scopes'] === []) {
+			return $this->matcher->matches($element, $rule['selector']) ? PHP_INT_MAX : null;
+		}
+
+		foreach ($this->findScopeRoots($element, $rule['scopes']) as $distance => $root) {
+			if ($this->matcher->matches($element, $rule['selector'], null, $root)) {
+				return $distance;
+			}
+		}
+
+		return null;
+	}
+
+
+	/**
+	 * Finds all roots of the innermost scope which contain the element, beginning with the closest one.
+	 *
+	 * @param \Dom\Element $element
+	 * @param array<array{roots: array[], limits: array[]}> $scopes From the outermost to the innermost scope
+	 * @return iterable<int, \Dom\Element> Number of generations between element and root => root
+	 */
+	protected function findScopeRoots(Element $element, array $scopes): iterable {
+		$scope = array_pop($scopes);
+		$distance = 0;
+
+		for ($root = $element; $root instanceof Element; $root = $root->parentNode, $distance++) {
+			if ($this->isScopeRoot($root, $scope['roots'], $scopes) && !$this->isBeyondScopeLimit($element, $root, $scope['limits'])) {
+				yield $distance => $root;
+			}
+		}
+	}
+
+
+	/**
+	 * @param \Dom\Element $element
+	 * @param array<array> $selectors
+	 * @param array<array{roots: array[], limits: array[]}> $outerScopes
+	 * @return bool
+	 */
+	protected function isScopeRoot(Element $element, array $selectors, array $outerScopes): bool {
+		if ($outerScopes === []) {
+			return $this->matcher->matchesAny($element, $selectors);
+		}
+
+		// The root of a nested scope has to be part of the outer scope, and :scope in its selector represents the outer root.
+		foreach ($this->findScopeRoots($element, $outerScopes) as $outerRoot) {
+			if ($this->matcher->matchesAny($element, $selectors, $outerRoot)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+
+	/**
+	 * Checks whether the element or one of its ancestors up to the scope root is a limit. Limits are not part of the scope themselves.
+	 *
+	 * @param \Dom\Element $element
+	 * @param \Dom\Element $root
+	 * @param array<array> $limits
+	 * @return bool
+	 */
+	protected function isBeyondScopeLimit(Element $element, Element $root, array $limits): bool {
+		for ($node = $element; $node instanceof Element; $node = $node->parentNode) {
+			if ($this->matcher->matchesAny($node, $limits, $root)) {
+				return true;
+			}
+
+			if ($node->isSameNode($root)) {
+				break;
+			}
+		}
+
+		return false;
 	}
 
 
@@ -548,6 +732,7 @@ readonly class CssInliner {
 			}
 			elseif ($character === ',' && $depth === 0) {
 				$name = trim(substr($arguments, 0, $index));
+
 				return [$name, trim(substr($arguments, $index + 1))];
 			}
 		}
@@ -557,6 +742,7 @@ readonly class CssInliner {
 		}
 
 		$name = trim($arguments);
+
 		return [$name, null];
 	}
 
@@ -575,11 +761,19 @@ readonly class CssInliner {
 			return;
 		}
 
-		if (preg_match('~^(\d+)(?:\.\d+)?(px|%)$~', $this->resolveCustomPropertyReferences($styles['width'], $variables) ?? '', $match)) {
-			// <img width> only accepts pixels
-			if ($match[2] === 'px' || $element->localName !== 'img') {
-				$element->setAttribute('width', $match[1] . ($match[2] === '%' ? '%' : ''));
-			}
+		$width = $this->resolveCustomPropertyReferences($styles['width'], $variables) ?? '';
+
+		if (!preg_match('~^(\d+(?:\.\d+)?)(px|%)$~', $width, $match)) {
+			return;
+		}
+
+		if ($match[2] === 'px') {
+			// Pixel values have to be integers in HTML attributes, so use the closest one
+			$element->setAttribute('width', (string)(int)round((float)$match[1]));
+		}
+		elseif ($element->localName !== 'img') {
+			// <img width> only accepts pixels. Percentages keep their decimals, otherwise the columns of a row do not add up.
+			$element->setAttribute('width', $match[1] . '%');
 		}
 	}
 
