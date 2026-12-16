@@ -60,7 +60,12 @@ class MenuCell extends Cell {
 
 
 	/**
-	 * Set the formatters if they are not set
+	 * Sets the default formatters and applies the cell options that control the rendering:
+	 *
+	 * - `absoluteUrls`: whether to render links with the full base URL, e.g. for emails.
+	 * - `maxLevel`: deepest menu level to render, starting at 1. All levels are rendered if it is not set.
+	 * - `renderSubmenuTrigger`: whether to render the submenu trigger and inputs.
+	 * - `templates`: templates by name (`menu`, `list`, `item`, `link`, `noLink`). Missing ones use the defaults.
 	 *
 	 * @return void
 	 */
@@ -75,8 +80,25 @@ class MenuCell extends Cell {
 			$this->rendererOptions['activeOnly'] = false;
 		}
 
+		if (isset($this->args['options']['absoluteUrls'])) {
+			$this->rendererOptions['absoluteUrls'] = (bool)$this->args['options']['absoluteUrls'];
+		}
+
+		// The renderer skips deeper levels itself, so parents at the last level get neither a submenu class nor a submenu trigger
+		if (isset($this->args['options']['maxLevel'])) {
+			$this->rendererOptions['maxLevel'] = (int)$this->args['options']['maxLevel'];
+		}
+
 		if (isset($this->args['options']['renderSubmenuTrigger'])) {
 			$this->renderSubmenuTrigger = (bool)$this->args['options']['renderSubmenuTrigger'];
+		}
+
+		// Merge by name, so a call can replace a single template without repeating the others
+		if (isset($this->args['options']['templates'])) {
+			$this->rendererOptions['templates'] = array_merge(
+				$this->rendererOptions['templates'],
+				$this->args['options']['templates']
+			);
 		}
 	}
 

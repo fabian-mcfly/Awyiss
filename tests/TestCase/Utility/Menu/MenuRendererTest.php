@@ -566,6 +566,43 @@ class MenuRendererTest extends TestCase {
 
 
 	/**
+	 * Anchors on the current route must keep their path, external and protocol-relative links must stay untouched.
+	 *
+	 * @return void
+	 * @see \Awyiss\Utility\Menu\MenuRenderer::optimizeUrl()
+	 */
+	public function testRenderAbsoluteUrls(): void {
+		$data = json_decode(json_encode([
+			'item1' => ['title' => 'Item 1', 'link' => '/backend/xy/dummy/add'],
+			'item2' => ['title' => 'Item 2', 'link' => '/backend/xy/dummy/view/#anchor'],
+			'item3' => ['title' => 'Item 3', 'link' => 'https://example.com'],
+			'item4' => ['title' => 'Item 4', 'link' => '//example.org/path'],
+			'item5' => ['title' => 'Item 5', 'link' => 'mailto:info@example.com'],
+		]));
+
+		$menu = MenuLoader::fromObject($data, [
+			'identity' => $this->identity,
+			'menuClass' => BackendMenu::class,
+			'menuItemClass' => BackendMenuItem::class,
+		]);
+
+		$renderer = new MenuRenderer($menu, [
+			'absoluteUrls' => true,
+		]);
+		$renderer->setCurrentRoute('/backend/xy/dummy/view');
+
+		$result = $renderer->render();
+
+		$fullBaseUrl = Router::fullBaseUrl();
+		$this->assertStringContainsString('href="' . $fullBaseUrl . '/backend/xy/dummy/add/"', $result);
+		$this->assertStringContainsString('href="' . $fullBaseUrl . '/backend/xy/dummy/view/#anchor"', $result);
+		$this->assertStringContainsString('href="https://example.com"', $result);
+		$this->assertStringContainsString('href="//example.org/path"', $result);
+		$this->assertStringContainsString('href="mailto:info@example.com"', $result);
+	}
+
+
+	/**
 	 * @return void
 	 * @see \Awyiss\Utility\Menu\MenuRenderer::render()
 	 */

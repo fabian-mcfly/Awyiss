@@ -8,6 +8,7 @@ use Awyiss\Awyiss;
 use Awyiss\Middleware\LocaleMiddleware;
 use Awyiss\Model\Entity\Menu;
 use Awyiss\Model\Entity\MenuEntry;
+use Awyiss\Routing\Router;
 use Awyiss\Test\TestSuite\TestCase;
 use Awyiss\Utility\Menu\FrontendMenuItem;
 use Awyiss\View\Cell\Frontend\MenuCell;
@@ -590,6 +591,76 @@ class MenuCellTest extends TestCase {
 
 		$this->assertStringContainsString('Level2', $output);
 		$this->assertStringNotContainsString('SubmenuTrigger', $output);
+	}
+
+
+	/**
+	 * Entries at the last rendered level must look like entries without children, even if they have some.
+	 *
+	 * @return void
+	 * @see \Awyiss\View\Cell\Frontend\MenuCell::initialize()
+	 */
+	public function testDisplayWithMaxLevel(): void {
+		$output = (string)$this->cell('Frontend/Menu', [
+			'main',
+			'de',
+			$this->view,
+			'options' => [
+				'maxLevel' => 1,
+			],
+		]);
+
+		$this->assertStringContainsString('id="MenuItem25"', $output);
+		$this->assertStringNotContainsString('Level2', $output);
+		$this->assertStringNotContainsString('HasSubmenu', $output);
+		$this->assertStringNotContainsString('SubmenuTrigger', $output);
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\View\Cell\Frontend\MenuCell::initialize()
+	 */
+	public function testDisplayWithAbsoluteUrls(): void {
+		$output = (string)$this->cell('Frontend/Menu', [
+			'main',
+			'de',
+			$this->view,
+			'options' => [
+				'absoluteUrls' => true,
+			],
+		]);
+
+		$this->assertStringContainsString('href="' . Router::fullBaseUrl() . '/de/dienstleistungen/seefracht/"', $output);
+		$this->assertStringNotContainsString('href="/', $output);
+	}
+
+
+	/**
+	 * Only the given templates are replaced, all others keep their default markup.
+	 *
+	 * @return void
+	 * @see \Awyiss\View\Cell\Frontend\MenuCell::initialize()
+	 */
+	public function testDisplayWithTemplates(): void {
+		$output = (string)$this->cell('Frontend/Menu', [
+			'main',
+			'de',
+			$this->view,
+			'options' => [
+				'includeWrapper' => false,
+				'maxLevel' => 1,
+				'templates' => [
+					'list' => '<table><tr>{{content}}</tr></table>',
+					'item' => '<td>{{link}}</td>',
+				],
+			],
+		]);
+
+		$this->assertStringStartsWith('<table><tr><td>', trim($output));
+		$this->assertStringContainsString('<a href="/de/dienstleistungen/" class="Level1 Dienstleistungen">', $output);
+		$this->assertStringNotContainsString('<ul', $output);
+		$this->assertStringNotContainsString('<li', $output);
 	}
 
 

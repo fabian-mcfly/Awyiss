@@ -117,6 +117,9 @@ class MenuItemLink {
 	/**
 	 * Returns the URL of the menu item.
 	 *
+	 * Only internal paths are compiled. URLs with a protocol (e.g. `https:`, `mailto:` or `tel:`), protocol-relative URLs,
+	 * bare anchors and bare query strings are returned as they are.
+	 *
 	 * @param bool $returnCompiled If true, the URL will be returned as a compiled route.
 	 * @return array|string|null
 	 */
@@ -130,7 +133,7 @@ class MenuItemLink {
 		}
 
 		$url = $this->url;
-		if (!str_contains($this->url, '//')) {
+		if ($this->isInternalPath($url)) {
 			// If the URL is relative but does not start with a slash, add one.
 			if (!str_starts_with($url, '/') && !empty(Router::getRequest()->getAttribute('base'))) {
 				$url = '/' . $url;
@@ -151,6 +154,22 @@ class MenuItemLink {
 		}
 
 		return $url;
+	}
+
+
+	/**
+	 * Checks if a URL is a path within the application.
+	 *
+	 * @param string $url
+	 * @return bool
+	 */
+	protected function isInternalPath(string $url): bool {
+		if (str_contains($url, '//') || str_starts_with($url, '#') || str_starts_with($url, '?')) {
+			return false;
+		}
+
+		// A protocol is only valid at the start, so paths with named parameters like `de/news/page:2` are still internal
+		return !preg_match('/^[a-z][a-z0-9+.-]*:/i', $url);
 	}
 
 

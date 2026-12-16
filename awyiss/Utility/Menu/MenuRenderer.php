@@ -26,6 +26,7 @@ class MenuRenderer {
 	 * @noinspection HtmlUnknownAttribute
 	 */
 	protected array $_defaultConfig = [ // phpcs:ignore
+		'absoluteUrls' => false,
 		'activeOnly' => true,
 		'escapeTitle' => true,
 		'formatters' => [
@@ -292,6 +293,12 @@ class MenuRenderer {
 
 
 	/**
+	 * Adjusts the URL of a link to the current request:
+	 *
+	 * - Links to the current homepage point to the base URL.
+	 * - With `absoluteUrls`, root-relative URLs get the full base URL.
+	 * - Without `absoluteUrls`, links to an anchor on the current route are reduced to the anchor.
+	 *
 	 * @param string|null $url
 	 * @return string|null
 	 */
@@ -305,6 +312,14 @@ class MenuRenderer {
 		// If the request and the link are for the homepage, set the link to '/'
 		if ($requestTarget === '/' && $url === $this->currentRoute) {
 			$url = Router::url('/', true);
+		}
+
+		if ($this->getConfig('absoluteUrls')) {
+			/*
+			 * The URL already contains the base path, so `Router::url()` would add it a second time.
+			 * Return early to keep the path in front of anchors, as a bare anchor has no target outside the current page.
+			 */
+			return str_starts_with($url, '/') && !str_starts_with($url, '//') ? Router::fullBaseUrl() . $url : $url;
 		}
 
 		/*

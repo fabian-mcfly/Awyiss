@@ -11,6 +11,7 @@ use Awyiss\Test\TestSuite\TestCase;
 use Awyiss\Utility\Menu\MenuItemLink;
 use Cake\Http\ServerRequest;
 use Cake\TestSuite\IntegrationTestTrait;
+use PHPUnit\Framework\Attributes\DataProvider;
 use stdClass;
 
 
@@ -208,6 +209,41 @@ class MenuItemLinkTest extends TestCase {
 		$link = new MenuItemLink('de/dummy/id:123');
 
 		$this->assertEquals('/de/dummy/id:123/', $link->getUrl());
+	}
+
+
+	/**
+	 * @return array<string, array{string}>
+	 */
+	public static function nonInternalUrlDataProvider(): array {
+		return [
+			'https' => ['https://example.com/path'],
+			'mailto' => ['mailto:info@example.com'],
+			'mailto with subject' => ['mailto:info@example.com?subject=Test'],
+			'tel' => ['tel:+49123456789'],
+			'uppercase protocol' => ['MAILTO:info@example.com'],
+			'protocol-relative' => ['//example.com/path'],
+			'anchor' => ['#anchor'],
+			'query string' => ['?foo=bar'],
+		];
+	}
+
+
+	/**
+	 * The base path covers the branch that prefixes internal paths with a slash.
+	 *
+	 * @param string $url
+	 * @return void
+	 * @see \Awyiss\Utility\Menu\MenuItemLink::getUrl()
+	 * @see \Awyiss\Utility\Menu\MenuItemLink::isInternalPath()
+	 */
+	#[DataProvider('nonInternalUrlDataProvider')]
+	public function testGetUrlKeepsNonInternalUrls(string $url): void {
+		$link = new MenuItemLink($url);
+		$this->assertSame($url, $link->getUrl());
+
+		Router::setRequest($this->request->withAttribute('base', '/subfolder'));
+		$this->assertSame($url, $link->getUrl());
 	}
 
 
