@@ -1121,8 +1121,15 @@ class MediaHelper extends Helper {
 		}
 
 		$breakpointStyles = '';
-		krsort($breakpointFiles);
-		$previousAspectRatio = null;
+		// The last matching media query wins. So smaller breakpoints have to follow larger ones, and the high resolution variant has to
+		// follow the regular one of the same breakpoint: `1024`, `1024x2`, `768`, `768x2`.
+		uksort($breakpointFiles, static function (int|string $a, int|string $b): int {
+			// The integer cast drops the `x2` suffix. Keys without it are integers, so they sort before the string keys.
+			return (int)$b <=> (int)$a ?: is_string($a) <=> is_string($b);
+		});
+
+		// Regular rules also apply to high resolution displays, but not the other way around. So the active ratio is tracked for both.
+		$activeAspectRatio = $activeAspectRatio2x = null;
 		/** @var MediaResizedImage $breakpointFile */
 		foreach ($breakpointFiles as $breakpoint => $breakpointFile) {
 			if (!$breakpointFile instanceof MediaResizedImage || !$breakpointFile->realWidth || !$breakpointFile->realHeight) {
@@ -1130,17 +1137,30 @@ class MediaHelper extends Helper {
 			}
 
 			$aspectRatio = round($breakpointFile->realWidth / $breakpointFile->realHeight, 2);
-			if ($aspectRatio === $previousAspectRatio) {
+			$is2x = is_string($breakpoint) && str_ends_with($breakpoint, 'x2');
+			// Skip rules which would only repeat the ratio that is already active for the display type
+			if ($aspectRatio === ($is2x ? $activeAspectRatio2x : $activeAspectRatio)) {
 				continue;
 			}
 
+			$breakpoint = (int)$breakpoint;
+
 			// For each breakpoint file, include the aspect ratio property inside a media query
 			$breakpointStyles .= PHP_EOL;
-			$breakpointStyles .= '@media screen and (width <= ' . $breakpoint . 'px) { ';
+			if ($is2x) {
+				$breakpointStyles .= PHP_EOL . '@media only screen and (width <= ' . $breakpoint . 'px) ';
+				$breakpointStyles .= 'and (min-resolution: 192dpi) { ';
+			}
+			else {
+				$breakpointStyles .= PHP_EOL . '@media (width <= ' . $breakpoint . 'px) { ';
+			}
 			$breakpointStyles .= '#' . $id . ', #' . $id . '-NoScript { --imageAspectRatio: ' . $aspectRatio . '; }';
 			$breakpointStyles .= ' }';
 
-			$previousAspectRatio = $aspectRatio;
+			$activeAspectRatio2x = $aspectRatio;
+			if (!$is2x) {
+				$activeAspectRatio = $aspectRatio;
+			}
 		}
 
 		/** @noinspection CssInvalidHtmlTagReference, CssUnresolvedCustomProperty */

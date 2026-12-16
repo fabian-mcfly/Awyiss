@@ -1186,6 +1186,116 @@ class MediaHelperTest extends TestCase {
 
 
 	/**
+	 * Breakpoint files for high resolution displays use keys like `768x2`, which must not end up in the media query as a length.
+	 *
+	 * @return void
+	 * @see \Awyiss\View\Helper\MediaHelper::getPlaceholderStyleTag()
+	 */
+	#[AllowMockObjectsWithoutExpectations]
+	public function testGetPlaceholderStyleTagCreatesValidMediaQueriesFor2xBreakpoints(): void {
+		$breakpointFiles = [
+			768 => new MediaResizedImage(['realWidth' => 800, 'realHeight' => 400]),
+			'768x2' => new MediaResizedImage(['realWidth' => 1500, 'realHeight' => 1000]),
+		];
+
+		$result = $this->callProtectedMethod(
+			$this->mediaHelper,
+			'getPlaceholderStyleTag',
+			'Foo',
+			100.0,
+			100.0,
+			null,
+			$this->mediaHelper->getMediaRenderOptions(),
+			null,
+			$breakpointFiles,
+		);
+
+		$this->assertStringContainsString(
+			'@media (width <= 768px) { #Foo, #Foo-NoScript { --imageAspectRatio: 2; } }',
+			$result,
+		);
+		$this->assertStringContainsString(
+			'@media only screen and (width <= 768px) and (min-resolution: 192dpi) { #Foo, #Foo-NoScript { --imageAspectRatio: 1.5; } }',
+			$result,
+		);
+		$this->assertStringNotContainsString('x2px', $result);
+	}
+
+
+	/**
+	 * The last matching media query wins, so the order of the rules decides which aspect ratio is used.
+	 *
+	 * @return void
+	 * @see \Awyiss\View\Helper\MediaHelper::getPlaceholderStyleTag()
+	 */
+	#[AllowMockObjectsWithoutExpectations]
+	public function testGetPlaceholderStyleTagSortsBreakpoints(): void {
+		$breakpointFiles = [];
+		// Use a different aspect ratio for every file, so no rule is skipped
+		foreach (['768x2', 320, '1024x2', 768, '320x2', 1024] as $index => $breakpoint) {
+			$breakpointFiles[ $breakpoint ] = new MediaResizedImage(['realWidth' => ($index + 1) * 100, 'realHeight' => 100]);
+		}
+
+		$result = $this->callProtectedMethod(
+			$this->mediaHelper,
+			'getPlaceholderStyleTag',
+			'Foo',
+			100.0,
+			100.0,
+			null,
+			$this->mediaHelper->getMediaRenderOptions(),
+			null,
+			$breakpointFiles,
+		);
+
+		preg_match_all('~@media (.+?) \{~', $result, $matches);
+
+		$this->assertSame([
+			'(width <= 1024px)',
+			'only screen and (width <= 1024px) and (min-resolution: 192dpi)',
+			'(width <= 768px)',
+			'only screen and (width <= 768px) and (min-resolution: 192dpi)',
+			'(width <= 320px)',
+			'only screen and (width <= 320px) and (min-resolution: 192dpi)',
+		], $matches[1]);
+	}
+
+
+	/**
+	 * A rule may only be skipped if its aspect ratio is already active for the same display type.
+	 *
+	 * @return void
+	 * @see \Awyiss\View\Helper\MediaHelper::getPlaceholderStyleTag()
+	 */
+	#[AllowMockObjectsWithoutExpectations]
+	public function testGetPlaceholderStyleTagSkipsOnlyRedundantAspectRatios(): void {
+		$wide = new MediaResizedImage(['realWidth' => 800, 'realHeight' => 400]);
+		$narrow = new MediaResizedImage(['realWidth' => 1500, 'realHeight' => 1000]);
+
+		$result = $this->callProtectedMethod(
+			$this->mediaHelper,
+			'getPlaceholderStyleTag',
+			'Foo',
+			100.0,
+			100.0,
+			null,
+			$this->mediaHelper->getMediaRenderOptions(),
+			null,
+			[1024 => $wide, '1024x2' => $narrow, 768 => $narrow, '768x2' => $narrow],
+		);
+
+		preg_match_all('~@media (.+?) \{.+?--imageAspectRatio: ([\d.]+);~', $result, $matches, PREG_SET_ORDER);
+
+		$this->assertSame([
+			['(width <= 1024px)', '2'],
+			['only screen and (width <= 1024px) and (min-resolution: 192dpi)', '1.5'],
+			// Regular displays still use the ratio of 1024px, while high resolution displays already have the correct one
+			['(width <= 768px)', '1.5'],
+		], array_map(static fn (array $match): array => [$match[1], $match[2]], $matches));
+	}
+
+
+	/**
 	 * @param bool $include2x
 	 * @return void
 	 * @see \Awyiss\View\Helper\MediaHelper::pictureTag()
