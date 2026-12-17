@@ -112,7 +112,6 @@ class PagesTable extends Table {
 
 		$this->hasMany('Contents', [
 			'cascadeCallbacks' => true,
-			'className' => 'Contents',
 			'dependent' => true,
 			'foreignKey' => 'pageId',
 		]);
@@ -129,7 +128,6 @@ class PagesTable extends Table {
 
 		$this->hasMany('NewsletterContents', [
 			'cascadeCallbacks' => true,
-			'className' => 'Contents',
 			'dependent' => true,
 			'foreignKey' => 'pageId',
 		]);
