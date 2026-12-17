@@ -1224,6 +1224,42 @@ class ConvertFilesCommandTest extends TestCase {
 
 
 	/**
+	 * Sources that can be animated need a single frame for static targets and complete frames for GIF targets
+	 *
+	 * @return void
+	 * @throws \PHPUnit\Framework\MockObject\Exception
+	 * @throws \ReflectionException
+	 */
+	#[AllowMockObjectsWithoutExpectations]
+	public function testGetResizeCommandForAnimatedSources(): void {
+		$command = $this->getStubBuilder(ConvertFilesCommand::class)->getStub();
+
+		$media = new Media();
+		$media->name = 'animation.gif';
+		$media->path = 'media/animation.gif';
+		$media->mimeType = 'image/gif';
+
+		$resizedFile = new MediaResizedImage();
+		$resizedFile->width = 600;
+		$resizedFile->strategy = ResizeStrategy::Contain;
+		$resizedFile->media = $media;
+
+		$resizedFile->name = 'animation.png';
+		$resizedFile->path = 'media/_resized/animation.png';
+		$result = $this->callProtectedMethod($command, 'getResizeCommand', $resizedFile);
+		$this->assertStringEndsWith('animation.gif[0]', $result[1]);
+		$this->assertNotContains('-coalesce', $result);
+
+		$resizedFile->name = 'animation.gif';
+		$resizedFile->path = 'media/_resized/animation.gif';
+		$result = $this->callProtectedMethod($command, 'getResizeCommand', $resizedFile);
+		$this->assertStringEndsWith('animation.gif', $result[1]);
+		$this->assertSame(['-coalesce', '-resize', '600x'], array_slice($result, 2, 3));
+		$this->assertSame(['-layers', 'optimize'], array_slice($result, -3, 2));
+	}
+
+
+	/**
 	 * @return void
 	 * @throws \PHPUnit\Framework\MockObject\Exception
 	 * @throws \ReflectionException

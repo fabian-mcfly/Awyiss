@@ -10,6 +10,7 @@ use Awyiss\Configuration\ConfigOption;
 use Awyiss\Configuration\ConfigOptions\Trait\TableFieldsTrait;
 use Awyiss\Configuration\ConfigOptionType;
 use Awyiss\Utility\Inflector;
+use Awyiss\Utility\Media\MediaRenderOptions;
 
 
 /**
@@ -35,18 +36,6 @@ class MediaConfigOptions extends AbstractConfigOptions {
 	 * @var string Create historical paths on folder name change
 	 */
 	final public const string CREATE_HISTORICAL_PATHS_FOLDER_NAME_CHANGE = 'folderNameChange';
-	/**
-	 * @var string Resize media file type avif
-	 */
-	final public const string RESIZE_MEDIA_FILE_TYPE_AVIF = 'avif';
-	/**
-	 * @var string Resize media file type match source
-	 */
-	final public const string RESIZE_MEDIA_FILE_TYPE_MATCH_SOURCE = 'matchSource';
-	/**
-	 * @var string Resize media file type webp
-	 */
-	final public const string RESIZE_MEDIA_FILE_TYPE_WEBP = 'webp';
 
 
 	/**
@@ -109,21 +98,21 @@ class MediaConfigOptions extends AbstractConfigOptions {
 					}
 				),
 				new ConfigOption(
-					defaultValue: static::RESIZE_MEDIA_FILE_TYPE_AVIF,
+					defaultValue: MediaRenderOptions::FORMAT_AVIF,
 					identifier: 'fileType',
 					localizable: false,
 					nullable: false,
 					type: ConfigOptionType::ListKey,
 					values: [
-						static::RESIZE_MEDIA_FILE_TYPE_MATCH_SOURCE => __d(
+						MediaRenderOptions::FORMAT_MATCH_SOURCE => __d(
 							Inflector::camelize(static::$scope),
 							'resize_media_file_type_match_source'
 						),
-						static::RESIZE_MEDIA_FILE_TYPE_AVIF => __d(
+						MediaRenderOptions::FORMAT_AVIF => __d(
 							Inflector::camelize(static::$scope),
 							'resize_media_file_type_avif'
 						),
-						static::RESIZE_MEDIA_FILE_TYPE_WEBP => __d(
+						MediaRenderOptions::FORMAT_WEBP => __d(
 							Inflector::camelize(static::$scope),
 							'resize_media_file_type_webp'
 						),

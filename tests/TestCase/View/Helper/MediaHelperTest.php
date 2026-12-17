@@ -2092,6 +2092,147 @@ class MediaHelperTest extends TestCase {
 
 
 	/**
+	 * @return array<string, array{string|null, string|null, string, string}>
+	 */
+	public static function preferredFormatProvider(): array {
+		return [
+			'configured type without preferred format' => [null, null, 'image/jpeg', 'avif'],
+			'preferred format' => ['webp', null, 'image/jpeg', 'webp'],
+			'explicit format wins' => ['webp', 'png', 'image/jpeg', 'png'],
+			'match source' => [MediaRenderOptions::FORMAT_MATCH_SOURCE, null, 'image/jpeg', 'jpg'],
+			'email with JPEG source' => [MediaRenderOptions::FORMAT_EMAIL, null, 'image/jpeg', 'jpg'],
+			'email with GIF source' => [MediaRenderOptions::FORMAT_EMAIL, null, 'image/gif', 'gif'],
+			'email with PNG source' => [MediaRenderOptions::FORMAT_EMAIL, null, 'image/png', 'png'],
+			'email with WebP source' => [MediaRenderOptions::FORMAT_EMAIL, null, 'image/webp', 'png'],
+		];
+	}
+
+
+	/**
+	 * @param string|null $preferredFormat
+	 * @param string|null $format
+	 * @param string $mimeType
+	 * @param string $expectedExtension
+	 * @return void
+	 * @see \Awyiss\View\Helper\MediaHelper::resize()
+	 */
+	#[AllowMockObjectsWithoutExpectations]
+	#[DataProvider('preferredFormatProvider')]
+	public function testResizeWithPreferredFormat(
+		?string $preferredFormat,
+		?string $format,
+		string $mimeType,
+		string $expectedExtension
+	): void {
+		/** @var \Awyiss\Model\Entity\Media $media */
+		$media = $this->fetchTable('Media')->get(2);
+
+		$media->preview = ProcessStatus::NotRequired;
+		$media->mimeType = $mimeType;
+
+		// Without the strict size, an image with a similar size from another test could be returned
+		$renderOptions = new MediaRenderOptions(preferredFormat: $preferredFormat, strictSize: true, width: 400);
+
+		$result = $this->mediaHelper->resize($media, $renderOptions, format: $format);
+
+		$this->assertInstanceOf(MediaResizedImage::class, $result);
+		$this->assertSame('logo-awyiss-[w400].' . $expectedExtension, $result->name);
+	}
+
+
+	/**
+	 * The file uses the minimum width, while the attributes keep the column width.
+	 * Explicit widths are not changed.
+	 *
+	 * @return void
+	 * @see \Awyiss\View\Helper\MediaHelper::imageTag()
+	 */
+	#[AllowMockObjectsWithoutExpectations]
+	public function testImageTagWithMinFileWidth(): void {
+		/** @var \Awyiss\Model\Entity\Media $media */
+		$media = $this->fetchTable('Media')->get(2);
+		$media->preview = ProcessStatus::NotRequired;
+
+		$renderOptions = new MediaRenderOptions(
+			baseWidth: 900,
+			columnWidth: 50,
+			include2x: false,
+			lazyload: false,
+			minFileWidth: 640,
+			responsive: false,
+			strictSize: true
+		);
+
+		$result = $this->mediaHelper->imageTag($media, $renderOptions);
+		$this->assertStringContainsString('width="450"', $result);
+		$this->assertStringContainsString('height="800"', $result);
+
+		$names = array_column(ResizedImageManager::getResizedItems($media->id), 'name');
+		$this->assertContains('logo-awyiss-[w640].avif', $names);
+
+		$this->mediaHelper->imageTag($media, $renderOptions->withWidth(200));
+
+		$names = array_column(ResizedImageManager::getResizedItems($media->id), 'name');
+		$this->assertContains('logo-awyiss-[w200].avif', $names);
+	}
+
+
+	/**
+	 * Sources with the extension `jpeg` use `jpg` for resized images, all other extensions are kept
+	 *
+	 * @return void
+	 * @see \Awyiss\View\Helper\MediaHelper::resize()
+	 */
+	#[AllowMockObjectsWithoutExpectations]
+	public function testResizeMatchSourceUsesJpgForJpeg(): void {
+		foreach (['jpeg' => 'jpg', 'gif' => 'gif'] as $extension => $expectedExtension) {
+			/** @var \Awyiss\Model\Entity\Media $media */
+			$media = $this->fetchTable('Media')->get(2);
+
+			$media->preview = ProcessStatus::NotRequired;
+			$media->name = 'logo-awyiss.' . $extension;
+
+			$result = $this->mediaHelper->resize(
+				$media,
+				new MediaRenderOptions(preferredFormat: MediaRenderOptions::FORMAT_MATCH_SOURCE, width: 400)
+			);
+
+			$this->assertInstanceOf(MediaResizedImage::class, $result);
+			$this->assertStringEndsWith('.' . $expectedExtension, $result->name);
+		}
+	}
+
+
+	/**
+	 * Images that are not resized must respect the preferred format as well
+	 *
+	 * @return void
+	 * @see \Awyiss\View\Helper\MediaHelper::imageTag()
+	 */
+	#[AllowMockObjectsWithoutExpectations]
+	public function testImageTagWithPreferredFormatWithoutResize(): void {
+		/** @var \Awyiss\Model\Entity\Media $media */
+		$media = $this->fetchTable('Media')->get(2);
+
+		$media->preview = ProcessStatus::NotRequired;
+		$media->avif = ProcessStatus::Success;
+
+		// The requested width equals the original width, so there is no resized image
+		$renderOptions = new MediaRenderOptions(include2x: false, lazyload: false, responsive: false, width: $media->width);
+
+		$this->assertStringContainsString('.avif"', $this->mediaHelper->imageTag($media, $renderOptions));
+
+		$result = $this->mediaHelper->imageTag(
+			$media,
+			$renderOptions->withPreferredFormat(MediaRenderOptions::FORMAT_EMAIL)
+		);
+
+		$this->assertStringContainsString('logo-awyiss.jpg"', $result);
+		$this->assertStringNotContainsString('.avif', $result);
+	}
+
+
+	/**
 	 * @return void
 	 * @see \Awyiss\View\Helper\MediaHelper::resize()
 	 */

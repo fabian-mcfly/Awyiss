@@ -7,6 +7,7 @@ namespace Awyiss\Test\TestCase\Configuration\ConfigOptions;
 use Awyiss\Configuration\ConfigOptions\MediaConfigOptions;
 use Awyiss\Configuration\ConfigOptionType;
 use Awyiss\Test\TestSuite\TestCase;
+use Awyiss\Utility\Media\MediaRenderOptions;
 
 
 /**
@@ -72,16 +73,16 @@ class MediaConfigOptionsTest extends TestCase {
 		$this->assertFalse($configOptions['Frontend.resizing.fileType']->isLocalizable());
 		$this->assertFalse($configOptions['Frontend.resizing.fileType']->isNullable());
 		$this->assertFalse($configOptions['Frontend.resizing.fileType']->isPersonalizable());
-		$this->assertSame(MediaConfigOptions::RESIZE_MEDIA_FILE_TYPE_AVIF, $configOptions['Frontend.resizing.fileType']->getDefaultValue());
+		$this->assertSame(MediaRenderOptions::FORMAT_AVIF, $configOptions['Frontend.resizing.fileType']->getDefaultValue());
 		$this->assertSame('Media::resize_media_file_type_avif', $configOptions['Frontend.resizing.fileType']->getPrintableValue());
 		$this->assertSame(ConfigOptionType::ListKey, $configOptions['Frontend.resizing.fileType']->getType());
 		$this->assertNull($configOptions['Frontend.resizing.fileType']->getTypecast());
 		$this->assertNull($configOptions['Frontend.resizing.fileType']->getValidate());
 		$this->assertIsArray($configOptions['Frontend.resizing.fileType']->getValues());
 		$this->assertSame([
-			MediaConfigOptions::RESIZE_MEDIA_FILE_TYPE_MATCH_SOURCE => 'Media::resize_media_file_type_match_source',
-			MediaConfigOptions::RESIZE_MEDIA_FILE_TYPE_AVIF => 'Media::resize_media_file_type_avif',
-			MediaConfigOptions::RESIZE_MEDIA_FILE_TYPE_WEBP => 'Media::resize_media_file_type_webp',
+			MediaRenderOptions::FORMAT_MATCH_SOURCE => 'Media::resize_media_file_type_match_source',
+			MediaRenderOptions::FORMAT_AVIF => 'Media::resize_media_file_type_avif',
+			MediaRenderOptions::FORMAT_WEBP => 'Media::resize_media_file_type_webp',
 		], $configOptions['Frontend.resizing.fileType']->getValues());
 
 		$this->assertArrayHasKey('Frontend.resizing.quality', $configOptions);

@@ -34,6 +34,8 @@ class MediaRenderOptionsTest extends TestCase {
 		$this->assertTrue($options->getInclude2x());
 		$this->assertTrue($options->getLazyload());
 		$this->assertNull($options->getMinBreakpoint());
+		$this->assertNull($options->getMinFileWidth());
+		$this->assertNull($options->getPreferredFormat());
 		$this->assertEquals(ResizeStrategy::Contain, $options->getResizeStrategy());
 		$this->assertTrue($options->getResponsive());
 		$this->assertNull($options->getSelector());
@@ -321,6 +323,47 @@ class MediaRenderOptionsTest extends TestCase {
 
 		$newOptions = $options->withMinBreakpoint(null);
 		$this->assertNull($newOptions->getMinBreakpoint());
+	}
+
+
+	/**
+	 * Test withMinFileWidth method
+	 *
+	 * @return void
+	 */
+	public function testWithMinFileWidth(): void {
+		$options = new MediaRenderOptions();
+
+		$newOptions = $options->withMinFileWidth(640);
+		$this->assertSame(640.0, $newOptions->getMinFileWidth());
+
+		// Make sure the original was not modified
+		$this->assertNull($options->getMinFileWidth(), 'Original options should not be modified');
+		$this->assertNotSame($newOptions, $options);
+
+		$this->assertNull($newOptions->withMinFileWidth(null)->getMinFileWidth());
+	}
+
+
+	/**
+	 * Test withPreferredFormat method
+	 *
+	 * @return void
+	 */
+	public function testWithPreferredFormat(): void {
+		$options = new MediaRenderOptions();
+
+		$newOptions = $options->withPreferredFormat('webp');
+		$this->assertSame('webp', $newOptions->getPreferredFormat());
+
+		// Make sure the original was not modified
+		$this->assertNull($options->getPreferredFormat(), 'Original options should not be modified');
+		$this->assertNotSame($newOptions, $options);
+
+		// Other changes keep the format
+		$this->assertSame('webp', $newOptions->withWidth(800)->getPreferredFormat());
+
+		$this->assertNull($newOptions->withPreferredFormat(null)->getPreferredFormat());
 	}
 
 

@@ -13,6 +13,25 @@ use Awyiss\Model\Enum\ResizeStrategy;
  */
 class MediaRenderOptions {
 	/**
+	 * @var string Format avif
+	 */
+	final public const string FORMAT_AVIF = 'avif';
+	/**
+	 * Mail clients do not reliably support AVIF and WebP. This format resolves to JPEG, GIF or PNG, depending on the source file.
+	 * It is meant for single media elements, so the `fileType` setting does not offer it.
+	 *
+	 * @var string Format email
+	 */
+	final public const string FORMAT_EMAIL = 'email';
+	/**
+	 * @var string Format of the source file
+	 */
+	final public const string FORMAT_MATCH_SOURCE = 'matchSource';
+	/**
+	 * @var string Format webp
+	 */
+	final public const string FORMAT_WEBP = 'webp';
+	/**
 	 * When any key in the array provided to the `with` method
 	 * uses this value, the value will be preserved.
 	 */
@@ -31,6 +50,10 @@ class MediaRenderOptions {
 	 * @param bool $include2x
 	 * @param bool $lazyload
 	 * @param float|null $minBreakpoint
+	 * @param float|int|null $minFileWidth Minimum width of the image file if its width results from the column width.
+	 *     The width attribute keeps the column width. Only applies if `$responsive` is false.
+	 * @param string|null $preferredFormat One of the `FORMAT_*` constants or a file extension.
+	 *     Null uses the configured file type.
 	 * @param \Awyiss\Model\Enum\ResizeStrategy|string|int $resizeStrategy
 	 * @param bool $responsive
 	 * @param string|null $selector
@@ -50,6 +73,8 @@ class MediaRenderOptions {
 		protected bool $include2x = true,
 		protected bool $lazyload = true,
 		protected ?float $minBreakpoint = null,
+		protected float|int|null $minFileWidth = null,
+		protected ?string $preferredFormat = null,
 		protected ResizeStrategy|string|int $resizeStrategy = ResizeStrategy::Contain,
 		protected bool $responsive = true,
 		protected ?string $selector = null,
@@ -73,6 +98,10 @@ class MediaRenderOptions {
 
 		if (is_int($this->height)) {
 			$this->height = (float)$this->height;
+		}
+
+		if (is_int($this->minFileWidth)) {
+			$this->minFileWidth = (float)$this->minFileWidth;
 		}
 
 		// Normalize the resize strategy
@@ -173,6 +202,22 @@ class MediaRenderOptions {
 	 */
 	public function getMinBreakpoint(): ?float {
 		return $this->minBreakpoint;
+	}
+
+
+	/**
+	 * @return float|null
+	 */
+	public function getMinFileWidth(): ?float {
+		return $this->minFileWidth;
+	}
+
+
+	/**
+	 * @return string|null
+	 */
+	public function getPreferredFormat(): ?string {
+		return $this->preferredFormat;
 	}
 
 
@@ -333,6 +378,24 @@ class MediaRenderOptions {
 	 */
 	public function withMinBreakpoint(?float $minBreakpoint): static {
 		return $this->with(['minBreakpoint' => $minBreakpoint]);
+	}
+
+
+	/**
+	 * @param float|int|null $minFileWidth
+	 * @return $this
+	 */
+	public function withMinFileWidth(float|int|null $minFileWidth): static {
+		return $this->with(['minFileWidth' => $minFileWidth]);
+	}
+
+
+	/**
+	 * @param string|null $preferredFormat
+	 * @return $this
+	 */
+	public function withPreferredFormat(?string $preferredFormat): static {
+		return $this->with(['preferredFormat' => $preferredFormat]);
 	}
 
 

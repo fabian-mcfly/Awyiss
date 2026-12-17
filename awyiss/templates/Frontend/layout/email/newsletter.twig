@@ -108,7 +108,7 @@
 				{%- if inlineCss -%}
 					{{~ AssetHelper.inlineStyles('email/newsletter.css', {
 						strReplace: {
-							'../font/' : baseUrl ~ 'assets/font/',
+							'../../img/' : baseUrl ~ 'assets/img/',
 						}
 					}) ~}}
 					{%- if page %}

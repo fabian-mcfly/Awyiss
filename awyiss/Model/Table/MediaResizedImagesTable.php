@@ -65,7 +65,7 @@ class MediaResizedImagesTable extends Table {
 		string $format = 'avif'
 	): MediaResizedImage {
 		// Check if the format is supported
-		if (!in_array($format, ['avif', 'jpg', 'png', 'webp'])) {
+		if (!in_array($format, ['avif', 'gif', 'jpg', 'png', 'webp'])) {
 			throw new InvalidArgumentException('The format is not supported.');
 		}
 

@@ -217,6 +217,20 @@ class NewsletterContentsCell extends Cell {
 				->mediaRenderOptions(...$mediaRenderOptionsOptions)
 		;
 
+		// Mail clients support neither `<picture>` nor modern image formats reliably. Inlined CSS marks the output that is
+		// meant for them, so only this output gets a single image per element in a compatible format.
+		// In the single column layout, an image of a narrow column fills the whole width. This is at most the breakpoint,
+		// so the file has to be at least that wide.
+		if ($this->getView()->get('inlineCss')) {
+			$mediaRenderOptions = $mediaRenderOptions->with([
+				'breakpoints' => [],
+				'include2x' => false,
+				'minFileWidth' => $mediaViewValues['singleColumnBreakpoint'] ?: null,
+				'preferredFormat' => MediaRenderOptions::FORMAT_EMAIL,
+				'responsive' => false,
+			]);
+		}
+
 		// Parse the Awyiss image tags
 		$this->parseAwyissImageTags($entity, $mediaRenderOptions);
 
@@ -386,6 +400,36 @@ class NewsletterContentsCell extends Cell {
 		}
 
 		DebugTimer::stop('NewsletterContentsCell::addDynamicCss');
+	}
+
+
+	/**
+	 * Attempt to find the single column breakpoint by
+	 * - checking the view vars for a single column breakpoint setting
+	 * - checking the design settings for the newsletter breakpoint when rendering e-mails,
+	 *   since the column system of the e-mail stylesheet uses it as well
+	 * - checking the design settings for the regular breakpoint
+	 *
+	 * @param array $options
+	 * @return float|null
+	 */
+	protected function findSingleColumnBreakpoint(array $options): ?float {
+		if (isset($options['viewVars']['singleColumnBreakpoint'])) {
+			return (float)$options['viewVars']['singleColumnBreakpoint'];
+		}
+
+		if (
+			!empty($options['viewVars']['designSettings']['newsletterSingleColumnBreakpoint'])
+			&& ($options['viewVars']['newsletterViewMode'] ?? null) === 'email'
+		) {
+			return (float)$options['viewVars']['designSettings']['newsletterSingleColumnBreakpoint'];
+		}
+
+		if (isset($options['viewVars']['designSettings']['singleColumnBreakpoint'])) {
+			return (float)$options['viewVars']['designSettings']['singleColumnBreakpoint'];
+		}
+
+		return null;
 	}
 
 

@@ -155,7 +155,7 @@ class MediaResizedImagesTableTest extends TestCase {
 		/** @var \Awyiss\Model\Entity\Media $media */
 		$media = $mediaResizedImagesTable->get(4);
 
-		$formats = ['avif', 'webp', 'jpg', 'png'];
+		$formats = ['avif', 'gif', 'webp', 'jpg', 'png'];
 		foreach ($formats as $format) {
 			$entity = $this->mediaResizedImagesTable->newEntityFromMedia($media, 800, null, ResizeStrategy::Contain, $format);
 			$this->assertStringEndsWith('.' . $format, $entity->name);

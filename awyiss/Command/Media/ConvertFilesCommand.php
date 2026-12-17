@@ -796,7 +796,7 @@ class ConvertFilesCommand extends Command {
 		$io->out(sprintf('Creating Avif file for file `%s`', $file->path));
 
 		// If magick is not available or cannot convert to AVIF, use the Intervention library
-		if (!$this->cliMagickExists	|| Configure::read('AvailableCommands.imageMagick.avif', false) === false) {
+		if (!$this->cliMagickExists || Configure::read('AvailableCommands.imageMagick.avif', false) === false) {
 			return $this->convertImageToAvifIntervention($file, $io);
 		}
 
@@ -1620,16 +1620,12 @@ class ConvertFilesCommand extends Command {
 
 		$io->out(sprintf('Resizing file `%s` to `%s', $file->media->path, $file->path));
 
+		// The CLI has to read the source and write the target, and both can have different formats. Previews are always JPEGs.
+		$sourceExtension = $file->media->isImage() ? $file->media->extension : 'jpg';
 		if (
 			!$this->cliMagickExists
-			|| (
-				Configure::read('AvailableCommands.imageMagick.' . $file->extension, false) === false
-				&& !in_array(
-					strtolower($file->extension),
-					['gif', 'png', 'jpg', 'jpeg'],
-					true
-				)
-			)
+			|| !$this->cliSupportsImageExtension($sourceExtension)
+			|| !$this->cliSupportsImageExtension($file->extension)
 		) {
 			$this->debug('Resize via Intervention', ['resizedImageId' => $file->id]);
 			$resized = $this->resizeImageIntervention($file, $io);
@@ -1652,6 +1648,19 @@ class ConvertFilesCommand extends Command {
 		$file->status = ProcessStatus::Success;
 
 		return true;
+	}
+
+
+	/**
+	 * Check if the ImageMagick CLI can process images with the given extension.
+	 * Basic formats are always supported, all others depend on the detected commands.
+	 *
+	 * @param string|null $extension
+	 * @return bool
+	 */
+	protected function cliSupportsImageExtension(?string $extension): bool {
+		return in_array($extension, ['gif', 'png', 'jpg', 'jpeg'], true)
+			|| Configure::read('AvailableCommands.imageMagick.' . $extension, false) !== false;
 	}
 
 
@@ -2164,11 +2173,31 @@ class ConvertFilesCommand extends Command {
 
 
 	/**
+	 * Build the ImageMagick command that resizes the given file
+	 *
 	 * @param \Awyiss\Model\Entity\MediaResizedImage $file
 	 * @return array
 	 */
 	protected function getResizeCommand(MediaResizedImage $file): array {
 		$inputPath = $file->media->isImage() ? $file->media->pathAbsolute : $file->media->previewPathAbsolute;
+
+		// JPEG and PNG hold a single frame. Without the frame index, ImageMagick writes one numbered file
+		// per frame of an animated source, and the expected target file would not exist.
+		if (
+			in_array($file->extension, ['jpg', 'png'], true)
+			&& in_array($file->media->mimeType, ['image/avif', 'image/gif', 'image/webp'], true)
+		) {
+			$inputPath .= '[0]';
+		}
+
+		$input = [$inputPath];
+		$output = [$file->pathAbsolute];
+		if ($file->extension === 'gif') {
+			// Frames of an animated GIF can contain only the changed area. They have to be completed before resizing,
+			// otherwise the areas do not match anymore. The optimization removes the unchanged areas again.
+			$input[] = '-coalesce';
+			$output = ['-layers', 'optimize', $file->pathAbsolute];
+		}
 
 		$gravity = 'center';
 		if ($file->media->focusPoint) {
@@ -2199,25 +2228,25 @@ class ConvertFilesCommand extends Command {
 		return match ($file->strategy) {
 			ResizeStrategy::Contain => [
 				'magick',
-				$inputPath,
+				...$input,
 				'-resize',
 				$file->width . 'x' . $file->height,
 				'-quality',
 				$this->quality,
-				$file->pathAbsolute,
+				...$output,
 			],
 			ResizeStrategy::Cover => [
 				'magick',
-				$inputPath,
+				...$input,
 				'-resize',
 				$file->width . 'x' . $file->height . '^',
 				'-quality',
 				$this->quality,
-				$file->pathAbsolute,
+				...$output,
 			],
 			ResizeStrategy::Crop => [
 				'magick',
-				$inputPath,
+				...$input,
 				'-resize',
 				$file->width . 'x' . $file->height . '^',
 				'-gravity',
@@ -2226,16 +2255,16 @@ class ConvertFilesCommand extends Command {
 				$file->width . 'x' . $file->height,
 				'-quality',
 				$this->quality,
-				$file->pathAbsolute,
+				...$output,
 			],
 			ResizeStrategy::Stretch => [
 				'magick',
-				$inputPath,
+				...$input,
 				'-resize',
 				$file->width . 'x' . $file->height . '!',
 				'-quality',
 				$this->quality,
-				$file->pathAbsolute,
+				...$output,
 			],
 		};
 	}
@@ -2252,7 +2281,7 @@ class ConvertFilesCommand extends Command {
 	protected function getRealImageSize(string $filePath, ConsoleIo $io): array {
 		// Use GD lib's getimagesize() if available. This is faster than using ImageMagick
 		if (function_exists('getimagesize')) {
-			return getimagesize($filePath);
+			return getimagesize($filePath) ?: [];
 		}
 
 		/**

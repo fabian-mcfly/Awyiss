@@ -4,7 +4,6 @@
 namespace Awyiss\View\Helper;
 
 
-use Awyiss\Configuration\ConfigOptions\MediaConfigOptions;
 use Awyiss\Core\App;
 use Awyiss\Middleware\LocaleMiddleware;
 use Awyiss\Model\Entity;
@@ -61,7 +60,7 @@ class MediaHelper extends Helper {
 
 		$this->resizeMediaFileType = $config['resizeMediaFileType'] ?? Configure::read(
 			'Awyiss.Media.Frontend.resizing.fileType',
-			MediaConfigOptions::RESIZE_MEDIA_FILE_TYPE_AVIF
+			MediaRenderOptions::FORMAT_AVIF
 		);
 	}
 
@@ -151,7 +150,7 @@ class MediaHelper extends Helper {
 
 		$path = $file?->path;
 		if (!$path) {
-			$path = $media->isImage() ? $this->getTargetPath($media) : $media->previewPath;
+			$path = $media->isImage() ? $this->getTargetPath($media, $mediaRenderOptions) : $media->previewPath;
 		}
 
 		$aspectRatio = 1;
@@ -379,7 +378,7 @@ class MediaHelper extends Helper {
 
 		$path = $file?->path;
 		if (!$path || $file->status !== ProcessStatus::Success) {
-			$path = $media->isImage() ? $this->getTargetPath($media) : $media->previewPath;
+			$path = $media->isImage() ? $this->getTargetPath($media, $mediaRenderOptions) : $media->previewPath;
 		}
 
 		if ($file?->realWidth && $file?->realHeight) {
@@ -408,6 +407,17 @@ class MediaHelper extends Helper {
 			else {
 				$attributes['width'] = $media->width;
 				$attributes['height'] = $media->height;
+			}
+		}
+
+		// The file can be wider than the column. The attributes have to describe the space in the layout,
+		// because some mail clients ignore CSS and use them as the final size.
+		if ($this->usesMinFileWidth($mediaRenderOptions) && !empty($attributes['width']) && !empty($attributes['height'])) {
+			$columnWidth = $this->getPixelColumnWidth($mediaRenderOptions);
+
+			if ($attributes['width'] > $columnWidth) {
+				$attributes['height'] = (int)round($attributes['height'] * $columnWidth / $attributes['width']);
+				$attributes['width'] = $columnWidth;
 			}
 		}
 
@@ -594,6 +604,8 @@ class MediaHelper extends Helper {
 	 * @param bool $lazyload
 	 * @param float|int|null $height
 	 * @param float|null $minBreakpoint
+	 * @param float|int|null $minFileWidth
+	 * @param string|null $preferredFormat
 	 * @param \Awyiss\Model\Enum\ResizeStrategy|string|int $resizeStrategy
 	 * @param bool $responsive
 	 * @param string|null $selector
@@ -614,6 +626,8 @@ class MediaHelper extends Helper {
 		bool $lazyload = true,
 		float|int|null $height = null,
 		?float $minBreakpoint = null,
+		float|int|null $minFileWidth = null,
+		?string $preferredFormat = null,
 		ResizeStrategy|string|int $resizeStrategy = ResizeStrategy::Contain,
 		bool $responsive = true,
 		?string $selector = null,
@@ -668,6 +682,9 @@ class MediaHelper extends Helper {
 	 * returned that might be larger than the requested size to not
 	 * create versions of it for approximately the same size.
 	 *
+	 * An explicit `$format` takes precedence over the preferred format of the
+	 * render options. If neither is set, the configured file type is used.
+	 *
 	 * @param \Awyiss\Model\Entity\Media $media
 	 * @param \Awyiss\Utility\Media\MediaRenderOptions|null $renderOptions
 	 * @param float|int|null $width
@@ -693,11 +710,26 @@ class MediaHelper extends Helper {
 		bool $allowUpscale = false,
 	): ?MediaResizedImage {
 		if (!$format) {
-			$format = $this->resizeMediaFileType;
+			$format = $renderOptions?->getPreferredFormat() ?? $this->resizeMediaFileType;
 		}
 
-		if ($format === MediaConfigOptions::RESIZE_MEDIA_FILE_TYPE_MATCH_SOURCE) {
+		if ($format === MediaRenderOptions::FORMAT_MATCH_SOURCE) {
 			$format = $media->isImage() ? $media->extension : 'jpg';
+
+			// Both extensions stand for the same format, so only one of them is used for resized images
+			if ($format === 'jpeg') {
+				$format = 'jpg';
+			}
+		}
+		elseif ($format === MediaRenderOptions::FORMAT_EMAIL) {
+			$format = match (true) {
+				// Previews of non-images are JPEGs
+				!$media->isImage(), $media->mimeType === 'image/jpeg' => 'jpg',
+				// Mail clients support GIF, and it is the only format that keeps animations there
+				$media->mimeType === 'image/gif' => 'gif',
+				// All other types might contain transparency
+				default => 'png',
+			};
 		}
 
 		if (!$renderOptions) {
@@ -907,7 +939,7 @@ class MediaHelper extends Helper {
 
 		$lastPath = $last2xPath = $file?->path;
 		if (!$lastPath || $file->status !== ProcessStatus::Success) {
-			$lastPath = $last2xPath = $media->isImage() ? $this->getTargetPath($media) : $media->previewPath;
+			$lastPath = $last2xPath = $media->isImage() ? $this->getTargetPath($media, $mediaRenderOptions) : $media->previewPath;
 		}
 
 		$overrideOptions = [
@@ -958,7 +990,7 @@ class MediaHelper extends Helper {
 				$path = $resizedImage->path;
 			}
 			else {
-				$path = $media->isImage() ? $this->getTargetPath($media) : $media->previewPath;
+				$path = $media->isImage() ? $this->getTargetPath($media, $mediaRenderOptions) : $media->previewPath;
 			}
 
 			if (
@@ -1262,11 +1294,30 @@ class MediaHelper extends Helper {
 			}
 
 			$width = $this->getPixelColumnWidth($mediaRenderOptions);
+			if ($this->usesMinFileWidth($mediaRenderOptions)) {
+				$width = max($width, $mediaRenderOptions->getMinFileWidth());
+			}
 
 			return $this->resize($media, renderOptions: $mediaRenderOptions->withWidth($width));
 		}
 
 		return $this->resize($media, renderOptions: $mediaRenderOptions);
+	}
+
+
+	/**
+	 * Check if the minimum file width applies. Explicit sizes are intended by the editor or the template,
+	 * and responsive images provide separate files for larger widths.
+	 *
+	 * @param \Awyiss\Utility\Media\MediaRenderOptions $mediaRenderOptions
+	 * @return bool
+	 */
+	protected function usesMinFileWidth(MediaRenderOptions $mediaRenderOptions): bool {
+		return $mediaRenderOptions->getMinFileWidth()
+			&& !$mediaRenderOptions->getResponsive()
+			&& !$mediaRenderOptions->getWidth()
+			&& !$mediaRenderOptions->getHeight()
+			&& $mediaRenderOptions->getColumnWidth();
 	}
 
 
@@ -1432,15 +1483,18 @@ class MediaHelper extends Helper {
 
 
 	/**
-	 * Return the target path for the media item,
-	 * depending on the configured media type.
+	 * Return the target path for the media item, depending on the preferred format of the render options or,
+	 * if there is none, on the configured media type.
 	 *
 	 * @param \Awyiss\Model\Entity\Media $media
+	 * @param \Awyiss\Utility\Media\MediaRenderOptions|null $mediaRenderOptions
 	 * @return string|null
 	 */
-	protected function getTargetPath(Media $media): ?string {
+	protected function getTargetPath(Media $media, ?MediaRenderOptions $mediaRenderOptions = null): ?string {
+		$format = $mediaRenderOptions?->getPreferredFormat() ?? $this->resizeMediaFileType;
+
 		if (
-			$this->resizeMediaFileType === MediaConfigOptions::RESIZE_MEDIA_FILE_TYPE_AVIF
+			$format === MediaRenderOptions::FORMAT_AVIF
 			&& in_array(
 				$media->avif,
 				[ProcessStatus::Success, ProcessStatus::NotRequired],
@@ -1451,7 +1505,7 @@ class MediaHelper extends Helper {
 		}
 
 		if (
-			$this->resizeMediaFileType === MediaConfigOptions::RESIZE_MEDIA_FILE_TYPE_WEBP
+			$format === MediaRenderOptions::FORMAT_WEBP
 			&& in_array(
 				$media->webp,
 				[ProcessStatus::Success, ProcessStatus::NotRequired],
