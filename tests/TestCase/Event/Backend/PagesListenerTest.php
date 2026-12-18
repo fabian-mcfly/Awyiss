@@ -2020,6 +2020,173 @@ class PagesListenerTest extends TestCase {
 
 	/**
 	 * @return void
+	 * @see \Awyiss\Event\Backend\PagesListener::beforeDelete()
+	 * @see \Awyiss\Event\Backend\PagesListener::afterDelete()
+	 * @throws \Exception
+	 */
+	public function testDeleteEventsToggleCascadingOnChildNewsletterContents(): void {
+		/** @var \Awyiss\Model\Table\PagesTable $newslettersTable */
+		$newslettersTable = $this->fetchTable('Newsletters');
+		$childNewsletterContents = $newslettersTable->NewsletterContents->ChildNewsletterContents;
+
+		$this->assertTrue($childNewsletterContents->getCascadeCallbacks());
+		$this->assertTrue($childNewsletterContents->getDependent());
+
+		$this->listener->beforeDelete(new Event('Model.Newsletters.beforeDelete', $newslettersTable));
+
+		$this->assertFalse($childNewsletterContents->getCascadeCallbacks());
+		$this->assertFalse($childNewsletterContents->getDependent());
+
+		$this->listener->afterDelete(new Event('Model.Newsletters.afterDelete', $newslettersTable));
+
+		$this->assertTrue($childNewsletterContents->getCascadeCallbacks());
+		$this->assertTrue($childNewsletterContents->getDependent());
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Event\Backend\PagesListener::beforeSoftDelete()
+	 * @see \Awyiss\Event\Backend\PagesListener::afterSoftDelete()
+	 * @throws \Exception
+	 */
+	public function testSoftDeleteEventsToggleCascadingOnChildNewsletterContents(): void {
+		/** @var \Awyiss\Model\Table\PagesTable $newslettersTable */
+		$newslettersTable = $this->fetchTable('Newsletters');
+		$childNewsletterContents = $newslettersTable->NewsletterContents->ChildNewsletterContents;
+
+		$this->listener->beforeSoftDelete(new Event('Model.Newsletters.beforeSoftDelete', $newslettersTable));
+
+		$this->assertFalse($childNewsletterContents->getCascadeCallbacks());
+		$this->assertFalse($childNewsletterContents->getDependent());
+
+		$this->listener->afterSoftDelete(new Event('Model.Newsletters.afterSoftDelete', $newslettersTable));
+
+		$this->assertTrue($childNewsletterContents->getCascadeCallbacks());
+		$this->assertTrue($childNewsletterContents->getDependent());
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Event\Backend\PagesListener::afterCopy()
+	 */
+	public function testAfterCopyCopiesNewsletterContents(): void {
+		$this->loginWithAuthorization();
+
+		$newslettersTable = $this->fetchTable('Newsletters');
+		$newsletterContentsTable = $this->fetchTable('NewsletterContents');
+
+		/** @var \Awyiss\Model\Entity\Page $page */
+		$page = $newslettersTable->get(60);
+		$copy = $newslettersTable->save($page, ['asCopy' => true, 'audit' => ['skip' => true], 'systemOrder' => ['skip' => true]]);
+		$this->assertNotFalse($copy);
+
+		try {
+			$this->assertCount(4, $newsletterContentsTable->find()->where(['pageId' => 60])->all());
+
+			/** @var array<string, \Awyiss\Model\Entity\NewsletterContent> $copiedContents */
+			$copiedContents = $newsletterContentsTable
+				->find()
+				->where(['pageId' => $copy->id, 'title IS NOT' => null])
+				->all()
+				->indexBy('title')
+				->toArray()
+			;
+			$this->assertCount(4, $newsletterContentsTable->find()->where(['pageId' => $copy->id])->all());
+
+			// The hierarchy must point to the copied contents, not to the original ones
+			$parent = $copiedContents['Newsletter hierarchy parent'];
+			$child = $copiedContents['Newsletter hierarchy child'];
+			$grandchild = $copiedContents['Newsletter hierarchy grandchild'];
+
+			$this->assertNotSame(2, $parent->id);
+			$this->assertNull($parent->parentId);
+			$this->assertSame($parent->id, $child->parentId);
+			$this->assertSame($child->id, $grandchild->parentId);
+		}
+		finally {
+			$this->deleteNewsletterCopy($copy->id);
+		}
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Event\Backend\PagesListener::beforeDelete()
+	 * @see \Awyiss\Event\Backend\PagesListener::beforeSoftDelete()
+	 */
+	public function testDeleteNewsletterDeletesNewsletterContents(): void {
+		$this->loginWithAuthorization();
+
+		$newslettersTable = $this->fetchTable('Newsletters');
+		$newsletterContentsTable = $this->fetchTable('NewsletterContents');
+
+		// Delete a copy, because the seeded newsletter is needed by other tests
+		/** @var \Awyiss\Model\Entity\Page $page */
+		$page = $newslettersTable->get(60);
+		$copy = $newslettersTable->save($page, ['asCopy' => true, 'audit' => ['skip' => true], 'systemOrder' => ['skip' => true]]);
+		$this->assertNotFalse($copy);
+
+		try {
+			$this->assertCount(4, $newsletterContentsTable->find()->where(['pageId' => $copy->id])->all());
+
+			$this->assertTrue($newslettersTable->delete($copy));
+
+			$this->assertCount(0, $newsletterContentsTable->find()->where(['pageId' => $copy->id])->all());
+			$this->assertCount(4, $newsletterContentsTable->find()->where(['pageId' => 60])->all());
+		}
+		finally {
+			$this->deleteNewsletterCopy($copy->id);
+		}
+	}
+
+
+	/**
+	 * Logs in and adds the authorization service, which the copy and the deletion of pages need.
+	 *
+	 * @return void
+	 */
+	protected function loginWithAuthorization(): void {
+		$request = Router::getRequest();
+		$request = $request->withAttribute('authorization', new AuthorizationService('Backend'));
+		Router::setRequest($request);
+
+		$this->login();
+	}
+
+
+	/**
+	 * Removes a copied newsletter and its contents from the database, including soft deleted rows.
+	 *
+	 * @param int $pageId
+	 * @return void
+	 */
+	protected function deleteNewsletterCopy(int $pageId): void {
+		$newsletterContentsTable = $this->fetchTable('NewsletterContents');
+
+		$contentIds = $newsletterContentsTable
+			->find('withDeleted')
+			->select(['id'])
+			->where(['pageId' => $pageId])
+			->all()
+			->extract('id')
+			->toList()
+		;
+		if ($contentIds) {
+			$this->fetchTable('MediaAssignments')->deleteAll([
+				'scope' => 'NewsletterContents',
+				'foreignKey IN' => $contentIds,
+			]);
+		}
+
+		$newsletterContentsTable->deleteAll(['pageId' => $pageId]);
+		$this->fetchTable('Newsletters')->deleteAll(['id' => $pageId]);
+	}
+
+
+	/**
+	 * @return void
 	 */
 	protected function createDummyPages(): void {
 		$pagesTable = $this->fetchTable('Pages');

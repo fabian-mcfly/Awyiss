@@ -12,6 +12,7 @@ use Awyiss\Model\Table;
 use Awyiss\ORM\RulesChecker;
 use Awyiss\Utility\Inflector;
 use Cake\Collection\CollectionInterface;
+use Cake\Core\Configure;
 use Cake\Database\Schema\TableSchemaInterface;
 use Cake\Database\Type\EnumType;
 use Cake\Datasource\FactoryLocator;
@@ -189,6 +190,26 @@ class PagesTable extends Table {
 
 
 	/**
+	 * Returns the table which stores the contents of the page role.
+	 *
+	 * @return \Awyiss\Model\Table\ContentsTable|\Awyiss\Model\Table\NewsletterContentsTable
+	 */
+	public function getContentsTable(): ContentsTable|NewsletterContentsTable {
+		/** @var class-string<\Awyiss\Model\Enum\PageRoleEnumInterface> $pageRoleEnum */
+		$pageRoleEnum = App::className('PageRole', 'Model/Enum');
+
+		// Newsletters use their own contents, because \Awyiss\Model\Table\ContentsTable::forPageRole() refuses the newsletter role
+		if ($this->pageRole === $pageRoleEnum::tryFromName('newsletter')) {
+			/** @var \Awyiss\Model\Table\NewsletterContentsTable */
+			return $this->NewsletterContents->getTarget();
+		}
+
+		/** @var \Awyiss\Model\Table\ContentsTable */
+		return $this->Contents->getTarget();
+	}
+
+
+	/**
 	 * @inheritDoc
 	 * @noinspection DuplicatedCode
 	 */
@@ -351,6 +372,19 @@ class PagesTable extends Table {
 	 */
 	public function buildRules(RulesChecker|BaseRulesChecker $rules): RulesChecker {
 		$pageRole = Inflector::camelize(Inflector::pluralize($this->pageRole->name));
+
+		/**
+		 * A forced root page usually has a different page role, so the parent rule of the NestBehavior would never find it.
+		 * The rule is not needed in this case, because \Awyiss\Event\Backend\PagesListener::beforeSave() always sets the forced root page.
+		 * The table builds its rules before the NestBehavior, so the behavior still sees the changed configuration.
+		 */
+		if (
+			!Configure::read('Awyiss.' . $this->getAlias() . '.Backend.categories.enabled', false)
+			&& Configure::read('Awyiss.' . $this->getAlias() . '.Frontend.categories.forcedRootPageId')
+			&& $this->hasBehavior('Nest')
+		) {
+			$this->getBehavior('Nest')->setConfig('buildRules', false);
+		}
 
 		$rules->add(
 			$rules->existsIn('languageShortcode', 'Languages'),

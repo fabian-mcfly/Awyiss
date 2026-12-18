@@ -8,6 +8,7 @@ use ArrayObject;
 use Awyiss\Authentication\IdentityAwareTrait;
 use Awyiss\Core\App;
 use Awyiss\Model\Entity\Page;
+use Awyiss\Model\Table\ContentsTable;
 use Awyiss\Model\Table\PagesTable;
 use Awyiss\Utility\Inflector;
 use Cake\Core\Configure;
@@ -305,22 +306,26 @@ class PagesListener implements EventListenerInterface {
 		 */
 		$originalEntity = $entity->originalEntity;
 
+		$contentsTable = $pagesTable->getContentsTable();
+		// The nesting key must match the property of the children association, so saveMany() copies the children as well
+		$nestingKey = Inflector::variable('Child' . $contentsTable->getAlias());
+
 		/** @uses \Awyiss\Model\Table::findTranslations() */
-		$entries = $pagesTable->Contents
-			->find('threaded', nestingKey: 'childContents')
+		$entries = $contentsTable
+			->find('threaded', nestingKey: $nestingKey)
 			->find('mediaAssignments', formatResult: false)
 			->find('translations')
 			->where(['pageId' => $originalEntity->id])
 			->all()
 		;
 
-		$listedEntries = $entries->listNested('desc', 'childContents');
-		/** @var \Awyiss\Model\Entity\Content $content */
+		$listedEntries = $entries->listNested('desc', $nestingKey);
+		/** @var \Awyiss\Model\Entity\Content|\Awyiss\Model\Entity\NewsletterContent $content */
 		foreach ($listedEntries as $content) {
 			$content->pageId = $entity->id;
 		}
 
-		$pagesTable->Contents->saveMany($entries->toList(), [
+		$contentsTable->saveMany($entries->toList(), [
 			'checkRules' => false,
 			'isCopy' => true,
 			'_primary' => false,
@@ -401,8 +406,13 @@ class PagesListener implements EventListenerInterface {
 		/** @var \Awyiss\Model\Table\PagesTable $pagesTable */
 		$pagesTable = $event->getSubject();
 
-		$pagesTable->Contents->disableCascadeCallbacks();
-		$pagesTable->Contents->forPageRole($pagesTable->getPageRole(), false);
+		$contentsTable = $pagesTable->getContentsTable();
+		$contentsTable->disableCascadeCallbacks();
+
+		// Only regular contents check the access with the page role, newsletter contents always belong to newsletters
+		if ($contentsTable instanceof ContentsTable) {
+			$contentsTable->forPageRole($pagesTable->getPageRole(), false);
+		}
 	}
 
 
@@ -415,8 +425,13 @@ class PagesListener implements EventListenerInterface {
 		/** @var \Awyiss\Model\Table\PagesTable $pagesTable */
 		$pagesTable = $event->getSubject();
 
-		$pagesTable->Contents->disableCascadeCallbacks();
-		$pagesTable->Contents->forPageRole($pagesTable->getPageRole(), false);
+		$contentsTable = $pagesTable->getContentsTable();
+		$contentsTable->disableCascadeCallbacks();
+
+		// Only regular contents check the access with the page role, newsletter contents always belong to newsletters
+		if ($contentsTable instanceof ContentsTable) {
+			$contentsTable->forPageRole($pagesTable->getPageRole(), false);
+		}
 	}
 
 
@@ -428,7 +443,7 @@ class PagesListener implements EventListenerInterface {
 		/** @var \Awyiss\Model\Table\PagesTable $pagesTable */
 		$pagesTable = $event->getSubject();
 
-		$pagesTable->Contents->enableCascadeCallbacks();
+		$pagesTable->getContentsTable()->enableCascadeCallbacks();
 	}
 
 
@@ -440,7 +455,7 @@ class PagesListener implements EventListenerInterface {
 		/** @var \Awyiss\Model\Table\PagesTable $pagesTable */
 		$pagesTable = $event->getSubject();
 
-		$pagesTable->Contents->enableCascadeCallbacks();
+		$pagesTable->getContentsTable()->enableCascadeCallbacks();
 	}
 
 

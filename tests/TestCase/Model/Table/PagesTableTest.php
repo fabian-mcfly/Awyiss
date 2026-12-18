@@ -4,13 +4,17 @@
 namespace Awyiss\Test\TestCase\Model\Table;
 
 
+use Awyiss\Model\Entity\Page;
 use Awyiss\Model\Enum\PageRoleEnumInterface;
+use Awyiss\Model\Table\ContentsTable;
+use Awyiss\Model\Table\NewsletterContentsTable;
 use Awyiss\Model\Table\PagesTable;
 use Awyiss\ORM\Association\BelongsTo;
 use Awyiss\ORM\Association\HasMany;
 use Awyiss\ORM\Association\HasOne;
 use Awyiss\Test\TestSuite\TestCase;
 use Awyiss\Validation\Validator;
+use Cake\Core\Configure;
 use Cake\Datasource\FactoryLocator;
 use Cake\Datasource\RulesChecker;
 use Cake\ORM\Query\SelectQuery;
@@ -93,6 +97,19 @@ class PagesTableTest extends TestCase {
 		/** @noinspection PhpConditionAlreadyCheckedInspection */
 		$this->assertInstanceOf(PageRoleEnumInterface::class, $pageRole);
 		$this->assertEquals(PageRole::Page, $pageRole);
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Model\Table\PagesTable::getContentsTable()
+	 */
+	public function testGetContentsTable(): void {
+		$this->assertInstanceOf(ContentsTable::class, $this->pagesTable->getContentsTable());
+
+		/** @var \Awyiss\Model\Table\PagesTable $newslettersTable */
+		$newslettersTable = FactoryLocator::get('Table')->get('Newsletters');
+		$this->assertInstanceOf(NewsletterContentsTable::class, $newslettersTable->getContentsTable());
 	}
 
 
@@ -521,6 +538,48 @@ class PagesTableTest extends TestCase {
 		$entity = $this->pagesTable->newEntity($data);
 		$result = $this->pagesTable->checkRules($entity);
 		$this->assertTrue($result);
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Model\Table\PagesTable::buildRules()
+	 * @see \Awyiss\Model\Behavior\NestBehavior::buildRules()
+	 */
+	public function testBuildRulesValidParentIdRejectsParentWithDifferentPageRole(): void {
+		$entity = $this->checkNewsletterRulesWithParent(null);
+
+		$errors = $entity->getErrors();
+		$this->assertArrayHasKey('parentId', $errors);
+		$this->assertArrayHasKey('validParentId', $errors['parentId']);
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Model\Table\PagesTable::buildRules()
+	 * @see \Awyiss\Model\Behavior\NestBehavior::buildRules()
+	 */
+	public function testBuildRulesValidParentIdIsSkippedForForcedRootPage(): void {
+		$entity = $this->checkNewsletterRulesWithParent(1);
+
+		$errors = $entity->getErrors();
+		$this->assertArrayNotHasKey('parentId', $errors);
+		$this->assertArrayNotHasKey('_dummy', $errors);
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Model\Table\PagesTable::buildRules()
+	 * @see \Awyiss\Model\Behavior\NestBehavior::buildRules()
+	 */
+	public function testBuildRulesValidParentIdIsCheckedForForcedRootPageWithCategories(): void {
+		$entity = $this->checkNewsletterRulesWithParent(1, true);
+
+		$errors = $entity->getErrors();
+		$this->assertArrayHasKey('parentId', $errors);
+		$this->assertArrayHasKey('validParentId', $errors['parentId']);
 	}
 
 
@@ -1299,5 +1358,55 @@ class PagesTableTest extends TestCase {
 		$config = $behavior->getConfig();
 
 		$this->assertSame(['languageShortcode', 'pageRoleId', 'parentId'], $config['relatedColumns']);
+	}
+
+
+	/**
+	 * Checks the rules of a new newsletter below the regular page 1, which has a different page role.
+	 *
+	 * The rules are built once per table instance, so a new instance is created after the configuration is written.
+	 *
+	 * @param int|null $forcedRootPageId
+	 * @param bool $categoriesEnabled
+	 * @return \Awyiss\Model\Entity\Page The checked entity
+	 */
+	protected function checkNewsletterRulesWithParent(?int $forcedRootPageId, bool $categoriesEnabled = false): Page {
+		$forcedRootPageIdKey = 'Awyiss.Newsletters.Frontend.categories.forcedRootPageId';
+		$categoriesEnabledKey = 'Awyiss.Newsletters.Backend.categories.enabled';
+
+		$originalForcedRootPageId = Configure::read($forcedRootPageIdKey);
+		$originalCategoriesEnabled = Configure::read($categoriesEnabledKey);
+
+		$tableLocator = FactoryLocator::get('Table');
+		$tableLocator->remove('Newsletters');
+
+		try {
+			/** @var \Awyiss\Model\Table\PagesTable $newslettersTable */
+			$newslettersTable = $tableLocator->get('Newsletters');
+
+			Configure::write($forcedRootPageIdKey, $forcedRootPageId);
+			Configure::write($categoriesEnabledKey, $categoriesEnabled);
+
+			/** @var \Awyiss\Model\Entity\Page $entity */
+			$entity = $newslettersTable->newEntity([
+				'languageShortcode' => 'de',
+				'pageRoleId' => PageRole::Newsletter->value,
+				'pageTemplateId' => 5,
+				'parentId' => 1,
+				'slug' => 'test-newsletter',
+				'title' => 'Test Newsletter',
+			]);
+
+			$newslettersTable->checkRules($entity);
+
+			return $entity;
+		}
+		finally {
+			Configure::write($forcedRootPageIdKey, $originalForcedRootPageId);
+			Configure::write($categoriesEnabledKey, $originalCategoriesEnabled);
+
+			// The next test must not reuse the rules of this configuration
+			$tableLocator->remove('Newsletters');
+		}
 	}
 }
