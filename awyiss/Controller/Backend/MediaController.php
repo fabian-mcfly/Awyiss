@@ -257,20 +257,22 @@ class MediaController extends Controller {
 				// Consume the flash messages to prevent them from being displayed the next time the page is loaded
 				$this->request->getFlash()->consume('media');
 
-				// Set the view class to JSON
-				$this
-					->viewBuilder()
-					->disableAutoLayout()
-					->setClassName('Json')
-					->setOption('serialize', 'response')
-				;
+				$this->viewBuilder()->disableAutoLayout();
 
+				// The element view must be created before the switch to JSON, otherwise it serializes the missing response variable
 				$elementView = $this->createView();
 				$elementView->set([
 					'mediaItem' => $media,
 					'paginate' => ($this->request->getParam('paginate', 'false') === 'true'),
 					'attributes' => $this->Media->getAttributes(),
 				]);
+
+				// Set the view class to JSON
+				$this
+					->viewBuilder()
+					->setClassName('Json')
+					->setOption('serialize', 'response')
+				;
 
 				$this->set([
 					'response' => [
@@ -356,19 +358,21 @@ class MediaController extends Controller {
 			// Consume the flash messages to prevent them from being displayed the next time the page is loaded
 			$this->request->getFlash()->consume('media');
 
-			// Set the view class to JSON
-			$this
-				->viewBuilder()
-				->disableAutoLayout()
-				->setClassName('Json')
-				->setOption('serialize', 'response')
-			;
+			$this->viewBuilder()->disableAutoLayout();
 
+			// The element view must be created before the switch to JSON, otherwise it serializes the missing response variable
 			$elementView = $this->createView();
 			$elementView->set([
 				'mediaItem' => $media,
 				'paginate' => ($this->request->getParam('paginate', 'false') === 'true'),
 			]);
+
+			// Set the view class to JSON
+			$this
+				->viewBuilder()
+				->setClassName('Json')
+				->setOption('serialize', 'response')
+			;
 
 			$this->set([
 				'response' => [
