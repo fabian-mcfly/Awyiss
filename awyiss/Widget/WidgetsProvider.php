@@ -5,7 +5,11 @@ namespace Awyiss\Widget;
 
 
 use Awyiss\Core\App;
+use Awyiss\Model\Entity;
+use Awyiss\Model\Entity\Language;
 use Awyiss\Utility\Inflector;
+use Awyiss\Utility\Media\MediaRenderOptions;
+use Awyiss\View\FrontendView;
 use Cake\Utility\Text;
 use RuntimeException;
 
@@ -34,18 +38,57 @@ class WidgetsProvider {
 
 
 	/**
-	 * Returns all found Widget classes in both the Awyiss and the custom namespace
+	 * Returns all found Widget classes in both the Awyiss and the custom namespace.
+	 * With `$emailOnly`, only the widgets that support emails are returned.
 	 *
+	 * @param bool $emailOnly
 	 * @return array<string, class-string<\Awyiss\Widget\WidgetInterface>>
 	 */
-	public static function getWidgetFiles(): array {
+	public static function getWidgetFiles(bool $emailOnly = false): array {
 		if (!static::$foundAll) {
 			static::findWidgetFile('*');
 			static::$foundAll = true;
 		}
 
+		if ($emailOnly) {
+			return array_filter(static::$widgets, fn(string $widgetClass): bool => $widgetClass::supportsEmail());
+		}
 
 		return static::$widgets;
+	}
+
+
+	/**
+	 * Renders the widget.
+	 * In the email view of a newsletter (`/view:email/`), a widget without email support is not rendered.
+	 * The finished mail with inlined CSS contains nothing in its place, the view without inlining shows a warning instead.
+	 * The web view of a newsletter is a regular page and renders all widgets.
+	 *
+	 * @param class-string<\Awyiss\Widget\WidgetInterface> $widgetClass
+	 * @param array $settings
+	 * @param \Awyiss\View\FrontendView $view
+	 * @param \Awyiss\Utility\Media\MediaRenderOptions|null $mediaRenderOptions
+	 * @param \Awyiss\Model\Entity|null $entity
+	 * @param \Awyiss\Model\Entity\Language|null $frontendLanguage
+	 * @return string
+	 */
+	public static function render(
+		string $widgetClass,
+		array $settings,
+		FrontendView $view,
+		?MediaRenderOptions $mediaRenderOptions = null,
+		?Entity $entity = null,
+		?Language $frontendLanguage = null
+	): string {
+		if (!$widgetClass::supportsEmail() && $view->get('newsletterViewMode') === 'email') {
+			if ($view->get('inlineCss')) {
+				return '';
+			}
+
+			return $view->element('widget/partial/email_not_supported', ['title' => $widgetClass::getTitle()]);
+		}
+
+		return $widgetClass::render($settings, $view, $mediaRenderOptions, $entity, $frontendLanguage);
 	}
 
 

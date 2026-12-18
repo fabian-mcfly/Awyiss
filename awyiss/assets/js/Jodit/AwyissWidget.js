@@ -56,7 +56,10 @@ class AwyissWidget {
 
 		const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
-		const response = await fetch(`${baseUrl}backend/${language}/contents/widget-configuration/`, {
+		// Newsletters are sent as emails, so their editor only offers widgets with email support
+		const forEmail = document.body.classList.contains('NewsletterContentsController') ? 'for-email:1/' : '';
+
+		const response = await fetch(`${baseUrl}backend/${language}/contents/widget-configuration/${forEmail}`, {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',

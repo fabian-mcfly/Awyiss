@@ -571,8 +571,9 @@ class ContentsController extends Controller {
 	public function widgetConfiguration(): void {
 		$this->Categories->disable();
 
+		// The editor of newsletter contents requests the configuration with `/for-email:1/`
 		/** @var array<string, class-string<\Awyiss\Widget\WidgetInterface>> $widgetFiles */
-		$widgetFiles = WidgetsProvider::getWidgetFiles();
+		$widgetFiles = WidgetsProvider::getWidgetFiles((bool)$this->request->getParam('forEmail'));
 
 		// Get the title of each widget
 		$widgets = array_map(function (string $widgetClass) {

@@ -91,3 +91,6 @@ msgstr "Inhalt laden"
 
 msgid "remember_consent"
 msgstr "Zustimmung merken"
+
+msgid "email_not_supported"
+msgstr "Das Widget „{0}“ unterstützt keine E-Mails und ist nicht Teil des Newsletters."

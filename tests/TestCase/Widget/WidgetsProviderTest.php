@@ -5,8 +5,11 @@ namespace Awyiss\Test\TestCase\Widget;
 
 
 use Awyiss\Test\TestSuite\TestCase;
+use Awyiss\View\FrontendView;
 use Awyiss\Widget\WidgetInterface;
 use Awyiss\Widget\WidgetsProvider;
+use Cake\Http\ServerRequest;
+use Customer\Widget\TestWidget;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionClass;
 use ReflectionProperty;
@@ -37,11 +40,11 @@ class WidgetsProviderTest extends TestCase {
 
 		// Get reflection properties to reset static state
 		$reflection = new ReflectionClass(WidgetsProvider::class);
+
 		$this->foundAllProperty = $reflection->getProperty('foundAll');
-		/** @noinspection PhpExpressionResultUnusedInspection */
 		$this->foundAllProperty->setAccessible(true);
+
 		$this->widgetsProperty = $reflection->getProperty('widgets');
-		/** @noinspection PhpExpressionResultUnusedInspection */
 		$this->widgetsProperty->setAccessible(true);
 
 		// Reset static state before each test
@@ -71,11 +74,11 @@ class WidgetsProviderTest extends TestCase {
 	 */
 	public function testCannotBeInstantiated(): void {
 		$this->expectException(RuntimeException::class);
-		$this->expectExceptionMessage('The class `Awyiss\Widget\WidgetsProvider` cannot be instantiated');
+		$this->expectExceptionMessageIsOrContains('The class `Awyiss\Widget\WidgetsProvider` cannot be instantiated');
 
 		$reflection = new ReflectionClass(WidgetsProvider::class);
 		$constructor = $reflection->getConstructor();
-		/** @noinspection PhpExpressionResultUnusedInspection */
+
 		$constructor->setAccessible(true);
 		$constructor->invoke($reflection->newInstanceWithoutConstructor());
 	}
@@ -171,6 +174,80 @@ class WidgetsProviderTest extends TestCase {
 
 		$this->assertNotNull($result);
 		$this->assertSame('\Customer\Widget\NewsListingWidget', $result);
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Widget\WidgetsProvider::getWidgetFiles()
+	 */
+	public function testGetWidgetFilesWithEmailOnly(): void {
+		$result = WidgetsProvider::getWidgetFiles(true);
+
+		$this->assertSame(['test' => '\Customer\Widget\TestWidget'], array_intersect_key($result, [
+			'breadcrumbs' => true,
+			'empty' => true,
+			'test' => true,
+		]));
+
+		foreach ($result as $widgetClass) {
+			$this->assertTrue($widgetClass::supportsEmail());
+		}
+
+		// The filter must not change the cached list of all widgets
+		$this->assertArrayHasKey('breadcrumbs', WidgetsProvider::getWidgetFiles());
+	}
+
+
+	/**
+	 * @return array<string, array{string|null, bool, bool, string|null}>
+	 */
+	public static function renderProvider(): array {
+		return [
+			// Regular pages and the web view of a newsletter have no newsletter view mode
+			'web view, widget without email support' => [null, false, false, 'Rendered Output'],
+			'newsletter mail, widget with email support' => ['email', true, true, 'Rendered Output'],
+			'newsletter mail, widget without email support' => ['email', true, false, null],
+			'newsletter email view, widget without email support' => ['email', false, false, 'Widgets::email_not_supported'],
+		];
+	}
+
+
+	/**
+	 * @param string|null $newsletterViewMode
+	 * @param bool $inlineCss
+	 * @param bool $supportsEmail
+	 * @param string|null $expected
+	 * @return void
+	 * @see \Awyiss\Widget\WidgetsProvider::render()
+	 */
+	#[DataProvider('renderProvider')]
+	public function testRender(?string $newsletterViewMode, bool $inlineCss, bool $supportsEmail, ?string $expected): void {
+		// Without the prefix, the view searches for elements outside of the frontend templates
+		$view = new FrontendView(new ServerRequest(['params' => ['prefix' => 'Frontend', 'plugin' => null]]));
+		$view->set('newsletterViewMode', $newsletterViewMode);
+		$view->set('inlineCss', $inlineCss);
+
+		$widgetClass = $supportsEmail
+			? TestWidget::class
+			: new class extends TestWidget {
+				/**
+				 * @inheritDoc
+				 */
+				public static function supportsEmail(): bool {
+					return false;
+				}
+			}::class;
+
+		$result = WidgetsProvider::render($widgetClass, [], $view);
+
+		if ($expected === null) {
+			$this->assertSame('', $result);
+
+			return;
+		}
+
+		$this->assertStringContainsString($expected, $result);
 	}
 
 

@@ -49,6 +49,14 @@ abstract class AbstractWidget implements WidgetInterface {
 
 	/**
 	 * @inheritDoc
+	 */
+	public static function supportsEmail(): bool {
+		return false;
+	}
+
+
+	/**
+	 * @inheritDoc
 	 * @throws \Exception
 	 */
 	public static function renderForm(

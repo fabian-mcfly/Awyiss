@@ -224,7 +224,8 @@ trait FrontendRenderingTrait {
 			);
 
 			/** @noinspection PhpParamsInspection */
-			$widgetOutput = $widgetClass::render(
+			$widgetOutput = WidgetsProvider::render(
+				$widgetClass,
 				$settings ?? [],
 				$this->getView(),
 				$mediaRenderOptions,

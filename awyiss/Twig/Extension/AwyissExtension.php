@@ -583,6 +583,6 @@ class AwyissExtension extends AbstractExtension {
 
 		$language = $context['language'] ?? $context['currentLanguage'] ?? LocaleMiddleware::getLanguage();
 
-		return $widgetClass::render($options, $context['_view'], $mediaRenderOptions, $entity, $language);
+		return WidgetsProvider::render($widgetClass, $options, $context['_view'], $mediaRenderOptions, $entity, $language);
 	}
 }

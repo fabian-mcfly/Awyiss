@@ -33,6 +33,15 @@ interface WidgetInterface {
 
 
 	/**
+	 * Returns whether the output of the widget works in emails.
+	 * Newsletters only offer and output widgets that support emails.
+	 *
+	 * @return bool
+	 */
+	public static function supportsEmail(): bool;
+
+
+	/**
 	 * Renders the form for the widget configuration
 	 * All used form elements should be translated:
 	 *  - the values to the frontend language

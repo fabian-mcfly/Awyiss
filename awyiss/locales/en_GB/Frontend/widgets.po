@@ -91,3 +91,6 @@ msgstr "Load content"
 
 msgid "remember_consent"
 msgstr "Remember my consent"
+
+msgid "email_not_supported"
+msgstr "The widget “{0}” does not support emails and is not part of the newsletter."
