@@ -13,8 +13,16 @@ use InvalidArgumentException;
  * Inlines CSS for e-mails: supports @layer, @scope, nesting, :is(), :where(), :not(), :has() and var().
  *
  * Everything which cannot be inlined (@media, :hover, ...) is kept in a <style> element, with !important to override inline styles.
+ * Because !important would also let rules win which lose in the original cascade, the cascade is evaluated for every condition, and only
+ * the declarations taking effect are written. They are assigned to the elements with generated classes, so no @scope is necessary.
  */
 readonly class CssInliner {
+	/**
+	 * Prefix of the generated classes for conditional styles
+	 *
+	 * @var string
+	 */
+	protected const string CLASS_PREFIX = 'MailRule-';
 	/**
 	 * Parent selector of all rules directly inside @scope. Selectors without a reference to the scope only match descendants of the
 	 * scope root, without gaining specificity. That is the same as nesting them in this selector.
@@ -27,10 +35,14 @@ readonly class CssInliner {
 	/**
 	 * @param \Awyiss\Utility\Mail\Inliner\CssParser $parser
 	 * @param \Awyiss\Utility\Mail\Inliner\SelectorMatcher $matcher
+	 * @param \Awyiss\Utility\Mail\Inliner\ShorthandExpander $expander
+	 * @param \Awyiss\Utility\Mail\Inliner\MediaQueryConverter $mediaQueryConverter
 	 */
 	public function __construct(
 		protected CssParser $parser = new CssParser(),
 		protected SelectorMatcher $matcher = new SelectorMatcher(),
+		protected ShorthandExpander $expander = new ShorthandExpander(),
+		protected MediaQueryConverter $mediaQueryConverter = new MediaQueryConverter(),
 	) {
 	}
 
@@ -51,7 +63,7 @@ readonly class CssInliner {
 			'UTF-8',
 		);
 
-		$sheet = ['rules' => [], 'kept' => [], 'layers' => []];
+		$sheet = ['rules' => [], 'conditionalRules' => [], 'conditions' => [], 'kept' => [], 'layers' => []];
 		// Process caller-provided CSS first so document styles can participate in the same source-order cascade afterward.
 		$this->collectCss($this->parser->stripComments($css), $sheet);
 
@@ -69,11 +81,14 @@ readonly class CssInliner {
 			$style->parentNode->removeChild($style);
 		}
 
-		// Apply the collected CSS to the document and write any remaining non-inlinable CSS into a <style> element
-		$rootVariables = $this->applyCascadeToElementTree($document->documentElement, $sheet, []);
+		$this->keepUnmatchedConditionalRules($document, $sheet);
+
+		// Apply the collected CSS to the document
+		$blocks = [];
+		$rootVariables = $this->applyCascadeToElementTree($document->documentElement, $sheet, [], [], $blocks);
 
 		// Write the remaining non-inlinable CSS into a <style> element
-		$this->writeStyleElement($document, $sheet, $rootVariables, $nonce);
+		$this->writeStyleElement($document, $sheet, $blocks, $rootVariables, $nonce);
 
 		// Mask URLs to prevent saveHTML() from percent-encoding them
 		$urls = $this->maskUrls($document);
@@ -124,12 +139,12 @@ readonly class CssInliner {
 	 * Parses a stylesheet recursively and sorts everything into inlinable rules and CSS to keep.
 	 *
 	 * @param string $css
-	 * @param array{rules: array[], kept: array[], layers: array<string, int>} $sheet
+	 * @param array{rules: array[], conditionalRules: array[], conditions: array[], kept: array[], layers: array<string, int>} $sheet
 	 * @param array<int> $layer Order numbers of the surrounding layers
 	 * @param string $layerName
 	 * @param string $parent Surrounding selector list (nesting)
 	 * @param array<string> $conditions Surrounding @media / @supports / @scope preludes
-	 * @param array<array{roots: array[], limits: array[]}> $scopes Surrounding scopes which can be evaluated statically
+	 * @param array<array{prelude: string, roots: array[], limits: array[]}> $scopes Surrounding scopes which can be evaluated statically
 	 * @return void
 	 */
 	protected function collectCss(
@@ -198,7 +213,8 @@ readonly class CssInliner {
 			}
 			elseif (in_array($atRule, ['media', 'supports', 'container'], true) && $body !== null) {
 				// Conditional rules cannot be applied statically, so collect their contents and retain the condition for later output.
-				$this->collectCss($body, $sheet, $layer, $layerName, $parent, [...$conditions, $prelude], $scopes);
+				$condition = $atRule === 'media' ? $this->mediaQueryConverter->convert($prelude) : $prelude;
+				$this->collectCss($body, $sheet, $layer, $layerName, $parent, [...$conditions, $condition], $scopes);
 			}
 			elseif ($atRule === 'scope' && $body !== null) {
 				[$scopePrelude, $scope] = $this->parseScope($parameters, $parent);
@@ -230,7 +246,7 @@ readonly class CssInliner {
 	 *
 	 * @param string $parameters
 	 * @param string $parent Surrounding selector list
-	 * @return array{string, array{roots: array[], limits: array[]}|null} Prelude for the output, and the compiled scope.
+	 * @return array{string, array{prelude: string, roots: array[], limits: array[]}|null} Prelude for the output, and the compiled scope.
 	 *   The scope is null if it cannot be evaluated statically.
 	 */
 	protected function parseScope(string $parameters, string $parent): array {
@@ -258,6 +274,7 @@ readonly class CssInliner {
 
 		try {
 			$scope = [
+				'prelude' => $prelude,
 				'roots' => array_map($this->matcher->compile(...), $this->matcher->splitList($roots)),
 				'limits' => array_map($this->matcher->compile(...), $this->matcher->splitList($limits)),
 			];
@@ -311,12 +328,12 @@ readonly class CssInliner {
 
 
 	/**
-	 * @param array{rules: array[], kept: array[], layers: array<string, int>} $sheet
+	 * @param array{rules: array[], conditionalRules: array[], conditions: array[], kept: array[], layers: array<string, int>} $sheet
 	 * @param string $selectorList
 	 * @param array<array{string, string, bool}> $declarations
 	 * @param array<int> $layer
 	 * @param array<string> $conditions
-	 * @param array<array{roots: array[], limits: array[]}> $scopes
+	 * @param array<array{prelude: string, roots: array[], limits: array[]}> $scopes
 	 * @return void
 	 */
 	protected function addRule(
@@ -331,8 +348,11 @@ readonly class CssInliner {
 			return;
 		}
 
-		// Every static scope is part of the conditions too. Any additional condition can only be evaluated at runtime.
-		$isConditional = count($conditions) > count($scopes);
+		// Static scopes are evaluated while matching, so only the other conditions have to be evaluated at runtime.
+		$runtimeConditions = array_values(array_diff($conditions, array_column($scopes, 'prelude')));
+		$hasRuntimeScope = array_any($runtimeConditions, static function (string $condition): bool {
+			return str_starts_with($condition, '@scope');
+		});
 
 		// Compile each selector separately so one unsupported selector does not discard valid selectors in the same list.
 		foreach ($this->matcher->splitList($selectorList) as $selector) {
@@ -343,19 +363,109 @@ readonly class CssInliner {
 				$compiled = null;
 			}
 
-			if ($compiled !== null && !$isConditional) {
-				// Static selectors without runtime conditions can be applied during this pass over the document.
-				$sheet['rules'][] = [
-					'selector' => $compiled,
-					'declarations' => $declarations,
-					'layer' => $layer,
-					'scopes' => $scopes,
-				];
+			$rule = [
+				'selector' => $compiled,
+				'specificity' => $compiled['specificity'] ?? 0,
+				'declarations' => $declarations,
+				'layer' => $layer,
+				'scopes' => $scopes,
+				// Both lists share one counter, because static and conditional rules take part in the same cascade.
+				'order' => count($sheet['rules']) + count($sheet['conditionalRules']),
+			];
+
+			if ($compiled !== null && $runtimeConditions === []) {
+				// Selectors without runtime conditions can be applied during this pass over the document.
+				$sheet['rules'][] = $rule;
+
+				if (!$compiled['dynamic']) {
+					continue;
+				}
 			}
 
-			// Dynamic or conditional rules are also kept because they must apply at runtime when their state changes.
-			if ($compiled === null || $compiled['dynamic'] || $isConditional) {
+			$suffix = '';
+			if ($compiled !== null && $compiled['dynamic'] && $scopes !== []) {
+				// Mail clients do not support @scope, so the static part of the selector is matched here.
+				[$compiled, $suffix] = $this->splitDynamicSelector($selector) ?? [$compiled, ''];
+			}
+
+			if ($compiled === null || $compiled['dynamic'] || $hasRuntimeScope) {
 				$sheet['kept'][] = ['layer' => $layer, 'conditions' => $conditions, 'css' => $declarations, 'selector' => $selector];
+				continue;
+			}
+
+			$condition = ['preludes' => $runtimeConditions, 'suffix' => $suffix];
+			$index = array_search($condition, $sheet['conditions'], true);
+			if ($index === false) {
+				$index = count($sheet['conditions']);
+				$sheet['conditions'][] = $condition;
+			}
+
+			$sheet['conditionalRules'][] = ['selector' => $compiled, 'condition' => $index, 'source' => $selector] + $rule;
+		}
+	}
+
+
+	/**
+	 * Separates the dynamic pseudo-classes and pseudo-elements at the end of a selector, e.g. ".menu a:hover" into ".menu a" and ":hover".
+	 *
+	 * @param string $selector
+	 * @return array{array, string}|null Compiled static selector and the dynamic suffix, null if the selector cannot be separated
+	 */
+	protected function splitDynamicSelector(string $selector): ?array {
+		$suffix = '';
+		// The lookbehind prevents splitting "::before" between its colons and splitting at escaped colons in class names.
+		$pattern = '~^(?<base>.*)(?<![:\\\\])(?<pseudo>::?[\w-]+(?<argument>\((?:[^()]++|(?&argument))*\))?)$~s';
+
+		while (preg_match($pattern, $selector, $match)) {
+			$selector = $match['base'];
+			$suffix = $match['pseudo'] . $suffix;
+
+			// Outside of @scope, :scope would represent the root element.
+			if (preg_match('~:scope(?![\w-])~i', $suffix)) {
+				return null;
+			}
+
+			try {
+				// Without another simple selector next to it, the pseudo-class belongs to an implicit universal selector.
+				$compiled = $this->matcher->compile(preg_match('~(?:^|[\s>+\~])$~', $selector) ? $selector . '*' : $selector);
+			}
+			catch (InvalidArgumentException) {
+				return null;
+			}
+
+			if (!$compiled['dynamic']) {
+				return [$compiled, $suffix];
+			}
+		}
+
+		return null;
+	}
+
+
+	/**
+	 * Keeps conditional rules without a matching element unchanged, because they can target markup which is added by a mail client.
+	 *
+	 * @param \Dom\HTMLDocument $document
+	 * @param array{rules: array[], conditionalRules: array[], conditions: array[], kept: array[], layers: array<string, int>} $sheet
+	 * @return void
+	 */
+	protected function keepUnmatchedConditionalRules(HTMLDocument $document, array &$sheet): void {
+		$elements = iterator_to_array($document->querySelectorAll('*'));
+
+		foreach ($sheet['conditionalRules'] as $rule) {
+			if (
+				// Scoped rules depend on markup of the document itself.
+				$rule['scopes'] === []
+				&& !array_any($elements, function (Element $element) use ($rule): bool {
+					return $this->matcher->matches($element, $rule['selector']);
+				})
+			) {
+				$sheet['kept'][] = [
+					'layer' => $rule['layer'],
+					'conditions' => $sheet['conditions'][ $rule['condition'] ]['preludes'],
+					'css' => $rule['declarations'],
+					'selector' => $rule['source'],
+				];
 			}
 		}
 	}
@@ -365,24 +475,24 @@ readonly class CssInliner {
 	 * Applies the cascade to an element and its descendants. Walks top down because custom properties are inherited.
 	 *
 	 * @param \Dom\Element $element
-	 * @param array{rules: array[]} $sheet
-	 * @param array<string, string> $variables Inherited custom properties
+	 * @param array{rules: array[], conditionalRules: array[], conditions: array[]} $sheet
+	 * @param array<string, string> $inheritedVariables Inherited custom properties
+	 * @param array<int, array<string, string>> $conditionalVariables Inherited custom properties per condition, if they differ
+	 * @param array<string, array> $blocks Collected conditional styles, see collectConditionalStyles()
 	 * @return array<string, string> Custom properties of this element
 	 */
-	protected function applyCascadeToElementTree(Element $element, array $sheet, array $variables): array {
+	protected function applyCascadeToElementTree(
+		Element $element,
+		array $sheet,
+		array $inheritedVariables,
+		array $conditionalVariables,
+		array &$blocks,
+	): array {
 		$entries = [];
-		$order = 0;
 
 		// Convert every matching stylesheet declaration into a sortable cascade entry.
 		foreach ($sheet['rules'] as $rule) {
-			$proximity = $this->getRuleProximity($element, $rule);
-			if ($proximity === null) {
-				continue;
-			}
-
-			foreach ($rule['declarations'] as [$name, $value, $important]) {
-				$entries[] = [$important, false, $rule['layer'], $rule['selector']['specificity'], $proximity, $order++, $name, $value];
-			}
+			array_push($entries, ...$this->getCascadeEntries($element, $rule));
 		}
 
 		// Parse inline styles into the same entries so the sorter can apply their higher inline precedence consistently.
@@ -390,21 +500,12 @@ readonly class CssInliner {
 			$declaration = $this->parser->parseDeclaration($statement);
 			if ($declaration !== null) {
 				[$name, $value, $important] = $declaration;
-				$entries[] = [$important, true, [], 0, PHP_INT_MAX, $order++, $name, $value];
+				$entries[] = [$important, true, [], 0, PHP_INT_MAX, PHP_INT_MAX, $name, $value, false];
 			}
 		}
 
 		// Sort by ascending cascade priority so later declarations overwrite earlier ones.
-		// Important declarations reverse layer order, while inline declarations outrank stylesheet declarations.
-		usort($entries, function (array $a, array $b): int {
-			return $a[0] <=> $b[0]
-				?: $a[1] <=> $b[1]
-					?: $this->compareLayers($a[2], $b[2]) * ($a[0] ? -1 : 1)
-						?: $a[3] <=> $b[3]
-							// The closer scope root wins, so the smaller distance has to be sorted last
-							?: $b[4] <=> $a[4]
-								?: $a[5] <=> $b[5];
-		});
+		usort($entries, $this->compareCascadeEntries(...));
 
 		$styles = [];
 
@@ -414,11 +515,8 @@ readonly class CssInliner {
 			$styles[ $name ] = $value;
 		}
 
-		$own = array_filter($styles, static function (string $name): bool {
-			return str_starts_with($name, '--');
-		}, ARRAY_FILTER_USE_KEY);
 		// Local custom properties override inherited values for this element and its descendants.
-		$variables = array_merge($variables, $own);
+		$variables = array_merge($inheritedVariables, $this->getCustomProperties($entries));
 		$attribute = [];
 
 		// Emit custom properties too, so the matched rule is preserved on the element rather than only used internally.
@@ -434,14 +532,198 @@ readonly class CssInliner {
 			$this->addOutlookAttributes($element, $styles, $variables);
 		}
 
+		$conditionalVariables = $this->collectConditionalStyles(
+			$element,
+			$sheet,
+			$entries,
+			$variables,
+			$inheritedVariables,
+			$conditionalVariables,
+			$blocks,
+		);
+
 		// Only traverse renderable HTML content; metadata, scripts, and styles must not be modified as HTML content.
 		foreach ($element->childNodes as $child) {
-			if ($child instanceof Element && !in_array($child->nodeName, ['head', 'script', 'style'], true)) {
-				$this->applyCascadeToElementTree($child, $sheet, $variables);
+			if ($child instanceof Element && !in_array($child->localName, ['head', 'script', 'style'], true)) {
+				$this->applyCascadeToElementTree($child, $sheet, $variables, $conditionalVariables, $blocks);
 			}
 		}
 
 		return $variables;
+	}
+
+
+	/**
+	 * Evaluates the cascade of an element once for every condition and collects the declarations which differ from the inlined styles.
+	 *
+	 * Each block holds the declarations of one rule for all elements with the same result.
+	 *
+	 * @param \Dom\Element $element
+	 * @param array{conditionalRules: array[], conditions: array[]} $sheet
+	 * @param array<array> $entries Sorted cascade entries of the static rules
+	 * @param array<string, string> $variables Custom properties of the element without any condition
+	 * @param array<string, string> $inheritedVariables Custom properties of the parent without any condition
+	 * @param array<int, array<string, string>> $conditionalVariables Custom properties of the parent per condition, if they differ
+	 * @param array<string, array{condition: int, entry: array, declarations: array[], elements: array<\Dom\Element>}> $blocks
+	 * @return array<int, array<string, string>> Custom properties of the element per condition, if they differ
+	 */
+	protected function collectConditionalStyles(
+		Element $element,
+		array $sheet,
+		array $entries,
+		array $variables,
+		array $inheritedVariables,
+		array $conditionalVariables,
+		array &$blocks,
+	): array {
+		$conditionalEntries = [];
+		foreach ($sheet['conditionalRules'] as $rule) {
+			foreach ($this->getCascadeEntries($element, $rule, true) as $entry) {
+				$conditionalEntries[ $rule['condition'] ][] = $entry;
+			}
+		}
+
+		$result = [];
+
+		// A condition can also affect an element without own rules, because the element inherits changed custom properties.
+		foreach (array_keys($conditionalEntries + $conditionalVariables) as $condition) {
+			$suffix = $sheet['conditions'][ $condition ]['suffix'];
+			// The styles of an element do not compete with those of its pseudo-elements.
+			$isPseudoElement = preg_match('~::|:(?:before|after|first-line|first-letter)(?![\w-])~', $suffix) === 1;
+
+			$candidates = [...($isPseudoElement ? [] : $entries), ...($conditionalEntries[ $condition ] ?? [])];
+			usort($candidates, $this->compareCascadeEntries(...));
+
+			$currentVariables = array_merge(
+				$suffix === '' ? $conditionalVariables[ $condition ] ?? $inheritedVariables : $variables,
+				$this->getCustomProperties($candidates),
+			);
+
+			// A dynamic suffix describes the state of this element only, so descendants cannot be selected with it.
+			if ($suffix === '' && array_diff_assoc($currentVariables, $variables) !== []) {
+				$result[ $condition ] = $currentVariables;
+			}
+
+			$declarations = [];
+			$priorities = [];
+			foreach ($this->findChangedEntries($candidates, $variables, $currentVariables) as $entry) {
+				$key = serialize(array_slice($entry, 0, 6));
+				$declarations[ $key ][] = [$entry[6], $entry[7]];
+				$priorities[ $key ] = $entry;
+			}
+
+			foreach ($declarations as $key => $group) {
+				$blockKey = serialize([$condition, $key, $group]);
+				$blocks[ $blockKey ] ??= [
+					'condition' => $condition,
+					'entry' => $priorities[ $key ],
+					'declarations' => $group,
+					'elements' => [],
+				];
+				$blocks[ $blockKey ]['elements'][] = $element;
+			}
+		}
+
+		return $result;
+	}
+
+
+	/**
+	 * Reduces the sorted entries of a condition to those which are necessary to turn the inlined styles into the result of the cascade.
+	 *
+	 * @param array<array> $entries Sorted cascade entries
+	 * @param array<string, string> $variables Custom properties without the condition
+	 * @param array<string, string> $currentVariables Custom properties with the condition
+	 * @return array<array> Entries with resolved values
+	 */
+	protected function findChangedEntries(array $entries, array $variables, array $currentVariables): array {
+		$changed = [];
+
+		foreach ($entries as $entry) {
+			[6 => $name, 7 => $value, 8 => $isConditional] = $entry;
+
+			// All references are resolved, so custom properties have no effect in the output.
+			if (str_starts_with($name, '--')) {
+				continue;
+			}
+
+			$entry[7] = $this->resolveCustomPropertyReferences($value, $currentVariables);
+			if ($isConditional && $entry[7] === null) {
+				continue;
+			}
+
+			$isNecessary = $isConditional || $entry[7] !== $this->resolveCustomPropertyReferences($value, $variables);
+
+			foreach ($changed as $index => [6 => $changedName]) {
+				if ($this->expander->covers($name, $changedName)) {
+					// The earlier declaration loses completely.
+					unset($changed[ $index ]);
+				}
+				elseif ($this->expander->overlaps($name, $changedName)) {
+					// The earlier declaration loses partly, so the winning part has to be repeated after it.
+					$isNecessary = true;
+				}
+			}
+
+			if ($isNecessary && $entry[7] !== null) {
+				$changed[] = $entry;
+			}
+		}
+
+		return $changed;
+	}
+
+
+	/**
+	 * Converts the declarations of a rule into cascade entries, if the rule matches the element.
+	 *
+	 * @param \Dom\Element $element
+	 * @param array{selector: array, specificity: int, declarations: array[], layer: array<int>, scopes: array[], order: int} $rule
+	 * @param bool $isConditional
+	 * @return array<array{bool, bool, array<int>, int, int, int, string, string, bool}> Important, inline, layer, specificity,
+	 *   proximity, order, property name, value, conditional
+	 */
+	protected function getCascadeEntries(Element $element, array $rule, bool $isConditional = false): array {
+		$proximity = $this->getRuleProximity($element, $rule);
+		if ($proximity === null) {
+			return [];
+		}
+
+		return array_map(static function (array $declaration) use ($rule, $proximity, $isConditional): array {
+			[$name, $value, $important] = $declaration;
+
+			return [$important, false, $rule['layer'], $rule['specificity'], $proximity, $rule['order'], $name, $value, $isConditional];
+		}, $rule['declarations']);
+	}
+
+
+	/**
+	 * Compares the cascade priority of two entries. Entries of the same rule are equal, so a stable sort keeps their order.
+	 *
+	 * @param array $a
+	 * @param array $b
+	 * @return int
+	 */
+	protected function compareCascadeEntries(array $a, array $b): int {
+		// Important declarations reverse layer order, while inline declarations outrank stylesheet declarations.
+		return $a[0] <=> $b[0]
+			?: $a[1] <=> $b[1]
+				?: $this->compareLayers($a[2], $b[2]) * ($a[0] ? -1 : 1)
+					?: $a[3] <=> $b[3]
+						// The closer scope root wins, so the smaller distance has to be sorted last
+						?: $b[4] <=> $a[4]
+							?: $a[5] <=> $b[5];
+	}
+
+
+	/**
+	 * @param array<array> $entries Sorted cascade entries
+	 * @return array<string, string>
+	 */
+	protected function getCustomProperties(array $entries): array {
+		return array_filter(array_column($entries, 7, 6), static function (string $name): bool {
+			return str_starts_with($name, '--');
+		}, ARRAY_FILTER_USE_KEY);
 	}
 
 
@@ -471,7 +753,7 @@ readonly class CssInliner {
 	 * Finds all roots of the innermost scope which contain the element, beginning with the closest one.
 	 *
 	 * @param \Dom\Element $element
-	 * @param array<array{roots: array[], limits: array[]}> $scopes From the outermost to the innermost scope
+	 * @param array<array{prelude: string, roots: array[], limits: array[]}> $scopes From the outermost to the innermost scope
 	 * @return iterable<int, \Dom\Element> Number of generations between element and root => root
 	 */
 	protected function findScopeRoots(Element $element, array $scopes): iterable {
@@ -489,7 +771,7 @@ readonly class CssInliner {
 	/**
 	 * @param \Dom\Element $element
 	 * @param array<array> $selectors
-	 * @param array<array{roots: array[], limits: array[]}> $outerScopes
+	 * @param array<array{prelude: string, roots: array[], limits: array[]}> $outerScopes
 	 * @return bool
 	 */
 	protected function isScopeRoot(Element $element, array $selectors, array $outerScopes): bool {
@@ -782,13 +1064,14 @@ readonly class CssInliner {
 	 * Writes all CSS which cannot be inlined back into the <head>.
 	 *
 	 * @param \Dom\HTMLDocument $document
-	 * @param array{kept: array[]} $sheet
+	 * @param array{conditions: array[], kept: array[]} $sheet
+	 * @param array<string, array{condition: int, entry: array, declarations: array[], elements: array<\Dom\Element>}> $blocks
 	 * @param array<string, string> $variables
 	 * @param string|null $nonce CSP nonce written onto the generated <style> element, if any
 	 * @return void
 	 * @throws \DOMException
 	 */
-	protected function writeStyleElement(HTMLDocument $document, array $sheet, array $variables, ?string $nonce): void {
+	protected function writeStyleElement(HTMLDocument $document, array $sheet, array $blocks, array $variables, ?string $nonce): void {
 		$kept = $sheet['kept'];
 
 		// Layers are removed from the output, so their priority has to be expressed by the order
@@ -828,6 +1111,8 @@ readonly class CssInliner {
 			$css .= $content . "\n";
 		}
 
+		$css .= $this->buildConditionalCss($sheet, $blocks);
+
 		if ($css === '') {
 			return;
 		}
@@ -845,5 +1130,64 @@ readonly class CssInliner {
 		}
 
 		$style->appendChild($document->createTextNode("\n" . str_ireplace('</style', '<\/style', $css)));
+	}
+
+
+	/**
+	 * Builds the CSS of all conditional styles and assigns the generated classes to the elements.
+	 *
+	 * All selectors have the same specificity, so the order of the rules expresses their priority in the original cascade.
+	 *
+	 * @param array{conditions: array[]} $sheet
+	 * @param array<string, array{condition: int, entry: array, declarations: array[], elements: array<\Dom\Element>}> $blocks
+	 * @return string
+	 */
+	protected function buildConditionalCss(array $sheet, array $blocks): string {
+		usort($blocks, function (array $a, array $b): int {
+			return $this->compareCascadeEntries($a['entry'], $b['entry']) ?: $a['condition'] <=> $b['condition'];
+		});
+
+		$merged = [];
+
+		foreach ($blocks as $block) {
+			$last = array_key_last($merged);
+
+			if (
+				$last !== null
+				&& $merged[ $last ]['condition'] === $block['condition']
+				&& $merged[ $last ]['declarations'] === $block['declarations']
+			) {
+				// No other rule is between both blocks, so they can share one class without changing the cascade.
+				array_push($merged[ $last ]['elements'], ...$block['elements']);
+				continue;
+			}
+
+			$merged[] = $block;
+		}
+
+		$css = '';
+
+		foreach ($merged as $index => ['condition' => $condition, 'declarations' => $declarations, 'elements' => $elements]) {
+			$className = static::CLASS_PREFIX . ($index + 1);
+			['preludes' => $preludes, 'suffix' => $suffix] = $sheet['conditions'][ $condition ];
+
+			foreach ($elements as $element) {
+				$element->setAttribute('class', trim($element->getAttribute('class') . ' ' . $className));
+			}
+
+			$content = implode(' ', array_map(static function (array $declaration): string {
+				return $declaration[0] . ': ' . $declaration[1] . ' !important;';
+			}, $declarations));
+			$content = '.' . $className . $suffix . ' { ' . $content . ' }';
+
+			// Conditions were collected from outermost to innermost and must be wrapped in reverse order.
+			foreach (array_reverse($preludes) as $prelude) {
+				$content = $prelude . ' { ' . $content . ' }';
+			}
+
+			$css .= $content . "\n";
+		}
+
+		return $css;
 	}
 }

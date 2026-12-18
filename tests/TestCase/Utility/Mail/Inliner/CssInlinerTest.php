@@ -244,10 +244,10 @@ class CssInlinerTest extends TestCase {
 		$result = $this->inliner->inline($html);
 
 		$this->assertStringContainsString(
-			'@media (prefers-color-scheme: dark) { body { background: #000000 !important; } }',
+			'@media (prefers-color-scheme: dark) { .MailRule-1 { background: #000000 !important; } }',
 			$result,
 		);
-		$this->assertStringNotContainsString('<body style=', $result);
+		$this->assertStringContainsString('<body class="MailRule-1">', $result);
 	}
 
 
@@ -454,7 +454,8 @@ class CssInlinerTest extends TestCase {
 		$this->assertStringContainsString('border: 1px solid rgb(226, 232, 240)', $result);
 		$this->assertStringContainsString('width="100%"', $result);
 		$this->assertStringContainsString('@media (max-width: 600px)', $result);
-		$this->assertStringContainsString('.email .button { display: block !important; }', $result);
+		$this->assertStringContainsString('{ display: block !important; }', $result);
+		$this->assertStringContainsString('<a class="button MailRule-', $result);
 		$this->assertStringContainsString('href="{{accountUrl}}"', $result);
 		$this->assertStringContainsString('href="{{unsubscribeUrl}}"', $result);
 	}
@@ -650,18 +651,110 @@ class CssInlinerTest extends TestCase {
 	 * @throws \Random\RandomException
 	 * @covers \Awyiss\Utility\Mail\Inliner\CssInliner::inline()
 	 */
-	public function testScopedRulesWithRuntimeConditionsAreKeptInsideTheirScope(): void {
+	public function testScopedRulesWithRuntimeConditionsAreWrittenWithoutScope(): void {
 		$css = '@scope (.row) to (.end) { @media (width <= 640px) { p { color: red; } } a:hover { color: blue; } }';
-		$html = $this->document('<style>' . $css . '</style>', '<div class="row"><p>Text</p><a href="/">Link</a></div>');
+		$html = $this->document(
+			'<style>' . $css . '</style>',
+			'<div class="row"><p>Text</p><a href="/">Link</a><div class="end"><p>End</p></div></div>'
+		);
 
 		$result = $this->inliner->inline($html);
 
-		$this->assertStringContainsString(
-			'@scope (.row) to (.end) { @media (width <= 640px) { :where(:scope) p { color: red !important; } } }',
-			$result,
-		);
-		$this->assertStringContainsString('@scope (.row) to (.end) { :where(:scope) a:hover { color: blue !important; } }', $result);
-		$this->assertStringContainsString('<p>Text</p><a href="/">Link</a>', $result);
+		$this->assertStringContainsString('@media (max-width: 640px) { .MailRule-1 { color: red !important; } }', $result);
+		$this->assertStringContainsString("\n" . '.MailRule-2:hover { color: blue !important; }', $result);
+		$this->assertStringContainsString('<p class="MailRule-1">Text</p><a href="/" class="MailRule-2">Link</a>', $result);
+		$this->assertStringContainsString('<p>End</p>', $result);
+		$this->assertStringNotContainsString('@scope', $result);
+	}
+
+
+	/**
+	 * The markup is the same for all cases: `<div id="area" class="box"><p>Text</p></div>`
+	 *
+	 * @return array<string, array{string, array<string>}> CSS and the expected rules in the style element
+	 */
+	public static function conditionalCascadeProvider(): array {
+		$media = static fn (int $number, string $declarations): string =>
+			'@media (max-width: 600px) { .MailRule-' . $number . ' { ' . $declarations . ' } }';
+
+		return [
+			'winning rule' => [
+				'.box { color: red; } @media (width <= 600px) { .box { color: blue; } }',
+				[$media(1, 'color: blue !important;')],
+			],
+			'higher specificity wins over the condition' => [
+				'#area { color: red; } @media (width <= 600px) { .box { color: blue; } }',
+				[],
+			],
+			'later rule wins over the condition' => [
+				'@media (width <= 600px) { .box { color: blue; } } .box { color: red; }',
+				[],
+			],
+			'shorthand wins over a longhand' => [
+				'#area { padding: 0; } @media (width <= 600px) { .box { padding-inline: 15px; } }',
+				[],
+			],
+			'only the losing declaration is removed' => [
+				'#area { color: red; } @media (width <= 600px) { .box { color: blue; margin: 0; } }',
+				[$media(1, 'margin: 0 !important;')],
+			],
+			'winning longhand is repeated after a shorthand' => [
+				'#area { padding-left: 5px; } @media (width <= 600px) { .box { padding: 10px; } }',
+				[$media(1, 'padding: 10px !important;'), $media(2, 'padding-left: 5px !important;')],
+			],
+			'conditional rules keep their priority' => [
+				'@media (width <= 600px) { #area { color: blue; } } @media (width <= 400px) { .box { color: red; } }',
+				[
+					'@media (max-width: 400px) { .MailRule-1 { color: red !important; } }' . "\n"
+						. $media(2, 'color: blue !important;'),
+				],
+			],
+			'important declaration wins' => [
+				'#area { color: red; } @media (width <= 600px) { .box { color: blue !important; } }',
+				[$media(1, 'color: blue !important;')],
+			],
+			'custom property changes a static declaration' => [
+				'.box { --size: 50%; } .box { width: var(--size); } @media (width <= 600px) { .box { --size: 100%; } }',
+				[$media(1, 'width: 100% !important;')],
+			],
+			'custom property is inherited' => [
+				':root { --space: 20px; } p { margin: var(--space); } @media (width <= 600px) { :root { --space: 10px; } }',
+				[$media(1, 'margin: 10px !important;')],
+			],
+			'custom property loses' => [
+				'html:root { --space: 20px; } p { margin: var(--space); } @media (width <= 600px) { :root { --space: 10px; } }',
+				[],
+			],
+			'rule without a matching element is kept' => [
+				'@media (width <= 600px) { .client { color: blue; } }',
+				['@media (max-width: 600px) { .client { color: blue !important; } }'],
+			],
+		];
+	}
+
+
+	/**
+	 * @param string $css
+	 * @param array<string> $expected
+	 * @return void
+	 * @throws \DOMException
+	 * @throws \Random\RandomException
+	 * @covers \Awyiss\Utility\Mail\Inliner\CssInliner::inline()
+	 */
+	#[DataProvider('conditionalCascadeProvider')]
+	public function testConditionalRulesKeepTheResultOfTheCascade(string $css, array $expected): void {
+		$html = $this->document('<style>' . $css . '</style>', '<div id="area" class="box"><p>Text</p></div>');
+
+		$result = $this->inliner->inline($html);
+
+		if ($expected === []) {
+			$this->assertStringNotContainsString('<style', $result);
+			$this->assertStringNotContainsString('MailRule-', $result);
+		}
+
+		foreach ($expected as $rule) {
+			$this->assertStringContainsString($rule, $result);
+		}
 	}
 
 
