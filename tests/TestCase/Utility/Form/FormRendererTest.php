@@ -623,8 +623,14 @@ class FormRendererTest extends TestCase {
 		$formBody = $renderer->getFormBody([]);
 
 		$this->assertStringContainsString('<div class="FormInputType-FreeText"><p>Form element with inline img tag</p><p><picture>', $formBody);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1536].avif" alt="logo-awyiss.png"', $formBody);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1536].avif" alt="logo-awyiss.png"', $formBody);
+		$this->assertStringContainsString(
+			'<img data-src="_resized/dummypath/logo-awyiss-[w1536].png.avif" alt="logo-awyiss.png"',
+			$formBody
+		);
+		$this->assertStringContainsString(
+			'<noscript><img src="_resized/dummypath/logo-awyiss-[w1536].png.avif" alt="logo-awyiss.png"',
+			$formBody
+		);
 		$this->assertStringContainsString('</picture></p><p>between two paragraphs</p></div>', $formBody);
 	}
 
@@ -651,11 +657,11 @@ class FormRendererTest extends TestCase {
 		]);
 
 		$this->assertStringContainsString(
-			'<img data-src="_resized/dummypath/logo-awyiss-[w1152].avif" alt="logo-awyiss.png"',
+			'<img data-src="_resized/dummypath/logo-awyiss-[w1152].png.avif" alt="logo-awyiss.png"',
 			$formBody
 		);
 		$this->assertStringContainsString(
-			'<noscript><img src="_resized/dummypath/logo-awyiss-[w1152].avif" alt="logo-awyiss.png"',
+			'<noscript><img src="_resized/dummypath/logo-awyiss-[w1152].png.avif" alt="logo-awyiss.png"',
 			$formBody
 		);
 	}
@@ -684,11 +690,11 @@ class FormRendererTest extends TestCase {
 		]);
 
 		$this->assertStringContainsString(
-			'<img data-src="_resized/dummypath/logo-awyiss-[w576].avif" data-srcset="_resized/dummypath/logo-awyiss-[w1152].avif 2x" alt="logo-awyiss.png"',
+			'<img data-src="_resized/dummypath/logo-awyiss-[w576].png.avif" data-srcset="_resized/dummypath/logo-awyiss-[w1152].png.avif 2x" alt="logo-awyiss.png"',
 			$formBody
 		);
 		$this->assertStringContainsString(
-			'<noscript><img src="_resized/dummypath/logo-awyiss-[w576].avif" srcset="_resized/dummypath/logo-awyiss-[w1152].avif 2x" alt="logo-awyiss.png"',
+			'<noscript><img src="_resized/dummypath/logo-awyiss-[w576].png.avif" srcset="_resized/dummypath/logo-awyiss-[w1152].png.avif 2x" alt="logo-awyiss.png"',
 			$formBody
 		);
 	}
@@ -718,8 +724,8 @@ class FormRendererTest extends TestCase {
 			'fullWidth' => 1440.00,
 		]);
 
-		$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1152].avif"', $formBody);
-		$this->assertStringNotContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1152].avif"', $formBody);
+		$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1152].png.avif"', $formBody);
+		$this->assertStringNotContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1152].png.avif"', $formBody);
 		$this->assertStringNotContainsString('data-srcset=', $formBody);
 	}
 

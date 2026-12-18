@@ -224,8 +224,8 @@ class SurveyCellTest extends TestCase {
 		$surveyQuestionsTable->updateAll(['active' => false], ['id' => 3]);
 
 		$this->assertStringContainsString('<div class="Text SurveyQuestion-Text"><p>Info text with inline img tag<br><picture>', $output);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w576].avif"', $output);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w576].avif"', $output);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w576].png.avif"', $output);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w576].png.avif"', $output);
 		$this->assertStringContainsString('</picture></p></div>', $output);
 
 		// Activate the third question
@@ -246,8 +246,8 @@ class SurveyCellTest extends TestCase {
 		$surveyQuestionsTable->updateAll(['active' => false], ['id' => 3]);
 
 		$this->assertStringContainsString('<div class="Text SurveyQuestion-Text"><p>Info text with inline img tag<br><picture>', $output);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].avif"', $output);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].avif"', $output);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].png.avif"', $output);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].png.avif"', $output);
 		$this->assertStringContainsString('</picture></p></div>', $output);
 	}
 }

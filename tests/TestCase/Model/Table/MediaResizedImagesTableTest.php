@@ -93,8 +93,8 @@ class MediaResizedImagesTableTest extends TestCase {
 		$this->assertSame(800, $entity->width);
 		$this->assertNull($entity->height);
 		$this->assertEquals(ResizeStrategy::Contain, $entity->strategy);
-		$this->assertSame('logo-awyiss-[w800].avif', $entity->name);
-		$this->assertSame('../awyiss/Command/Media/TestFiles/_resized/logo-awyiss-[w800].avif', $entity->path);
+		$this->assertSame('logo-awyiss-[w800].png.avif', $entity->name);
+		$this->assertSame('../awyiss/Command/Media/TestFiles/_resized/logo-awyiss-[w800].png.avif', $entity->path);
 	}
 
 
@@ -122,8 +122,8 @@ class MediaResizedImagesTableTest extends TestCase {
 		$this->assertSame(1200, $entity->width);
 		$this->assertSame(800, $entity->height);
 		$this->assertEquals(ResizeStrategy::Cover, $entity->strategy);
-		$this->assertSame('logo-awyiss-[w1200h800cover].webp', $entity->name);
-		$this->assertSame('../awyiss/Command/Media/TestFiles/_resized/logo-awyiss-[w1200h800cover].webp', $entity->path);
+		$this->assertSame('logo-awyiss-[w1200h800cover].jpg.webp', $entity->name);
+		$this->assertSame('../awyiss/Command/Media/TestFiles/_resized/logo-awyiss-[w1200h800cover].jpg.webp', $entity->path);
 	}
 
 
@@ -141,7 +141,7 @@ class MediaResizedImagesTableTest extends TestCase {
 
 		$this->assertNull($entity->width);
 		$this->assertSame(600, $entity->height);
-		$this->assertSame('logo-awyiss-[h600].avif', $entity->name);
+		$this->assertSame('logo-awyiss-[h600].png.avif', $entity->name);
 	}
 
 

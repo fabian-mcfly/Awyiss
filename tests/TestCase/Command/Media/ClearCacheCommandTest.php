@@ -239,6 +239,32 @@ class ClearCacheCommandTest extends TestCase {
 
 
 	/**
+	 * Types without a status column must not run an update, because an update without columns is invalid SQL
+	 *
+	 * @return void
+	 * @throws \ReflectionException|\PHPUnit\Framework\MockObject\Exception
+	 */
+	#[AllowMockObjectsWithoutExpectations]
+	public function testResetDatabaseRecordsWithTypeWithoutStatusColumn(): void {
+		$table = $this->createMock(MediaFoldersTable::class);
+
+		$table->expects($this->never())->method('updateAll');
+
+		$command = $this->getMockBuilder(ClearCacheCommand::class)->onlyMethods([
+			'fetchTable',
+		])->getMock();
+
+		$command->method('fetchTable')->willReturn($table);
+
+		foreach (['deleted', 'effects', 'resized'] as $type) {
+			$result = $this->callProtectedMethod($command, 'resetDatabaseRecords', $type, $this->io);
+
+			$this->assertNull($result);
+		}
+	}
+
+
+	/**
 	 * @return void
 	 * @throws \ReflectionException|\PHPUnit\Framework\MockObject\Exception
 	 */

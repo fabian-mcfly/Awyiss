@@ -223,7 +223,7 @@ class MediaHelperTest extends TestCase {
 		$result = $this->mediaHelper->background($media, $mediaRenderOptions);
 
 		$this->assertStringContainsString('<style>.selector', $result);
-		$this->assertStringContainsString('background-image:url(\'_resized/dummypath/logo-awyiss-[w1024].avif\');', $result);
+		$this->assertStringContainsString('background-image:url(\'_resized/dummypath/logo-awyiss-[w1024].png.avif\');', $result);
 		$this->assertStringContainsString('@media (width <= 1234px) { .selector', $result);
 		$this->assertStringContainsString('@media (width <= 768px) { .selector', $result);
 		$this->assertStringContainsString('@media (width <= 640px) { .selector', $result);
@@ -696,15 +696,15 @@ class MediaHelperTest extends TestCase {
 
 		if ($lazyload) {
 			$this->assertStringContainsString('class="Lazyload"', $result);
-			$this->assertStringContainsString('<source media="(width <= 320px)" data-srcset="_resized/dummypath/logo-awyiss-[w320].avif 1x, _resized/dummypath/logo-awyiss-[w640].avif 2x"', $result);
-			$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1024].avif"', $result);
+			$this->assertStringContainsString('<source media="(width <= 320px)" data-srcset="_resized/dummypath/logo-awyiss-[w320].png.avif 1x, _resized/dummypath/logo-awyiss-[w640].png.avif 2x"', $result);
+			$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1024].png.avif"', $result);
 			$this->assertStringContainsString('<noscript', $result);
-			$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1024].avif"', $result);
+			$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1024].png.avif"', $result);
 		}
 		else {
 			$this->assertStringNotContainsString('class="Lazyload"', $result);
-			$this->assertStringContainsString('<source media="(width <= 320px)" srcset="_resized/dummypath/logo-awyiss-[w320].avif 1x, _resized/dummypath/logo-awyiss-[w640].avif 2x"', $result);
-			$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1024].avif"', $result);
+			$this->assertStringContainsString('<source media="(width <= 320px)" srcset="_resized/dummypath/logo-awyiss-[w320].png.avif 1x, _resized/dummypath/logo-awyiss-[w640].png.avif 2x"', $result);
+			$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1024].png.avif"', $result);
 			$this->assertStringNotContainsString('data-srcset=', $result);
 			$this->assertStringNotContainsString('data-src=', $result);
 			$this->assertStringNotContainsString('<noscript', $result);
@@ -782,24 +782,24 @@ class MediaHelperTest extends TestCase {
 		$this->assertStringContainsString('class="Lazyload"', $result);
 
 		if ($include2x) {
-			$this->assertStringContainsString('<source media="(width <= 320px)" data-srcset="_resized/dummypath/logo-awyiss-[w320].avif 1x, _resized/dummypath/logo-awyiss-[w640].avif 2x"', $result);
-			$this->assertStringContainsString('<source media="(width <= 480px)" data-srcset="_resized/dummypath/logo-awyiss-[w480].avif 1x, _resized/dummypath/logo-awyiss-[w1024].avif 2x"', $result);
-			$this->assertStringContainsString('<source media="(width <= 640px)" data-srcset="_resized/dummypath/logo-awyiss-[w640].avif 1x, _resized/dummypath/logo-awyiss-[w1280].avif 2x', $result);
-			$this->assertStringContainsString('<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w576].avif 1x, _resized/dummypath/logo-awyiss-[w1152].avif 2x', $result);
-			$this->assertStringContainsString('<source media="(width <= 1234px)" data-srcset="_resized/dummypath/logo-awyiss-[w925].avif 1x, _resized/dummypath/logo-awyiss-[w1920].avif 2x', $result);
+			$this->assertStringContainsString('<source media="(width <= 320px)" data-srcset="_resized/dummypath/logo-awyiss-[w320].png.avif 1x, _resized/dummypath/logo-awyiss-[w640].png.avif 2x"', $result);
+			$this->assertStringContainsString('<source media="(width <= 480px)" data-srcset="_resized/dummypath/logo-awyiss-[w480].png.avif 1x, _resized/dummypath/logo-awyiss-[w1024].png.avif 2x"', $result);
+			$this->assertStringContainsString('<source media="(width <= 640px)" data-srcset="_resized/dummypath/logo-awyiss-[w640].png.avif 1x, _resized/dummypath/logo-awyiss-[w1280].png.avif 2x', $result);
+			$this->assertStringContainsString('<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w576].png.avif 1x, _resized/dummypath/logo-awyiss-[w1152].png.avif 2x', $result);
+			$this->assertStringContainsString('<source media="(width <= 1234px)" data-srcset="_resized/dummypath/logo-awyiss-[w925].png.avif 1x, _resized/dummypath/logo-awyiss-[w1920].png.avif 2x', $result);
 		}
 		else {
-			$this->assertStringContainsString('<source media="(width <= 320px)" data-srcset="_resized/dummypath/logo-awyiss-[w320].avif"', $result);
-			$this->assertStringContainsString('<source media="(width <= 480px)" data-srcset="_resized/dummypath/logo-awyiss-[w480].avif"', $result);
-			$this->assertStringContainsString('<source media="(width <= 640px)" data-srcset="_resized/dummypath/logo-awyiss-[w640].avif"', $result);
-			$this->assertStringContainsString('<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w576].avif"', $result);
-			$this->assertStringContainsString('<source media="(width <= 1234px)" data-srcset="_resized/dummypath/logo-awyiss-[w925].avif"', $result);
+			$this->assertStringContainsString('<source media="(width <= 320px)" data-srcset="_resized/dummypath/logo-awyiss-[w320].png.avif"', $result);
+			$this->assertStringContainsString('<source media="(width <= 480px)" data-srcset="_resized/dummypath/logo-awyiss-[w480].png.avif"', $result);
+			$this->assertStringContainsString('<source media="(width <= 640px)" data-srcset="_resized/dummypath/logo-awyiss-[w640].png.avif"', $result);
+			$this->assertStringContainsString('<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w576].png.avif"', $result);
+			$this->assertStringContainsString('<source media="(width <= 1234px)" data-srcset="_resized/dummypath/logo-awyiss-[w925].png.avif"', $result);
 		}
 
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1024].avif"', $result);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1024].png.avif"', $result);
 
 		$this->assertStringContainsString('<noscript', $result);
-		$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1024].avif"', $result);
+		$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1024].png.avif"', $result);
 
 		$this->assertStringNotContainsString('(width <= 1920px)', $result);
 		$this->assertStringNotContainsString('(width <= 1440px)', $result);
@@ -819,7 +819,7 @@ class MediaHelperTest extends TestCase {
 			'<source media="\(width <= 640px\)".*' .
 			'<source media="\(width <= 768px\)".*' .
 			'<source media="\(width <= 1234px\)".*' .
-			'<img data-src="_resized\/dummypath\/logo-awyiss-\[w1024\].avif"/s',
+			'<img data-src="_resized\/dummypath\/logo-awyiss-\[w1024\].png.avif"/s',
 			$result
 		);
 	}
@@ -1189,6 +1189,8 @@ class MediaHelperTest extends TestCase {
 	 * Breakpoint files for high resolution displays use keys like `768x2`, which must not end up in the media query as a length.
 	 *
 	 * @return void
+	 * @throws \ReflectionException
+	 * @throws \ReflectionException
 	 * @see \Awyiss\View\Helper\MediaHelper::getPlaceholderStyleTag()
 	 */
 	#[AllowMockObjectsWithoutExpectations]
@@ -1226,6 +1228,8 @@ class MediaHelperTest extends TestCase {
 	 * The last matching media query wins, so the order of the rules decides which aspect ratio is used.
 	 *
 	 * @return void
+	 * @throws \ReflectionException
+	 * @throws \ReflectionException
 	 * @see \Awyiss\View\Helper\MediaHelper::getPlaceholderStyleTag()
 	 */
 	#[AllowMockObjectsWithoutExpectations]
@@ -1265,6 +1269,8 @@ class MediaHelperTest extends TestCase {
 	 * A rule may only be skipped if its aspect ratio is already active for the same display type.
 	 *
 	 * @return void
+	 * @throws \ReflectionException
+	 * @throws \ReflectionException
 	 * @see \Awyiss\View\Helper\MediaHelper::getPlaceholderStyleTag()
 	 */
 	#[AllowMockObjectsWithoutExpectations]
@@ -1323,25 +1329,25 @@ class MediaHelperTest extends TestCase {
 		$this->assertStringContainsString('class="Lazyload"', $result);
 
 		if ($include2x) {
-			$this->assertStringContainsString('<source media="(width <= 320px)" data-srcset="_resized/dummypath/logo-awyiss-[w320].avif 1x, _resized/dummypath/logo-awyiss-[w640].avif 2x"', $result);
-			$this->assertStringContainsString('<source media="(width <= 480px)" data-srcset="_resized/dummypath/logo-awyiss-[w480].avif 1x, _resized/dummypath/logo-awyiss-[w1024].avif 2x"', $result);
-			$this->assertStringContainsString('<source media="(width <= 640px)" data-srcset="_resized/dummypath/logo-awyiss-[w640].avif 1x, _resized/dummypath/logo-awyiss-[w1280].avif 2x', $result);
-			$this->assertStringContainsString('<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w576].avif 1x, _resized/dummypath/logo-awyiss-[w1152].avif 2x', $result);
-			$this->assertStringContainsString('<source media="(width <= 1234px)" data-srcset="_resized/dummypath/logo-awyiss-[w925].avif 1x, _resized/dummypath/logo-awyiss-[w1920].avif 2x', $result);
+			$this->assertStringContainsString('<source media="(width <= 320px)" data-srcset="_resized/dummypath/logo-awyiss-[w320].png.avif 1x, _resized/dummypath/logo-awyiss-[w640].png.avif 2x"', $result);
+			$this->assertStringContainsString('<source media="(width <= 480px)" data-srcset="_resized/dummypath/logo-awyiss-[w480].png.avif 1x, _resized/dummypath/logo-awyiss-[w1024].png.avif 2x"', $result);
+			$this->assertStringContainsString('<source media="(width <= 640px)" data-srcset="_resized/dummypath/logo-awyiss-[w640].png.avif 1x, _resized/dummypath/logo-awyiss-[w1280].png.avif 2x', $result);
+			$this->assertStringContainsString('<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w576].png.avif 1x, _resized/dummypath/logo-awyiss-[w1152].png.avif 2x', $result);
+			$this->assertStringContainsString('<source media="(width <= 1234px)" data-srcset="_resized/dummypath/logo-awyiss-[w925].png.avif 1x, _resized/dummypath/logo-awyiss-[w1920].png.avif 2x', $result);
 		}
 		else {
-			$this->assertStringContainsString('<source media="(width <= 320px)" data-srcset="_resized/dummypath/logo-awyiss-[w320].avif"', $result);
-			$this->assertStringContainsString('<source media="(width <= 480px)" data-srcset="_resized/dummypath/logo-awyiss-[w480].avif"', $result);
-			$this->assertStringContainsString('<source media="(width <= 640px)" data-srcset="_resized/dummypath/logo-awyiss-[w640].avif"', $result);
-			$this->assertStringContainsString('<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w576].avif"', $result);
-			$this->assertStringContainsString('<source media="(width <= 1234px)" data-srcset="_resized/dummypath/logo-awyiss-[w925].avif"', $result);
+			$this->assertStringContainsString('<source media="(width <= 320px)" data-srcset="_resized/dummypath/logo-awyiss-[w320].png.avif"', $result);
+			$this->assertStringContainsString('<source media="(width <= 480px)" data-srcset="_resized/dummypath/logo-awyiss-[w480].png.avif"', $result);
+			$this->assertStringContainsString('<source media="(width <= 640px)" data-srcset="_resized/dummypath/logo-awyiss-[w640].png.avif"', $result);
+			$this->assertStringContainsString('<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w576].png.avif"', $result);
+			$this->assertStringContainsString('<source media="(width <= 1234px)" data-srcset="_resized/dummypath/logo-awyiss-[w925].png.avif"', $result);
 		}
 
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1024].avif"', $result);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1024].png.avif"', $result);
 		$this->assertStringContainsString('--imageBackgroundColor:#00ff00;', $result);
 
 		$this->assertStringContainsString('<noscript', $result);
-		$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1024].avif"', $result);
+		$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1024].png.avif"', $result);
 
 		$this->assertStringNotContainsString('(width <= 1920px)', $result);
 		$this->assertStringNotContainsString('(width <= 1440px)', $result);
@@ -1360,7 +1366,7 @@ class MediaHelperTest extends TestCase {
 			'<source media="\(width <= 640px\)".*' .
 			'<source media="\(width <= 768px\)".*' .
 			'<source media="\(width <= 1234px\)".*' .
-			'<img data-src="_resized\/dummypath\/logo-awyiss-\[w1024\].avif"/s',
+			'<img data-src="_resized\/dummypath\/logo-awyiss-\[w1024\].png.avif"/s',
 			$result
 		);
 	}
@@ -1399,25 +1405,25 @@ class MediaHelperTest extends TestCase {
 		$this->assertStringContainsString('class="Lazyload"', $result);
 
 		if ($include2x) {
-			$this->assertStringContainsString('<source media="(width <= 320px)" data-srcset="_resized/dummypath/logo-awyiss-[w320].webp 1x, _resized/dummypath/logo-awyiss-[w640].webp 2x"', $result);
-			$this->assertStringContainsString('<source media="(width <= 480px)" data-srcset="_resized/dummypath/logo-awyiss-[w480].webp 1x, _resized/dummypath/logo-awyiss-[w1024].webp 2x"', $result);
-			$this->assertStringContainsString('<source media="(width <= 640px)" data-srcset="_resized/dummypath/logo-awyiss-[w640].webp 1x, _resized/dummypath/logo-awyiss-[w1280].webp 2x', $result);
-			$this->assertStringContainsString('<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w576].webp 1x, _resized/dummypath/logo-awyiss-[w1152].webp 2x', $result);
-			$this->assertStringContainsString('<source media="(width <= 1234px)" data-srcset="_resized/dummypath/logo-awyiss-[w925].webp 1x, _resized/dummypath/logo-awyiss-[w1920].webp 2x', $result);
+			$this->assertStringContainsString('<source media="(width <= 320px)" data-srcset="_resized/dummypath/logo-awyiss-[w320].png.webp 1x, _resized/dummypath/logo-awyiss-[w640].png.webp 2x"', $result);
+			$this->assertStringContainsString('<source media="(width <= 480px)" data-srcset="_resized/dummypath/logo-awyiss-[w480].png.webp 1x, _resized/dummypath/logo-awyiss-[w1024].png.webp 2x"', $result);
+			$this->assertStringContainsString('<source media="(width <= 640px)" data-srcset="_resized/dummypath/logo-awyiss-[w640].png.webp 1x, _resized/dummypath/logo-awyiss-[w1280].png.webp 2x', $result);
+			$this->assertStringContainsString('<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w576].png.webp 1x, _resized/dummypath/logo-awyiss-[w1152].png.webp 2x', $result);
+			$this->assertStringContainsString('<source media="(width <= 1234px)" data-srcset="_resized/dummypath/logo-awyiss-[w925].png.webp 1x, _resized/dummypath/logo-awyiss-[w1920].png.webp 2x', $result);
 		}
 		else {
-			$this->assertStringContainsString('<source media="(width <= 320px)" data-srcset="_resized/dummypath/logo-awyiss-[w320].webp"', $result);
-			$this->assertStringContainsString('<source media="(width <= 480px)" data-srcset="_resized/dummypath/logo-awyiss-[w480].webp"', $result);
-			$this->assertStringContainsString('<source media="(width <= 640px)" data-srcset="_resized/dummypath/logo-awyiss-[w640].webp"', $result);
-			$this->assertStringContainsString('<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w576].webp"', $result);
-			$this->assertStringContainsString('<source media="(width <= 1234px)" data-srcset="_resized/dummypath/logo-awyiss-[w925].webp"', $result);
+			$this->assertStringContainsString('<source media="(width <= 320px)" data-srcset="_resized/dummypath/logo-awyiss-[w320].png.webp"', $result);
+			$this->assertStringContainsString('<source media="(width <= 480px)" data-srcset="_resized/dummypath/logo-awyiss-[w480].png.webp"', $result);
+			$this->assertStringContainsString('<source media="(width <= 640px)" data-srcset="_resized/dummypath/logo-awyiss-[w640].png.webp"', $result);
+			$this->assertStringContainsString('<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w576].png.webp"', $result);
+			$this->assertStringContainsString('<source media="(width <= 1234px)" data-srcset="_resized/dummypath/logo-awyiss-[w925].png.webp"', $result);
 		}
 
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1024].webp"', $result);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1024].png.webp"', $result);
 		$this->assertStringContainsString('--imageBackgroundColor:#00ff00;', $result);
 
 		$this->assertStringContainsString('<noscript', $result);
-		$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1024].webp"', $result);
+		$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1024].png.webp"', $result);
 
 		$this->assertStringNotContainsString('(width <= 1920px)', $result);
 		$this->assertStringNotContainsString('(width <= 1440px)', $result);
@@ -1436,7 +1442,7 @@ class MediaHelperTest extends TestCase {
 			'<source media="\(width <= 640px\)".*' .
 			'<source media="\(width <= 768px\)".*' .
 			'<source media="\(width <= 1234px\)".*' .
-			'<img data-src="_resized\/dummypath\/logo-awyiss-\[w1024\].webp"/s',
+			'<img data-src="_resized\/dummypath\/logo-awyiss-\[w1024\].png.webp"/s',
 			$result
 		);
 	}
@@ -1475,25 +1481,25 @@ class MediaHelperTest extends TestCase {
 		$this->assertStringContainsString('class="Lazyload"', $result);
 
 		if ($include2x) {
-			$this->assertStringContainsString('<source media="(width <= 320px)" data-srcset="_resized/dummypath/logo-awyiss-[w320].webp 1x, _resized/dummypath/logo-awyiss-[w640].webp 2x"', $result);
-			$this->assertStringContainsString('<source media="(width <= 480px)" data-srcset="_resized/dummypath/logo-awyiss-[w480].webp 1x, _resized/dummypath/logo-awyiss-[w1024].webp 2x"', $result);
-			$this->assertStringContainsString('<source media="(width <= 640px)" data-srcset="_resized/dummypath/logo-awyiss-[w640].webp 1x, _resized/dummypath/logo-awyiss-[w1280].webp 2x', $result);
-			$this->assertStringContainsString('<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w576].webp 1x, _resized/dummypath/logo-awyiss-[w1152].webp 2x', $result);
-			$this->assertStringContainsString('<source media="(width <= 1234px)" data-srcset="_resized/dummypath/logo-awyiss-[w925].webp 1x, _resized/dummypath/logo-awyiss-[w1920].webp 2x', $result);
+			$this->assertStringContainsString('<source media="(width <= 320px)" data-srcset="_resized/dummypath/logo-awyiss-[w320].png.webp 1x, _resized/dummypath/logo-awyiss-[w640].png.webp 2x"', $result);
+			$this->assertStringContainsString('<source media="(width <= 480px)" data-srcset="_resized/dummypath/logo-awyiss-[w480].png.webp 1x, _resized/dummypath/logo-awyiss-[w1024].png.webp 2x"', $result);
+			$this->assertStringContainsString('<source media="(width <= 640px)" data-srcset="_resized/dummypath/logo-awyiss-[w640].png.webp 1x, _resized/dummypath/logo-awyiss-[w1280].png.webp 2x', $result);
+			$this->assertStringContainsString('<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w576].png.webp 1x, _resized/dummypath/logo-awyiss-[w1152].png.webp 2x', $result);
+			$this->assertStringContainsString('<source media="(width <= 1234px)" data-srcset="_resized/dummypath/logo-awyiss-[w925].png.webp 1x, _resized/dummypath/logo-awyiss-[w1920].png.webp 2x', $result);
 		}
 		else {
-			$this->assertStringContainsString('<source media="(width <= 320px)" data-srcset="_resized/dummypath/logo-awyiss-[w320].webp"', $result);
-			$this->assertStringContainsString('<source media="(width <= 480px)" data-srcset="_resized/dummypath/logo-awyiss-[w480].webp"', $result);
-			$this->assertStringContainsString('<source media="(width <= 640px)" data-srcset="_resized/dummypath/logo-awyiss-[w640].webp"', $result);
-			$this->assertStringContainsString('<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w576].webp"', $result);
-			$this->assertStringContainsString('<source media="(width <= 1234px)" data-srcset="_resized/dummypath/logo-awyiss-[w925].webp"', $result);
+			$this->assertStringContainsString('<source media="(width <= 320px)" data-srcset="_resized/dummypath/logo-awyiss-[w320].png.webp"', $result);
+			$this->assertStringContainsString('<source media="(width <= 480px)" data-srcset="_resized/dummypath/logo-awyiss-[w480].png.webp"', $result);
+			$this->assertStringContainsString('<source media="(width <= 640px)" data-srcset="_resized/dummypath/logo-awyiss-[w640].png.webp"', $result);
+			$this->assertStringContainsString('<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w576].png.webp"', $result);
+			$this->assertStringContainsString('<source media="(width <= 1234px)" data-srcset="_resized/dummypath/logo-awyiss-[w925].png.webp"', $result);
 		}
 
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1024].webp"', $result);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1024].png.webp"', $result);
 		$this->assertStringContainsString('--imageBackgroundColor:#00ff00;', $result);
 
 		$this->assertStringContainsString('<noscript', $result);
-		$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1024].webp"', $result);
+		$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1024].png.webp"', $result);
 
 		$this->assertStringNotContainsString('(width <= 1920px)', $result);
 		$this->assertStringNotContainsString('(width <= 1440px)', $result);
@@ -1512,7 +1518,7 @@ class MediaHelperTest extends TestCase {
 			'<source media="\(width <= 640px\)".*' .
 			'<source media="\(width <= 768px\)".*' .
 			'<source media="\(width <= 1234px\)".*' .
-			'<img data-src="_resized\/dummypath\/logo-awyiss-\[w1024\].webp"/s',
+			'<img data-src="_resized\/dummypath\/logo-awyiss-\[w1024\].png.webp"/s',
 			$result
 		);
 	}
@@ -1565,15 +1571,15 @@ class MediaHelperTest extends TestCase {
 		$this->assertStringContainsString('<picture', $result);
 		$this->assertStringContainsString('class="Lazyload"', $result);
 
-		$this->assertStringContainsString('<source media="(width <= 320px)" data-srcset="_resized/dummypath/logo-awyiss-[w320].avif"', $result);
-		$this->assertStringContainsString('<source media="(width <= 480px)" data-srcset="_resized/dummypath/logo-awyiss-[w480].avif"', $result);
-		$this->assertStringContainsString('<source media="(width <= 640px)" data-srcset="_resized/dummypath/logo-awyiss-[w640].avif"', $result);
-		$this->assertStringContainsString('<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w576].avif"', $result);
-		$this->assertStringContainsString('<source media="(width <= 1234px)" data-srcset="_resized/dummypath/logo-awyiss-[w925].avif"', $result);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1024].avif" alt="Test alt" ', $result);
+		$this->assertStringContainsString('<source media="(width <= 320px)" data-srcset="_resized/dummypath/logo-awyiss-[w320].png.avif"', $result);
+		$this->assertStringContainsString('<source media="(width <= 480px)" data-srcset="_resized/dummypath/logo-awyiss-[w480].png.avif"', $result);
+		$this->assertStringContainsString('<source media="(width <= 640px)" data-srcset="_resized/dummypath/logo-awyiss-[w640].png.avif"', $result);
+		$this->assertStringContainsString('<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w576].png.avif"', $result);
+		$this->assertStringContainsString('<source media="(width <= 1234px)" data-srcset="_resized/dummypath/logo-awyiss-[w925].png.avif"', $result);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1024].png.avif" alt="Test alt" ', $result);
 
 		$this->assertStringContainsString('<noscript', $result);
-		$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1024].avif"', $result);
+		$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1024].png.avif"', $result);
 
 		$this->assertStringNotContainsString('(width <= 1920px)', $result);
 		$this->assertStringNotContainsString('(width <= 1440px)', $result);
@@ -1592,7 +1598,7 @@ class MediaHelperTest extends TestCase {
 			'<source media="\(width <= 640px\)".*' .
 			'<source media="\(width <= 768px\)".*' .
 			'<source media="\(width <= 1234px\)".*' .
-			'<img data-src="_resized\/dummypath\/logo-awyiss-\[w1024\].avif"/s',
+			'<img data-src="_resized\/dummypath\/logo-awyiss-\[w1024\].png.avif"/s',
 			$result
 		);
 	}
@@ -1689,21 +1695,21 @@ class MediaHelperTest extends TestCase {
 
 		if ($lazyload) {
 			// Verify sources use data-srcset for lazy loading
-			$this->assertStringContainsString('<source media="(width <= 320px)" data-srcset="_resized/dummypath/logo-awyiss-[w320].avif 1x, _resized/dummypath/logo-awyiss-[w640].avif 2x"', $result);
-			$this->assertStringContainsString('<source media="(width <= 480px)" data-srcset="_resized/dummypath/logo-awyiss-[w480].avif 1x, _resized/dummypath/logo-awyiss-[w1024].avif 2x"', $result);
+			$this->assertStringContainsString('<source media="(width <= 320px)" data-srcset="_resized/dummypath/logo-awyiss-[w320].png.avif 1x, _resized/dummypath/logo-awyiss-[w640].png.avif 2x"', $result);
+			$this->assertStringContainsString('<source media="(width <= 480px)" data-srcset="_resized/dummypath/logo-awyiss-[w480].png.avif 1x, _resized/dummypath/logo-awyiss-[w1024].png.avif 2x"', $result);
 			// Verify img tag has lazyload class and data-src
 			$this->assertStringContainsString('class="Lazyload"', $result);
-			$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1024].avif"', $result);
+			$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1024].png.avif"', $result);
 			// Verify noscript fallback exists
 			$this->assertStringContainsString('<noscript', $result);
-			$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1024].avif"', $result);
+			$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1024].png.avif"', $result);
 		}
 		else {
 			// Verify sources use regular srcset (not lazy loading)
-			$this->assertStringContainsString('<source media="(width <= 320px)" srcset="_resized/dummypath/logo-awyiss-[w320].avif 1x, _resized/dummypath/logo-awyiss-[w640].avif 2x"', $result);
-			$this->assertStringContainsString('<source media="(width <= 480px)" srcset="_resized/dummypath/logo-awyiss-[w480].avif 1x, _resized/dummypath/logo-awyiss-[w1024].avif 2x"', $result);
+			$this->assertStringContainsString('<source media="(width <= 320px)" srcset="_resized/dummypath/logo-awyiss-[w320].png.avif 1x, _resized/dummypath/logo-awyiss-[w640].png.avif 2x"', $result);
+			$this->assertStringContainsString('<source media="(width <= 480px)" srcset="_resized/dummypath/logo-awyiss-[w480].png.avif 1x, _resized/dummypath/logo-awyiss-[w1024].png.avif 2x"', $result);
 			// Verify img tag has regular src and no lazyload class
-			$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1024].avif"', $result);
+			$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1024].png.avif"', $result);
 			$this->assertStringNotContainsString('class="Lazyload"', $result);
 			// Ensure no lazy loading attributes or noscript
 			$this->assertStringNotContainsString('data-srcset=', $result);
@@ -2053,7 +2059,7 @@ class MediaHelperTest extends TestCase {
 		]);
 
 		$this->assertStringContainsString('<div class="Preview">', $result);
-		$this->assertStringContainsString('<img src="http://localhost/_resized/dummypath/logo-awyiss-[w320].avif', $result);
+		$this->assertStringContainsString('<img src="http://localhost/_resized/dummypath/logo-awyiss-[w320].png.avif', $result);
 
 		$result = $mediaHelper->preview($media, [
 			'id' => 'Preview',
@@ -2084,7 +2090,7 @@ class MediaHelperTest extends TestCase {
 		$result = $this->mediaHelper->resize($media, $renderOptions);
 
 		$this->assertInstanceOf(MediaResizedImage::class, $result);
-		$this->assertEquals('logo-awyiss-[w400h300].avif', $result->name);
+		$this->assertEquals('logo-awyiss-[w400h300].jpg.avif', $result->name);
 		$this->assertEquals(400, $result->width);
 		$this->assertEquals(300, $result->height);
 		$this->assertEquals(ResizeStrategy::Contain, $result->strategy);
@@ -2136,7 +2142,7 @@ class MediaHelperTest extends TestCase {
 		$result = $this->mediaHelper->resize($media, $renderOptions, format: $format);
 
 		$this->assertInstanceOf(MediaResizedImage::class, $result);
-		$this->assertSame('logo-awyiss-[w400].' . $expectedExtension, $result->name);
+		$this->assertSame('logo-awyiss-[w400].jpg.' . $expectedExtension, $result->name);
 	}
 
 
@@ -2168,12 +2174,12 @@ class MediaHelperTest extends TestCase {
 		$this->assertStringContainsString('height="800"', $result);
 
 		$names = array_column(ResizedImageManager::getResizedItems($media->id), 'name');
-		$this->assertContains('logo-awyiss-[w640].avif', $names);
+		$this->assertContains('logo-awyiss-[w640].jpg.avif', $names);
 
 		$this->mediaHelper->imageTag($media, $renderOptions->withWidth(200));
 
 		$names = array_column(ResizedImageManager::getResizedItems($media->id), 'name');
-		$this->assertContains('logo-awyiss-[w200].avif', $names);
+		$this->assertContains('logo-awyiss-[w200].jpg.avif', $names);
 	}
 
 
@@ -2239,6 +2245,8 @@ class MediaHelperTest extends TestCase {
 	 * @param string $format
 	 * @param string $statusProperty
 	 * @return void
+	 * @throws \ReflectionException
+	 * @throws \ReflectionException
 	 * @see \Awyiss\View\Helper\MediaHelper::getTargetPath()
 	 */
 	#[AllowMockObjectsWithoutExpectations]
@@ -2289,7 +2297,7 @@ class MediaHelperTest extends TestCase {
 		$result = $this->mediaHelper->resize($media, width: 400, height: 300, strategy: ResizeStrategy::Contain);
 
 		$this->assertInstanceOf(MediaResizedImage::class, $result);
-		$this->assertEquals('logo-awyiss-[w400h300].avif', $result->name);
+		$this->assertEquals('logo-awyiss-[w400h300].jpg.avif', $result->name);
 		$this->assertEquals(400, $result->width);
 		$this->assertEquals(300, $result->height);
 		$this->assertEquals(ResizeStrategy::Contain, $result->strategy);
@@ -2312,7 +2320,7 @@ class MediaHelperTest extends TestCase {
 		$result = $this->mediaHelper->resize($media, format: 'matchSource', width: 400, height: 300, strategy: ResizeStrategy::Contain);
 
 		$this->assertInstanceOf(MediaResizedImage::class, $result);
-		$this->assertEquals('logo-awyiss-[w400h300].jpg', $result->name);
+		$this->assertEquals('logo-awyiss-[w400h300].jpg.jpg', $result->name);
 		$this->assertEquals(400, $result->width);
 		$this->assertEquals(300, $result->height);
 		$this->assertEquals(ResizeStrategy::Contain, $result->strategy);
@@ -2335,7 +2343,7 @@ class MediaHelperTest extends TestCase {
 		$result = $this->mediaHelper->resize($media, format: 'webp', width: 400, height: 300, strategy: ResizeStrategy::Contain);
 
 		$this->assertInstanceOf(MediaResizedImage::class, $result);
-		$this->assertEquals('logo-awyiss-[w400h300].webp', $result->name);
+		$this->assertEquals('logo-awyiss-[w400h300].jpg.webp', $result->name);
 		$this->assertEquals(400, $result->width);
 		$this->assertEquals(300, $result->height);
 		$this->assertEquals(ResizeStrategy::Contain, $result->strategy);
@@ -2358,7 +2366,7 @@ class MediaHelperTest extends TestCase {
 		$result = $this->mediaHelper->resize($media, format: null, width: 400, height: 300, strategy: ResizeStrategy::Contain);
 
 		$this->assertInstanceOf(MediaResizedImage::class, $result);
-		$this->assertEquals('logo-awyiss-[w400h300].avif', $result->name);
+		$this->assertEquals('logo-awyiss-[w400h300].jpg.avif', $result->name);
 		$this->assertEquals(400, $result->width);
 		$this->assertEquals(300, $result->height);
 		$this->assertEquals(ResizeStrategy::Contain, $result->strategy);
@@ -2390,7 +2398,7 @@ class MediaHelperTest extends TestCase {
 	#[AllowMockObjectsWithoutExpectations]
 	public function testGetPixelColumnWidthThrowsExceptionForMissingBaseWidth(): void {
 		$this->expectException(InvalidArgumentException::class);
-		$this->expectExceptionMessage('Base width must be set to calculate the pixel width of a column.');
+		$this->expectExceptionMessageIsOrContains('Base width must be set to calculate the pixel width of a column.');
 
 		$mediaRenderOptions = $this->createStub(MediaRenderOptions::class);
 		$mediaRenderOptions->method('getBaseWidth')->willReturn(0.0);
@@ -2408,7 +2416,7 @@ class MediaHelperTest extends TestCase {
 	#[AllowMockObjectsWithoutExpectations]
 	public function testGetPixelColumnWidthThrowsExceptionForMissingColumnWidth(): void {
 		$this->expectException(InvalidArgumentException::class);
-		$this->expectExceptionMessage('Column width must be set to calculate the pixel width of a column.');
+		$this->expectExceptionMessageIsOrContains('Column width must be set to calculate the pixel width of a column.');
 
 		$mediaRenderOptions = $this->createStub(MediaRenderOptions::class);
 		$mediaRenderOptions->method('getBaseWidth')->willReturn(1920.0);
@@ -2559,8 +2567,8 @@ class MediaHelperTest extends TestCase {
 
 		$this->assertStringNotContainsString('<awyiss-responsive-image>', $globalContent->text);
 		$this->assertStringContainsString('<picture>', $globalContent->text);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $globalContent->text);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $globalContent->text);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $globalContent->text);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $globalContent->text);
 		$this->assertStringContainsString(' { --imageAspectRatio: 1.78; }</style>', $globalContent->text);
 		$this->assertStringContainsString('</picture>', $globalContent->text);
 	}
@@ -2589,8 +2597,8 @@ class MediaHelperTest extends TestCase {
 
 		$this->assertStringNotContainsString('<awyiss-responsive-image>', $globalContent->text);
 		$this->assertStringContainsString('<picture>', $globalContent->text);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $globalContent->text);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $globalContent->text);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $globalContent->text);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $globalContent->text);
 		$this->assertStringContainsString(' { --imageAspectRatio: 1.78; }</style>', $globalContent->text);
 		$this->assertStringContainsString('</picture>', $globalContent->text);
 	}
@@ -2644,8 +2652,8 @@ class MediaHelperTest extends TestCase {
 
 		$this->assertStringNotContainsString('<awyiss-responsive-image>', $globalContent->text);
 		$this->assertStringContainsString('<picture>', $globalContent->text);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $globalContent->text);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $globalContent->text);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $globalContent->text);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $globalContent->text);
 		$this->assertStringContainsString(' { --imageAspectRatio: 1.78; }</style>', $globalContent->text);
 		$this->assertStringContainsString('</picture>', $globalContent->text);
 	}
@@ -2702,8 +2710,8 @@ class MediaHelperTest extends TestCase {
 
 		$this->assertStringNotContainsString('<awyiss-responsive-image>', $globalContent->text);
 		$this->assertStringContainsString('<picture>', $globalContent->text);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="Test Image" class="Lazyload Dummyclass"', $globalContent->text);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="Test Image" class="Dummyclass"', $globalContent->text);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="Test Image" class="Lazyload Dummyclass"', $globalContent->text);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="Test Image" class="Dummyclass"', $globalContent->text);
 		$this->assertStringContainsString(' { --imageAspectRatio: 1.78; }</style>', $globalContent->text);
 		$this->assertStringContainsString('</picture>', $globalContent->text);
 	}

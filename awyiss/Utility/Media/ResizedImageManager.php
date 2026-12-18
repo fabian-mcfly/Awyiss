@@ -239,7 +239,14 @@ class ResizedImageManager {
 		static::addMediaItem($media);
 		static::fetchMissingResizedRecords();
 
-		$canBeResized = static::fileCanBeResized($media, $width, $height, $strategy, $allowUpscale);
+		$canBeResized = static::fileCanBeResized(
+			$media,
+			$width,
+			$height,
+			$strategy,
+			$allowUpscale,
+			static::requiresConversion($media, $format),
+		);
 
 		if (!$canBeResized) {
 			return null;
@@ -449,7 +456,7 @@ class ResizedImageManager {
 
 	/**
 	 * Check if the file can be resized
-	 * If the width and height are the same as the original, return false
+	 * If the width and height are the same as the original, return false, unless the format requires a conversion
 	 * If upscaling is disallowed, prevent requests that would only upscale
 	 *
 	 * If the width or height is not set, check if the strategy is "contain", otherwise throw an error
@@ -459,6 +466,7 @@ class ResizedImageManager {
 	 * @param float|int|null $height
 	 * @param \Awyiss\Model\Enum\ResizeStrategy|string|int $strategy
 	 * @param bool $allowUpscale
+	 * @param bool $requiresConversion
 	 * @return bool
 	 */
 	protected static function fileCanBeResized(
@@ -466,7 +474,8 @@ class ResizedImageManager {
 		float|int|null &$width,
 		float|int|null &$height,
 		ResizeStrategy|string|int $strategy,
-		bool $allowUpscale
+		bool $allowUpscale,
+		bool $requiresConversion = false,
 	): bool {
 		$strategy = ResizeStrategy::normalize($strategy);
 
@@ -482,6 +491,7 @@ class ResizedImageManager {
 		}
 
 		// No resize needed when requested dimensions match the original image.
+		// A format without a converted original still needs a file of the original size in that format.
 		if (
 			(
 				!$width
@@ -492,7 +502,7 @@ class ResizedImageManager {
 				|| $height == $media->height
 			)
 		) {
-			return false;
+			return $requiresConversion;
 		}
 
 		// When upscaling is disabled, allow contain/crop only for mixed requests
@@ -512,8 +522,19 @@ class ResizedImageManager {
 						$height = (int)$media->height;
 					}
 
-					// If clamping removes all effective resize changes, skip creating a resized image.
-					return !(($width === null || $width == $media->width) && ($height === null || $height == $media->height));
+					// If clamping removes all effective resize changes, skip creating a resized image,
+					// unless the format has no converted original.
+					return $requiresConversion
+						|| !(
+							(
+								$width === null
+								|| $width == $media->width
+							)
+							&& (
+								$height === null
+								|| $height == $media->height
+							)
+						);
 				}
 
 				return false;
@@ -521,6 +542,33 @@ class ResizedImageManager {
 		}
 
 		return true;
+	}
+
+
+	/**
+	 * Check if a file in the given format can only be created as a resized image, because neither the original
+	 * nor one of its converted files (`_avif`, `_webp`) has this format.
+	 *
+	 * @param \Awyiss\Model\Entity\Media $media
+	 * @param string $format
+	 * @return bool
+	 */
+	protected static function requiresConversion(Media $media, string $format): bool {
+		// AVIF and WebP versions of the original are created by the file conversion
+		if (in_array($format, ['avif', 'webp'], true)) {
+			return false;
+		}
+
+		$sourceFormat = match ($media->mimeType) {
+			'image/avif' => 'avif',
+			'image/gif' => 'gif',
+			'image/png' => 'png',
+			'image/webp' => 'webp',
+			// Previews of non-images are JPEGs
+			default => 'jpg',
+		};
+
+		return ($format === 'jpeg' ? 'jpg' : $format) !== $sourceFormat;
 	}
 
 

@@ -938,8 +938,8 @@ class ImageHandlerTest extends TestCase {
 
 		$this->assertStringNotContainsString('<awyiss-responsive-image>', $globalContent->text);
 		$this->assertStringContainsString('<picture>', $globalContent->text);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $globalContent->text);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $globalContent->text);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $globalContent->text);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $globalContent->text);
 		$this->assertStringContainsString(' { --imageAspectRatio: 1.78; }</style>', $globalContent->text);
 		$this->assertStringContainsString('</picture>', $globalContent->text);
 	}
@@ -959,8 +959,8 @@ class ImageHandlerTest extends TestCase {
 		ImageHandler::replaceCustomImageTags($globalContent, $view, $mediaRenderOptions->withWidth(768)->withResponsive(false));
 
 		$this->assertStringNotContainsString('<awyiss-responsive-image>', $globalContent->text);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w768].avif" data-srcset="_resized/dummypath/logo-awyiss-[w1536].avif 2x"', $globalContent->text);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w768].avif" srcset="_resized/dummypath/logo-awyiss-[w1536].avif 2x"', $globalContent->text);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w768].png.avif" data-srcset="_resized/dummypath/logo-awyiss-[w1536].png.avif 2x"', $globalContent->text);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w768].png.avif" srcset="_resized/dummypath/logo-awyiss-[w1536].png.avif 2x"', $globalContent->text);
 		$this->assertStringContainsString(' { --imageAspectRatio: 1.2; }</style>', $globalContent->text);
 
 		/** @var \Awyiss\Model\Entity\GlobalContent $globalContent */
@@ -971,11 +971,11 @@ class ImageHandlerTest extends TestCase {
 		$this->assertStringNotContainsString('<awyiss-responsive-image>', $globalContent->text);
 		$this->assertStringContainsString('<picture>', $globalContent->text);
 		$this->assertStringContainsString(
-			'<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w768].avif 1x, _resized/dummypath/logo-awyiss-[w1536].avif 2x" type="image/avif">',
+			'<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w768].png.avif 1x, _resized/dummypath/logo-awyiss-[w1536].png.avif 2x" type="image/avif">',
 			$globalContent->text
 		);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $globalContent->text);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $globalContent->text);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $globalContent->text);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $globalContent->text);
 		$this->assertStringContainsString(' { --imageAspectRatio: 1.78; }' . PHP_EOL, $globalContent->text);
 		$this->assertStringContainsString(' { --imageAspectRatio: 1.2; } }</style>', $globalContent->text);
 		$this->assertStringContainsString('</picture>', $globalContent->text);
@@ -1019,8 +1019,8 @@ class ImageHandlerTest extends TestCase {
 
 		$this->assertStringNotContainsString('<awyiss-responsive-image>', $globalContent->text);
 		$this->assertStringContainsString('<picture>', $globalContent->text);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="Test Image" class="Lazyload Dummyclass"', $globalContent->text);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="Test Image" class="Dummyclass"', $globalContent->text);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="Test Image" class="Lazyload Dummyclass"', $globalContent->text);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="Test Image" class="Dummyclass"', $globalContent->text);
 		$this->assertStringContainsString(' { --imageAspectRatio: 1.78; }</style>', $globalContent->text);
 		$this->assertStringContainsString('</picture>', $globalContent->text);
 	}
@@ -1044,8 +1044,8 @@ class ImageHandlerTest extends TestCase {
 
 		$this->assertStringNotContainsString('<awyiss-responsive-image>', $globalContent->text);
 		$this->assertStringContainsString('<picture>', $globalContent->text);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $globalContent->text);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $globalContent->text);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $globalContent->text);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $globalContent->text);
 		$this->assertStringContainsString(' { --imageAspectRatio: 1.78; }</style>', $globalContent->text);
 		$this->assertStringContainsString('</picture>', $globalContent->text);
 
@@ -1077,8 +1077,8 @@ class ImageHandlerTest extends TestCase {
 
 		$this->assertStringNotContainsString('<awyiss-responsive-image>', $news->teaser);
 		$this->assertStringContainsString('<picture>', $news->teaser);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $news->teaser);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $news->teaser);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $news->teaser);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $news->teaser);
 		$this->assertStringContainsString(' { --imageAspectRatio: 1.78; }</style>', $news->teaser);
 		$this->assertStringContainsString('</picture>', $news->teaser);
 	}
@@ -1102,8 +1102,8 @@ class ImageHandlerTest extends TestCase {
 
 		$this->assertStringNotContainsString('<awyiss-responsive-image>', $globalContent->_translations['it']->text);
 		$this->assertStringContainsString('<picture>', $globalContent->_translations['it']->text);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $globalContent->_translations['it']->text);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $globalContent->_translations['it']->text);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $globalContent->_translations['it']->text);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $globalContent->_translations['it']->text);
 		$this->assertStringContainsString(' { --imageAspectRatio: 1.78; }</style>', $globalContent->_translations['it']->text);
 		$this->assertStringContainsString('</picture>', $globalContent->_translations['it']->text);
 	}
@@ -1127,8 +1127,8 @@ class ImageHandlerTest extends TestCase {
 
 		$this->assertStringNotContainsString('<awyiss-responsive-image>', $globalContent->text);
 		$this->assertEquals(2, mb_substr_count($globalContent->text, '<picture>'));
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $globalContent->text);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $globalContent->text);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $globalContent->text);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $globalContent->text);
 		$this->assertStringContainsString(' { --imageAspectRatio: 1.78; }</style>', $globalContent->text);
 		$this->assertStringContainsString('<img data-src="../awyiss/Command/Media/TestFiles/logo-awyiss.jpg" alt="logo-awyiss.jpg"', $globalContent->text);
 		$this->assertStringContainsString('<noscript><img src="../awyiss/Command/Media/TestFiles/logo-awyiss.jpg" alt="logo-awyiss.jpg"', $globalContent->text);
@@ -1154,8 +1154,8 @@ class ImageHandlerTest extends TestCase {
 
 		$this->assertStringNotContainsString('<awyiss-responsive-image>', $globalContent->text);
 		$this->assertStringContainsString('<picture>', $globalContent->text);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $globalContent->text);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $globalContent->text);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $globalContent->text);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $globalContent->text);
 		$this->assertStringContainsString(' { --imageAspectRatio: 1.78; }</style>', $globalContent->text);
 		$this->assertStringContainsString('</picture>', $globalContent->text);
 	}
@@ -1177,8 +1177,8 @@ class ImageHandlerTest extends TestCase {
 		$this->assertSame($text, $globalContent->text);
 
 		$this->assertStringNotContainsString('<awyiss-responsive-image>', $globalContent->text);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w768].avif" data-srcset="_resized/dummypath/logo-awyiss-[w1536].avif 2x"', $globalContent->text);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w768].avif" srcset="_resized/dummypath/logo-awyiss-[w1536].avif 2x"', $globalContent->text);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w768].png.avif" data-srcset="_resized/dummypath/logo-awyiss-[w1536].png.avif 2x"', $globalContent->text);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w768].png.avif" srcset="_resized/dummypath/logo-awyiss-[w1536].png.avif 2x"', $globalContent->text);
 		$this->assertStringContainsString(' { --imageAspectRatio: 1.2; }</style>', $globalContent->text);
 
 		/** @var \Awyiss\Model\Entity\GlobalContent $globalContent */
@@ -1191,11 +1191,11 @@ class ImageHandlerTest extends TestCase {
 		$this->assertStringNotContainsString('<awyiss-responsive-image>', $globalContent->text);
 		$this->assertStringContainsString('<picture>', $globalContent->text);
 		$this->assertStringContainsString(
-			'<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w768].avif 1x, _resized/dummypath/logo-awyiss-[w1536].avif 2x" type="image/avif">',
+			'<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w768].png.avif 1x, _resized/dummypath/logo-awyiss-[w1536].png.avif 2x" type="image/avif">',
 			$globalContent->text
 		);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $globalContent->text);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $globalContent->text);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $globalContent->text);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $globalContent->text);
 		$this->assertStringContainsString(' { --imageAspectRatio: 1.78; }', $globalContent->text);
 		$this->assertStringContainsString(' { --imageAspectRatio: 1.2; } }</style>', $globalContent->text);
 		$this->assertStringContainsString('</picture>', $globalContent->text);
@@ -1243,8 +1243,8 @@ class ImageHandlerTest extends TestCase {
 
 		$this->assertStringNotContainsString('<awyiss-responsive-image>', $globalContent->text);
 		$this->assertStringContainsString('<picture>', $globalContent->text);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="Test Image" class="Lazyload Dummyclass"', $globalContent->text);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="Test Image" class="Dummyclass"', $globalContent->text);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="Test Image" class="Lazyload Dummyclass"', $globalContent->text);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="Test Image" class="Dummyclass"', $globalContent->text);
 		$this->assertStringContainsString(' { --imageAspectRatio: 1.78; }</style>', $globalContent->text);
 		$this->assertStringContainsString('</picture>', $globalContent->text);
 	}
@@ -1267,8 +1267,8 @@ class ImageHandlerTest extends TestCase {
 
 		$this->assertStringNotContainsString('<awyiss-responsive-image>', $news->teaser);
 		$this->assertStringContainsString('<picture>', $news->teaser);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $news->teaser);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $news->teaser);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $news->teaser);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $news->teaser);
 		$this->assertStringContainsString(' { --imageAspectRatio: 1.78; }</style>', $news->teaser);
 		$this->assertStringContainsString('</picture>', $news->teaser);
 	}
@@ -1294,8 +1294,8 @@ class ImageHandlerTest extends TestCase {
 
 		$this->assertStringNotContainsString('<awyiss-responsive-image>', $globalContent->text);
 		$this->assertEquals(2, mb_substr_count($globalContent->text, '<picture>'));
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $globalContent->text);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $globalContent->text);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $globalContent->text);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $globalContent->text);
 		$this->assertStringContainsString(' { --imageAspectRatio: 1.78; }</style>', $globalContent->text);
 		$this->assertStringContainsString('<img data-src="../awyiss/Command/Media/TestFiles/logo-awyiss.jpg" alt="logo-awyiss.jpg"', $globalContent->text);
 		$this->assertStringContainsString('<noscript><img src="../awyiss/Command/Media/TestFiles/logo-awyiss.jpg" alt="logo-awyiss.jpg"', $globalContent->text);

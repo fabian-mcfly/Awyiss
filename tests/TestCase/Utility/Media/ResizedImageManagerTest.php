@@ -11,7 +11,9 @@ use Awyiss\Model\Enum\ResizeStrategy;
 use Awyiss\Test\TestSuite\TestCase;
 use Awyiss\Utility\Media\ResizedImageManager;
 use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionClass;
+use ReflectionMethod;
 
 
 /**
@@ -269,6 +271,87 @@ class ResizedImageManagerTest extends TestCase {
 		$resizedImage = ResizedImageManager::resize($media, 2580, null, null, ResizeStrategy::Contain, 'avif', false, true);
 		$this->assertInstanceOf(MediaResizedImage::class, $resizedImage);
 		$this->assertGreaterThan(27, $resizedImage->id);
+	}
+
+
+	/**
+	 * @return array<string, array{int, string, bool}>
+	 */
+	public static function originalSizeProvider(): array {
+		return [
+			'same size, same format' => [2560, 'png', false],
+			'same size, format with converted original' => [2560, 'avif', false],
+			'same size, format without converted original' => [2560, 'jpg', true],
+			'clamped size, same format' => [2580, 'png', false],
+			'clamped size, format with converted original' => [2580, 'webp', false],
+			'clamped size, format without converted original' => [2580, 'jpg', true],
+		];
+	}
+
+
+	/**
+	 * Test that a request for the original size only creates a file if no other file has the requested format
+	 *
+	 * @param int $width
+	 * @param string $format
+	 * @param bool $expectResizedImage
+	 * @return void
+	 * @see \Awyiss\Utility\Media\ResizedImageManager::resize()
+	 */
+	#[DataProvider('originalSizeProvider')]
+	public function testResizeToOriginalSize(int $width, string $format, bool $expectResizedImage): void {
+		/** @var \Awyiss\Model\Entity\Media $media */
+		$media = $this->fetchTable('Media')->get(4);
+
+		$resizedImage = ResizedImageManager::resize($media, $width, null, null, ResizeStrategy::Contain, $format, true);
+
+		if (!$expectResizedImage) {
+			$this->assertNull($resizedImage);
+
+			return;
+		}
+
+		$this->assertInstanceOf(MediaResizedImage::class, $resizedImage);
+		$this->assertSame(2560, $resizedImage->width);
+		$this->assertSame('logo-awyiss-[w2560].png.' . $format, $resizedImage->name);
+	}
+
+
+	/**
+	 * @return array<string, array{string, string, bool}>
+	 */
+	public static function requiresConversionProvider(): array {
+		return [
+			'JPEG to jpg' => ['image/jpeg', 'jpg', false],
+			'JPEG to jpeg' => ['image/jpeg', 'jpeg', false],
+			'JPEG to png' => ['image/jpeg', 'png', true],
+			'JPEG to avif' => ['image/jpeg', 'avif', false],
+			'JPEG to webp' => ['image/jpeg', 'webp', false],
+			'GIF to gif' => ['image/gif', 'gif', false],
+			'PNG to jpg' => ['image/png', 'jpg', true],
+			'AVIF to png' => ['image/avif', 'png', true],
+			'WebP to png' => ['image/webp', 'png', true],
+			'preview to jpg' => ['application/pdf', 'jpg', false],
+			'preview to png' => ['application/pdf', 'png', true],
+		];
+	}
+
+
+	/**
+	 * @param string $mimeType
+	 * @param string $format
+	 * @param bool $expected
+	 * @return void
+	 * @see \Awyiss\Utility\Media\ResizedImageManager::requiresConversion()
+	 */
+	#[DataProvider('requiresConversionProvider')]
+	public function testRequiresConversion(string $mimeType, string $format, bool $expected): void {
+		$media = $this->createMedia(100);
+		$media->mimeType = $mimeType;
+
+		$method = new ReflectionMethod(ResizedImageManager::class, 'requiresConversion');
+
+		$this->assertSame($expected, $method->invoke(null, $media, $format));
 	}
 
 

@@ -5,7 +5,6 @@ namespace Awyiss\Model\Entity;
 
 
 use Awyiss\Model\Entity;
-use Awyiss\Model\Table\MediaResizedImagesTable;
 use Cake\Datasource\FactoryLocator;
 use Cake\I18n\Number;
 use Cake\Utility\Text;
@@ -273,98 +272,50 @@ class Media extends Entity {
 
 
 	/**
+	 * Renames and moves the resized versions after the name or the folder of the media item changed.
+	 *
 	 * @return void
 	 */
 	public function moveResizedFiles(): void {
 		/** @var \Awyiss\Model\Table\MediaResizedImagesTable $table */
 		$table = FactoryLocator::get('Table')->get('MediaResizedImages');
-		$query = $table->updateQuery();
-
-		$fileName = $this->name;
-		$fileName = substr($fileName, 0, strrpos($fileName, '.'));
-		$directory = substr($this->path, 0, strrpos($this->path, DS)) . DS . '_resized' . DS;
-		$directory .= $fileName;
 
 		$originalName = $this->hasOriginal('name') ? $this->getOriginal('name') : $this->name;
-		$originalName = substr($originalName, 0, strrpos($originalName, '.'));
+		$pattern = $this->getResizedNamePattern($originalName);
+		$targetDirectory = $this->getResizedDirectory();
 
-		$originalDirectory = substr($this->getOriginal('path'), 0, strrpos($this->getOriginal('path'), DS)) . DS . '_resized' . DS;
-		$originalDirectory .= $originalName;
+		/** @var \Awyiss\Model\Entity\MediaResizedImage $resizedImage */
+		foreach (
+			$table
+				->find()
+				->where(['mediaId' => $this->id])
+				->all() as $resizedImage
+		) {
+			$sourceFile = WWW_ROOT . $resizedImage->path;
 
-		/**
-		 * UPDATE media_resized_images SET
-		 *    name = (CONCAT('newname', substr(name, <strlen(oldname) + 1>))),
-		 *    path = (CONCAT('newpath', substr(path, <strlen(oldpath) + 1>)))
-		 * WHERE mediaId = 1
-		 *
-		 * @noinspection PhpUndefinedMethodInspection
-		 */
-		$query
-			->update(MediaResizedImagesTable::TABLE)
-			->set('name', $query->expr($query
-				->func()
-				->concat([
-					$fileName,
-					$query
-						->func()
-						->substr([
-							'name' => 'identifier',
-							mb_strlen($originalName) + 1,
-						], [
-							null,
-							'integer',
-						]),
-				])))
-			->set(
-				'path',
-				$query->expr($query
-					->func()
-					->concat([
-						$directory,
-						$query
-							->func()
-							->substr([
-								'path' => 'identifier',
-								mb_strlen($originalDirectory) + 1,
-							], [
-								null,
-								'integer',
-							]),
-					]))
-			)
-			->where(['mediaId' => $this->id])
-			->execute()
-		;
+			// A name in another scheme cannot be converted, so the version is deleted and created again when needed
+			if (!preg_match($pattern, $resizedImage->name, $match)) {
+				if (is_file($sourceFile)) {
+					unlink($sourceFile);
+				}
 
-		if ($this->isImage()) {
-			$baseName = $this->originalCleanName ?? $this->cleanName;
-		}
-		else {
-			$baseName = $this->hasOriginal('name') ? $this->getOriginal('name') : $this->name;
-		}
+				$table->deleteAll(['id' => $resizedImage->id]);
 
-		$globFileName = $baseName . '-\[*\].*';
-
-		$path = $this->getOriginal('path');
-		$path = substr($path, 0, strrpos($path, DS)) . DS . '_resized' . DS;
-
-		$resizedFiles = glob(WWW_ROOT . $path . $globFileName);
-		if (!is_array($resizedFiles) || empty($resizedFiles)) {
-			return;
-		}
-
-		$targetPath = $this->path;
-		$targetPath = WWW_ROOT . substr($targetPath, 0, strrpos($targetPath, DS)) . DS . '_resized' . DS;
-
-		foreach ($resizedFiles as $filePath) {
-			$targetFileName = $fileName . substr(basename($filePath), strlen($originalName));
-			$targetFilePath = $targetPath . $targetFileName;
-
-			if (!is_dir($targetPath)) {
-				mkdir($targetPath, 0755, true);
+				continue;
 			}
 
-			rename($filePath, $targetFilePath);
+			$name = $this->buildResizedName($match['appendix'], $match['format']);
+			$path = $targetDirectory . $name;
+
+			if (is_file($sourceFile)) {
+				if (!is_dir(WWW_ROOT . $targetDirectory)) {
+					mkdir(WWW_ROOT . $targetDirectory, 0755, true);
+				}
+
+				rename($sourceFile, WWW_ROOT . $path);
+			}
+
+			$table->updateAll(['name' => $name, 'path' => $path], ['id' => $resizedImage->id]);
 		}
 	}
 
@@ -406,6 +357,8 @@ class Media extends Entity {
 
 
 	/**
+	 * Deletes the resized versions of the media item, including files without a database record.
+	 *
 	 * @return void
 	 */
 	public function deleteResizedFiles(): void {
@@ -415,17 +368,65 @@ class Media extends Entity {
 			'mediaId' => $this->id,
 		]);
 
-		$baseName = $this->isImage() ? $this->cleanName : $this->name;
-
-		$name = $baseName . '-\[*\].*';
-
-		$path = $this->path;
-		$path = substr($path, 0, strrpos($path, DS)) . DS . '_resized' . DS . $name;
-
-		$resizedFiles = glob(WWW_ROOT . $path);
-		if (is_array($resizedFiles) && !empty($resizedFiles)) {
-			array_map('unlink', $resizedFiles);
+		if (!$this->name || !$this->path) {
+			return;
 		}
+
+		// The glob only narrows the search, because "foo.jpg" and "foo.png" share the beginning of the names of their versions
+		$escapedCleanName = preg_replace('~[\\\\*?\[\]]~', '\\\\$0', $this->cleanName);
+		$resizedFiles = glob(WWW_ROOT . $this->getResizedDirectory() . $escapedCleanName . '-\[*');
+		if (!is_array($resizedFiles)) {
+			return;
+		}
+
+		$pattern = $this->getResizedNamePattern($this->name);
+		foreach ($resizedFiles as $resizedFile) {
+			if (preg_match($pattern, basename($resizedFile))) {
+				unlink($resizedFile);
+			}
+		}
+	}
+
+
+	/**
+	 * Builds the file name of a resized version, e.g. "foo-[w400].jpg.avif" for "foo.jpg".
+	 *
+	 * The extension of the original keeps the versions of "foo.jpg" and "foo.png" apart, like the names of the AVIF and WebP files.
+	 *
+	 * @param string $appendix Size and strategy, e.g. "w400h300"
+	 * @param string $format Extension of the resized file
+	 * @return string
+	 */
+	public function buildResizedName(string $appendix, string $format): string {
+		$extension = $this->extension;
+
+		return $this->cleanName . '-[' . $appendix . ']' . ($extension !== null ? '.' . $extension : '') . '.' . $format;
+	}
+
+
+	/**
+	 * Returns the directory of the resized versions, relative to the web root and with a trailing separator.
+	 *
+	 * @return string
+	 */
+	public function getResizedDirectory(): string {
+		return substr($this->path, 0, strrpos($this->path, DS)) . DS . '_resized' . DS;
+	}
+
+
+	/**
+	 * Returns a pattern for the names of the resized versions of a file, with the named groups "appendix" and "format".
+	 *
+	 * @param string $name File name of the original, e.g. "foo.jpg"
+	 * @return string
+	 */
+	protected function getResizedNamePattern(string $name): string {
+		// Same split as the clean name and the extension: a leading dot does not start an extension
+		$dotPos = strrpos($name, '.');
+		$cleanName = $dotPos ? substr($name, 0, $dotPos) : $name;
+		$extension = $dotPos ? '\.' . preg_quote(substr($name, $dotPos + 1), '~') : '';
+
+		return '~^' . preg_quote($cleanName, '~') . '-\[(?<appendix>[^\]]*)\]' . $extension . '\.(?<format>[a-z]+)$~';
 	}
 
 

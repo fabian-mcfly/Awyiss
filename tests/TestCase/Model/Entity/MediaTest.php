@@ -7,6 +7,7 @@ namespace Awyiss\Test\TestCase\Model\Entity;
 use Awyiss\Model\Entity\Media;
 use Awyiss\Test\TestSuite\TestCase;
 use Cake\Datasource\FactoryLocator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Process\Process;
 
 
@@ -1274,8 +1275,8 @@ class MediaTest extends TestCase {
 		// Create temporary resized image records
 		$resizedImage1 = $resizedTable->newDefaultEntity([
 			'mediaId' => $tempMedia->id,
-			'name' => 'temp-original-[100x100].jpg',
-			'path' => $tempDir . '_resized' . DS . 'temp-original-[100x100].jpg',
+			'name' => 'temp-original-[w100h100].jpg.avif',
+			'path' => $tempDir . '_resized' . DS . 'temp-original-[w100h100].jpg.avif',
 			'width' => 100,
 			'height' => 100,
 			'realWidth' => 100,
@@ -1292,8 +1293,8 @@ class MediaTest extends TestCase {
 
 		$resizedImage2 = $resizedTable->newDefaultEntity([
 			'mediaId' => $tempMedia->id,
-			'name' => 'temp-original-[200x200].jpg',
-			'path' => $tempDir . '_resized' . DS . 'temp-original-[200x200].jpg',
+			'name' => 'temp-original-[w200h200].jpg.avif',
+			'path' => $tempDir . '_resized' . DS . 'temp-original-[w200h200].jpg.avif',
 			'width' => 200,
 			'height' => 200,
 			'realWidth' => 200,
@@ -1308,8 +1309,8 @@ class MediaTest extends TestCase {
 
 		$this->tempResizedImageIds[] = $resizedImage2->id;
 
-		$this->assertSame($tempDir . '_resized/temp-original-[100x100].jpg', $resizedImage1->path);
-		$this->assertSame($tempDir . '_resized/temp-original-[200x200].jpg', $resizedImage2->path);
+		$this->assertSame($tempDir . '_resized/temp-original-[w100h100].jpg.avif', $resizedImage1->path);
+		$this->assertSame($tempDir . '_resized/temp-original-[w200h200].jpg.avif', $resizedImage2->path);
 
 		// Create physical resized files
 		$resizedDir = WWW_ROOT . $tempDir . '_resized' . DS;
@@ -1329,10 +1330,10 @@ class MediaTest extends TestCase {
 		/** @var \Awyiss\Model\Entity\MediaResizedImage $updatedResized2 */
 		$updatedResized2 = $resizedTable->get($resizedImage2->id);
 
-		$this->assertEquals('temp-test-[100x100].jpg', $updatedResized1->name);
-		$this->assertEquals('temp-test-[200x200].jpg', $updatedResized2->name);
-		$this->assertSame($tempDir . '_resized/temp-test-[100x100].jpg', $updatedResized1->path);
-		$this->assertSame($tempDir . '_resized/temp-test-[200x200].jpg', $updatedResized2->path);
+		$this->assertEquals('temp-test-[w100h100].jpg.avif', $updatedResized1->name);
+		$this->assertEquals('temp-test-[w200h200].jpg.avif', $updatedResized2->name);
+		$this->assertSame($tempDir . '_resized/temp-test-[w100h100].jpg.avif', $updatedResized1->path);
+		$this->assertSame($tempDir . '_resized/temp-test-[w200h200].jpg.avif', $updatedResized2->path);
 
 		// Verify physical files were moved
 		$this->assertFileDoesNotExist(WWW_ROOT . $resizedImage1->path);
@@ -1391,8 +1392,8 @@ class MediaTest extends TestCase {
 		// Create temporary resized image records
 		$resizedImage1 = $resizedTable->newDefaultEntity([
 			'mediaId' => $tempMedia->id,
-			'name' => 'temp-delete-[100x100].jpg',
-			'path' => $tempDir . '_resized' . DS . 'temp-delete-[100x100].jpg',
+			'name' => 'temp-delete-[w100h100].jpg.avif',
+			'path' => $tempDir . '_resized' . DS . 'temp-delete-[w100h100].jpg.avif',
 			'width' => 100,
 			'height' => 100,
 			'realWidth' => 100,
@@ -1409,8 +1410,8 @@ class MediaTest extends TestCase {
 
 		$resizedImage2 = $resizedTable->newDefaultEntity([
 			'mediaId' => $tempMedia->id,
-			'name' => 'temp-delete-[200x200].jpg',
-			'path' => $tempDir . '_resized' . DS . 'temp-delete-[200x200].jpg',
+			'name' => 'temp-delete-[w200h200].jpg.avif',
+			'path' => $tempDir . '_resized' . DS . 'temp-delete-[w200h200].jpg.avif',
 			'width' => 200,
 			'height' => 200,
 			'realWidth' => 200,
@@ -1425,8 +1426,8 @@ class MediaTest extends TestCase {
 
 		$this->tempResizedImageIds[] = $resizedImage2->id;
 
-		$this->assertSame($tempDir . '_resized/temp-delete-[100x100].jpg', $resizedImage1->path);
-		$this->assertSame($tempDir . '_resized/temp-delete-[200x200].jpg', $resizedImage2->path);
+		$this->assertSame($tempDir . '_resized/temp-delete-[w100h100].jpg.avif', $resizedImage1->path);
+		$this->assertSame($tempDir . '_resized/temp-delete-[w200h200].jpg.avif', $resizedImage2->path);
 
 		// Create physical resized files
 		$resizedDir = WWW_ROOT . $tempDir . '_resized' . DS;
@@ -1437,6 +1438,10 @@ class MediaTest extends TestCase {
 		$this->assertFileExists(WWW_ROOT . $resizedImage1->path);
 		$this->assertFileExists(WWW_ROOT . $resizedImage2->path);
 
+		// A file with the same name but another extension has its own versions, which must be kept
+		$otherFile = $resizedDir . 'temp-delete-[w100h100].png.avif';
+		file_put_contents($otherFile, 'resized content of temp-delete.png');
+
 		// Execute the method
 		$tempMedia->deleteResizedFiles();
 
@@ -1446,5 +1451,34 @@ class MediaTest extends TestCase {
 		// Verify physical files were deleted
 		$this->assertFileDoesNotExist(WWW_ROOT . $resizedImage1->path);
 		$this->assertFileDoesNotExist(WWW_ROOT . $resizedImage2->path);
+		$this->assertFileExists($otherFile);
+	}
+
+	/**
+	 * Files with the same name but different extensions must get different names for their resized versions
+	 *
+	 * @param string $name
+	 * @param string $expected
+	 * @return void
+	 * @see \Awyiss\Model\Entity\Media::buildResizedName()
+	 */
+	#[DataProvider('buildResizedNameProvider')]
+	public function testBuildResizedName(string $name, string $expected): void {
+		$entity = new Media(['name' => $name]);
+
+		$this->assertSame($expected, $entity->buildResizedName('w400h300', 'avif'));
+	}
+
+
+	/**
+	 * @return array<string, array{string, string}>
+	 */
+	public static function buildResizedNameProvider(): array {
+		return [
+			'jpg' => ['foo.jpg', 'foo-[w400h300].jpg.avif'],
+			'png' => ['foo.png', 'foo-[w400h300].png.avif'],
+			'pdf' => ['foo.pdf', 'foo-[w400h300].pdf.avif'],
+			'without extension' => ['foo', 'foo-[w400h300].avif'],
+		];
 	}
 }

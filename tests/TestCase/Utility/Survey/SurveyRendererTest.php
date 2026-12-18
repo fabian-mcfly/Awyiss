@@ -907,8 +907,8 @@ class SurveyRendererTest extends TestCase {
 		$result = $renderer->getSurveyBody([]);
 
 		$this->assertStringContainsString('<div class="Survey-SuccessMessage"><p>Success with inline img tag</p><p><picture>', $result);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $result);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $result);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $result);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $result);
 		$this->assertStringContainsString('</picture></p><p>between two paragraphs</p></div>', $result);
 	}
 
@@ -947,8 +947,8 @@ class SurveyRendererTest extends TestCase {
 		$result = $renderer->getSurveyBody([]);
 
 		$this->assertStringContainsString('<div class="Survey-FailureMessage"><p>Failure with inline img tag</p><p><picture>', $result);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $result);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $result);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $result);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $result);
 		$this->assertStringContainsString('</picture></p><p>between two paragraphs</p></div>', $result);
 	}
 
@@ -984,8 +984,8 @@ class SurveyRendererTest extends TestCase {
 		$result = $renderer->getSurveyBody([]);
 
 		$this->assertStringContainsString('<div class="Text SurveyQuestion-Text"><p>Info text with inline img tag<br><picture>', $result);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $result);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].avif" alt="logo-awyiss.png"', $result);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $result);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1440].png.avif" alt="logo-awyiss.png"', $result);
 		$this->assertStringContainsString('</picture></p></div>', $result);
 	}
 

@@ -1043,10 +1043,10 @@ class ContentsCellTest extends TestCase {
 		]);
 
 		$this->assertStringContainsString('<p>Content with inline img tag</p><p><picture>', $output);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1152].avif"', $output);
-		$this->assertStringContainsString('<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w768].avif 1x, _resized/dummypath/logo-awyiss-[w1536].avif 2x" type="image/avif">', $output);
-		$this->assertStringContainsString('<source media="(width <= 1280px)" data-srcset="_resized/dummypath/logo-awyiss-[w1024].avif 1x, _resized/dummypath/logo-awyiss-[w2048].avif 2x" type="image/avif">', $output);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1152].avif"', $output);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1152].png.avif"', $output);
+		$this->assertStringContainsString('<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w768].png.avif 1x, _resized/dummypath/logo-awyiss-[w1536].png.avif 2x" type="image/avif">', $output);
+		$this->assertStringContainsString('<source media="(width <= 1280px)" data-srcset="_resized/dummypath/logo-awyiss-[w1024].png.avif 1x, _resized/dummypath/logo-awyiss-[w2048].png.avif 2x" type="image/avif">', $output);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w1152].png.avif"', $output);
 		$this->assertStringContainsString('</picture></p><p>between two paragraphs</p>', $output);
 	}
 
@@ -1072,10 +1072,10 @@ class ContentsCellTest extends TestCase {
 		]);
 
 		$this->assertStringContainsString('<p>Content with inline img tag</p><p><picture>', $output);
-		$this->assertStringContainsString('<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w768].avif 1x, _resized/dummypath/logo-awyiss-[w1536].avif 2x" type="image/avif">', $output);
-		$this->assertStringContainsString('<source media="(width <= 1280px)" data-srcset="../awyiss/Command/Media/TestFiles/_resized/logo-awyiss-[w512].avif 1x, _resized/dummypath/logo-awyiss-[w1024].avif 2x" type="image/avif">', $output);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w576].avif"', $output);
-		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w576].avif"', $output);
+		$this->assertStringContainsString('<source media="(width <= 768px)" data-srcset="_resized/dummypath/logo-awyiss-[w768].png.avif 1x, _resized/dummypath/logo-awyiss-[w1536].png.avif 2x" type="image/avif">', $output);
+		$this->assertStringContainsString('<source media="(width <= 1280px)" data-srcset="../awyiss/Command/Media/TestFiles/_resized/logo-awyiss-[w512].png.avif 1x, _resized/dummypath/logo-awyiss-[w1024].png.avif 2x" type="image/avif">', $output);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w576].png.avif"', $output);
+		$this->assertStringContainsString('<noscript><img src="_resized/dummypath/logo-awyiss-[w576].png.avif"', $output);
 		$this->assertStringContainsString('</picture></p><p>between two paragraphs</p>', $output);
 	}
 
@@ -1100,8 +1100,8 @@ class ContentsCellTest extends TestCase {
 			],
 		]);
 
-		$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1152].avif"', $output);
-		$this->assertStringNotContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1152].avif"', $output);
+		$this->assertStringContainsString('<img src="_resized/dummypath/logo-awyiss-[w1152].png.avif"', $output);
+		$this->assertStringNotContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w1152].png.avif"', $output);
 		$this->assertStringContainsString('<source media="(width <= 768px)" srcset=', $output);
 		$this->assertStringNotContainsString('data-srcset=', $output);
 	}
@@ -1374,7 +1374,7 @@ class ContentsCellTest extends TestCase {
 		]);
 
 		$this->assertStringNotContainsString('logo-awyiss-[w1440]', $output);
-		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w925].avif" data-srcset="_resized/dummypath/logo-awyiss-[w1728].avif 2x" alt="logo-awyiss.png"', $output);
+		$this->assertStringContainsString('<img data-src="_resized/dummypath/logo-awyiss-[w925].png.avif" data-srcset="_resized/dummypath/logo-awyiss-[w1728].png.avif 2x" alt="logo-awyiss.png"', $output);
 		$this->assertStringContainsString('ColumnWidth of the content 10: 30', $output);
 		$this->assertStringContainsString('ColumnWidth of the content 12: 24', $output);
 	}

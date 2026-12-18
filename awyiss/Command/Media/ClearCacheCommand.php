@@ -139,11 +139,18 @@ class ClearCacheCommand extends Command {
 
 
 	/**
+	 * Resets the conversion status of the media items for the types which have a status column.
+	 *
 	 * @param string $type
 	 * @param \Cake\Console\ConsoleIo $io
 	 * @return void
 	 */
 	protected function resetDatabaseRecords(string $type, ConsoleIo $io): void {
+		// Other types have no status column, and an update without columns is invalid SQL
+		if (!in_array($type, ['all', 'previews', 'avif', 'webp'])) {
+			return;
+		}
+
 		$io->out('Resetting database records... ', 0);
 
 		/** @var \Awyiss\Model\Table\MediaTable $table */

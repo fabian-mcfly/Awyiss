@@ -69,16 +69,12 @@ class MediaResizedImagesTable extends Table {
 			throw new InvalidArgumentException('The format is not supported.');
 		}
 
-		$baseName = $media->isImage() ? $media->cleanName : $media->name;
-
 		$appendix = $width ? 'w' . $width : '';
 		$appendix .= $height ? 'h' . $height : '';
 		$appendix .= $strategy !== ResizeStrategy::Contain ? Inflector::underscore($strategy->name) : '';
 
-		$name = $baseName . '-[' . $appendix . '].' . $format;
-
-		$path = $media->path;
-		$path = substr($path, 0, strrpos($path, DS)) . DS . '_resized' . DS . $name;
+		$name = $media->buildResizedName($appendix, $format);
+		$path = $media->getResizedDirectory() . $name;
 
 		/** @noinspection PhpUnnecessaryLocalVariableInspection */
 		$entity = $this->newDefaultEntity([
