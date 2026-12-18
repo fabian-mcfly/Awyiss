@@ -1501,7 +1501,8 @@ class MediaHelper extends Helper {
 				true
 			)
 		) {
-			return $media->avifPath;
+			// An AVIF original has no converted file, its status is "not required" and the original is the target
+			return $media->avifPath ?? $media->path;
 		}
 
 		if (
@@ -1512,7 +1513,8 @@ class MediaHelper extends Helper {
 				true
 			)
 		) {
-			return $media->webpPath;
+			// A WebP original has no converted file, its status is "not required" and the original is the target
+			return $media->webpPath ?? $media->path;
 		}
 
 		return $media->path;

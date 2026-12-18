@@ -2233,6 +2233,47 @@ class MediaHelperTest extends TestCase {
 
 
 	/**
+	 * An original in the target format has no converted file, so the original itself is the target
+	 *
+	 * @param string $mimeType
+	 * @param string $format
+	 * @param string $statusProperty
+	 * @return void
+	 * @see \Awyiss\View\Helper\MediaHelper::getTargetPath()
+	 */
+	#[AllowMockObjectsWithoutExpectations]
+	#[DataProvider('originalInTargetFormatProvider')]
+	public function testGetTargetPathReturnsOriginalInTargetFormat(string $mimeType, string $format, string $statusProperty): void {
+		/** @var \Awyiss\Model\Entity\Media $media */
+		$media = $this->fetchTable('Media')->get(2);
+
+		$media->mimeType = $mimeType;
+		$media->set($statusProperty, ProcessStatus::NotRequired);
+
+		$result = $this->callProtectedMethod(
+			$this->mediaHelper,
+			'getTargetPath',
+			$media,
+			new MediaRenderOptions(preferredFormat: $format)
+		);
+
+		$this->assertNotNull($result);
+		$this->assertSame($media->path, $result);
+	}
+
+
+	/**
+	 * @return array<string, array{string, string, string}>
+	 */
+	public static function originalInTargetFormatProvider(): array {
+		return [
+			'avif' => ['image/avif', MediaRenderOptions::FORMAT_AVIF, 'avif'],
+			'webp' => ['image/webp', MediaRenderOptions::FORMAT_WEBP, 'webp'],
+		];
+	}
+
+
+	/**
 	 * @return void
 	 * @see \Awyiss\View\Helper\MediaHelper::resize()
 	 */
