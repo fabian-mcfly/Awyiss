@@ -65,12 +65,53 @@ class MailRendererTest extends TestCase {
 				'textHtml' => $bodyHtml,
 				'textPlain' => $bodyPlain,
 			])
-			->setLayout('email/default');
+			->setLayout('email/default')
+		;
 
 		$this->assertSame([
 			'html' => '',
 			'text' => '',
 		], $renderer->render('', ['html', 'text']));
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Utility\Mail\MailRenderer::setContents()
+	 * @see \Awyiss\Utility\Mail\MailRenderer::render()
+	 */
+	public function testRenderWithoutTemplateUsesTheContentOfEachType(): void {
+		$renderer = new MailRenderer();
+		$renderer->setContents([
+			'html' => '<p>Finished HTML</p>',
+			'text' => 'Finished text',
+		]);
+
+		$this->assertSame([
+			'html' => '<p>Finished HTML</p>',
+			'text' => 'Finished text',
+		], $renderer->render('Fallback', ['html', 'text']));
+
+		// A type without its own content uses the given content
+		$renderer->setContents(['html' => '<p>Finished HTML</p>']);
+		$this->assertSame([
+			'html' => '<p>Finished HTML</p>',
+			'text' => 'Fallback',
+		], $renderer->render('Fallback', ['html', 'text']));
+	}
+
+
+	/**
+	 * @return void
+	 * @see \Awyiss\Utility\Mail\MailRenderer::reset()
+	 */
+	public function testResetRemovesTheContents(): void {
+		$renderer = new MailRenderer();
+		$renderer->setContents(['html' => '<p>Finished HTML</p>']);
+
+		$renderer->reset();
+
+		$this->assertSame(['html' => 'Fallback'], $renderer->render('Fallback', ['html']));
 	}
 
 
@@ -88,7 +129,8 @@ class MailRendererTest extends TestCase {
 		$renderer = new MailRenderer();
 
 		$mailer->setRenderer($renderer);
-		$mailer->viewBuilder()
+		$mailer
+			->viewBuilder()
 			->setVars([
 				'resetCode' => 'ABC123',
 				'resetUrl' => 'https://example.com/reset',
@@ -96,7 +138,8 @@ class MailRendererTest extends TestCase {
 			])
 			->setTemplate('password_reset')
 			->setTemplatePath('Frontend/email/customer_center')
-			->setLayout('email/default');
+			->setLayout('email/default')
+		;
 
 		$output = $renderer->render('', ['html', 'text']);
 
@@ -136,7 +179,8 @@ class MailRendererTest extends TestCase {
 		$renderer = new MailRenderer();
 
 		$mailer->setRenderer($renderer);
-		$mailer->viewBuilder()
+		$mailer
+			->viewBuilder()
 			->setVars([
 				'customer' => $customer,
 				'resetCode' => 'XYZ789',
@@ -145,7 +189,8 @@ class MailRendererTest extends TestCase {
 			])
 			->setTemplate('password_reset')
 			->setTemplatePath('Frontend/email/customer_center')
-			->setLayout('email/default');
+			->setLayout('email/default')
+		;
 
 		$output = $renderer->render('', ['html']);
 
@@ -175,7 +220,8 @@ class MailRendererTest extends TestCase {
 		$renderer = new MailRenderer();
 
 		$mailer->setRenderer($renderer);
-		$mailer->viewBuilder()
+		$mailer
+			->viewBuilder()
 			->setVars([
 				'customer' => $customer,
 				'resetCode' => 'DEF456',
@@ -184,7 +230,8 @@ class MailRendererTest extends TestCase {
 			])
 			->setTemplate('password_reset')
 			->setTemplatePath('Frontend/email/customer_center')
-			->setLayout('email/default');
+			->setLayout('email/default')
+		;
 
 		$output = $renderer->render('', ['text']);
 
