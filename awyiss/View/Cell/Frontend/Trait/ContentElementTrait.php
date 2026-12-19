@@ -420,7 +420,7 @@ trait ContentElementTrait {
 			$entity->cssClass .= ' ';
 
 			if ($entity instanceof NewsletterContent) {
-				$entity->cssClass .= ' Newsletter';
+				$entity->cssClass .= 'Newsletter';
 			}
 
 			$entity->cssClass .= 'Template-' . Inflector::ucparts(Inflector::underscore($entity->$template->fileName), false);

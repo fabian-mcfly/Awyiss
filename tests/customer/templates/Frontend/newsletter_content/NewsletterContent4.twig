@@ -1,0 +1,8 @@
+{#
+@var newsletterContent \Awyiss\Model\Entity\NewsletterContent
+@var _view \Awyiss\View\FrontendView
+#}
+
+{%- do _view.setRowClass('FlexRow') -%}
+
+<td class="{{ newsletterContent.cssClass }}" id="NewsletterContent{{ newsletterContent.id }}">CustomNewsletterTemplate</td>

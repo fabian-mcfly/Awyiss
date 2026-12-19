@@ -10,6 +10,7 @@ use Awyiss\Test\TestSuite\TestCase;
 use Awyiss\Twig\Extension\AwyissExtension;
 use Awyiss\Twig\NodeVisitor\ExtendsNodeVisitor;
 use Awyiss\View\Cell\Frontend\ContentsCell;
+use Awyiss\View\Cell\Frontend\NewsletterContentsCell;
 use Awyiss\View\FrontendView;
 use Cake\Core\Configure;
 use Cake\Http\ServerRequest;
@@ -453,6 +454,78 @@ class AwyissExtensionTest extends TestCase {
 		$output = str_replace('> ', '>' . PHP_EOL, $output);
 
 		$this->assertStringEqualsFile(ROOT . DS . 'tests' . DS . 'comparisons' . DS . 'output' . DS . 'Content-Page1.txt', $output);
+	}
+
+
+	/**
+	 * @return void
+	 */
+	public function testContentFunctionForNewsletterPage(): void {
+		$functions = $this->extension->getFunctions();
+		$callable = $functions[1]->getCallable();
+
+		$output = $callable(
+			[
+				'page' => $this->fetchTable('Pages')->get(60, skipPageRoleCheck: true),
+				'_view' => $this->view,
+			],
+			'ContentArea',
+			[
+				'fullWidth' => 600.00,
+				'includeWrapper' => true,
+				'singleColumnBreakpoint' => 480.00,
+			]
+		);
+
+		$this->assertStringContainsString('<table id="ContentArea" role="presentation"', $output);
+		$this->assertStringContainsString('id="NewsletterContent1"', $output);
+		$this->assertStringContainsString('CustomNewsletterTemplate', $output);
+	}
+
+
+	/**
+	 * @return void
+	 */
+	public function testContentsCellFunctionReturnsNewsletterContentsCellForNewsletterPage(): void {
+		$functions = $this->extension->getFunctions();
+		$callable = $functions[2]->getCallable();
+
+		$output = $callable([
+			'page' => $this->fetchTable('Pages')->get(60, skipPageRoleCheck: true),
+			'_view' => $this->view,
+		], 'ContentArea');
+
+		$this->assertInstanceOf(NewsletterContentsCell::class, $output);
+		$ids = $output->getThreadedContents()->extract('id')->toList();
+		sort($ids);
+		$this->assertSame([1, 2], $ids);
+	}
+
+
+	/**
+	 * @return void
+	 */
+	public function testRenderContentsCellFunctionForNewsletterPage(): void {
+		$functions = $this->extension->getFunctions();
+		$contentsCellCallable = $functions[2]->getCallable();
+		$renderContentsCellCallable = $functions[3]->getCallable();
+
+		$context = [
+			'page' => $this->fetchTable('Pages')->get(60, skipPageRoleCheck: true),
+			'_view' => $this->view,
+		];
+
+		$contentsCell = $contentsCellCallable($context, 'ContentArea', [
+			'fullWidth' => 600.00,
+			'includeWrapper' => false,
+			'singleColumnBreakpoint' => 480.00,
+		]);
+
+		$output = $renderContentsCellCallable($context, $contentsCell);
+
+		$this->assertStringNotContainsString('<table id="ContentArea"', $output);
+		$this->assertStringContainsString('id="NewsletterContent2"', $output);
+		$this->assertStringNotContainsString('Full width is missing.', $output);
 	}
 
 

@@ -23,7 +23,9 @@ class NewsletterContentsCustomSeed extends BaseSeed {
 				'titleTag' => null,
 				'subtitle' => null,
 				'subtitleTag' => null,
-				'text' => null,
+				'text' => '<p>Newsletter content with inline image</p>'
+					. '<p><awyiss-responsive-image>{"role":"presentation","alt":"","mediaId":"4"}</awyiss-responsive-image></p>'
+					. '<p>after the image</p>',
 				'link' => null,
 				'columnWidth' => '1/1',
 				'columnIndent' => null,

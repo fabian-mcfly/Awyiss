@@ -134,9 +134,21 @@ class FormsListenerTest extends TestCase {
 
 		$this->assertCount(3, $mediaAssignmentsTable->find()->where(['scope' => 'FormElements'])->all());
 
+		$formElementsTable = $this->fetchTable('FormElements');
+		$formElementIds = $formElementsTable
+			->find()
+			->select(['id'])
+			->where(['formId' => $form->id])
+			->all()
+			->extract('id')
+			->toList();
+
 		$formsTable->deleteAll(['id' => $form->id]);
-		$mediaAssignmentsTable->deleteAll(['id >' => 37]);
-		$this->fetchTable('FormElements')->deleteAll(['formId' => $form->id]);
+		$mediaAssignmentsTable->deleteAll([
+			'scope' => 'FormElements',
+			'foreignKey IN' => $formElementIds,
+		]);
+		$formElementsTable->deleteAll(['formId' => $form->id]);
 	}
 
 
