@@ -1,0 +1,19 @@
+/**
+ * Boolean value determines whether or not to include
+ * the column system-specific styles.
+ * Needs to be marked as default.
+ */
+$includeColumnSystem:true !default;
+$includeNewsletterColumnSystem:true !default;
+
+@import 'helper/reset';
+@import 'helper/variables';
+
+@import 'font-awesome/mixins';
+@import 'font-awesome/webfont';
+
+@import 'element';
+@import 'page/newsletter';
+@import 'content';
+@import 'newsletter_content';
+@import 'widget';

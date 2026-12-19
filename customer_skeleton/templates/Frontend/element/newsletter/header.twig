@@ -1,0 +1,18 @@
+{#
+@var page \Awyiss\Model\Entity\Page
+@var pageRoleEnum \Awyiss\Model\Enum\PageRoleEnumInterface
+@var baseUrl string
+@var currentLanguage \Awyiss\Model\Entity\Language
+@var currentPath string
+@var currentUrl string
+@var folder string
+@var languages \Awyiss\Model\Entity\Language[]
+@var languageShortcode string
+@var _view \Awyiss\View\FrontendView
+#}
+
+{% extends '@Frontend/element/newsletter/header.twig' %}
+
+{% block logo %}
+	<img src="{{ baseUrl }}assets/img/login-logo.png" alt="Logo AquaTrek"/>
+{% endblock %}

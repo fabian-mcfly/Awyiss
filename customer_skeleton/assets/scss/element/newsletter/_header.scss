@@ -1,0 +1,33 @@
+#WebviewArea {
+	td.Webview {
+		padding:($lineHeightMain * .5) var(--pagePadding);
+		background-color:var(--colorContrast);
+		color:var(--colorBright);
+		text-align:center;
+	}
+
+	a {
+		color:inherit;
+
+		&:hover {
+			text-decoration:underline;
+		}
+	}
+}
+
+#HeaderArea {
+	td.Logo {
+		padding:($lineHeightMain * 2) var(--pagePadding) ($lineHeightMain * 1);
+		background-color:var(--colorDark);
+		font-size:0;
+		line-height:0;
+		text-align:center;
+	}
+
+	a.Logo {
+		display:inline-block;
+		width:250px;
+		max-width:100%;
+		height:auto;
+	}
+}

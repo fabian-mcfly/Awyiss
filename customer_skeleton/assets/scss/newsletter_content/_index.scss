@@ -1,0 +1,9 @@
+.ContentRow {
+	margin-top:var(--contentRowGap);
+
+	&:where(:nth-child(1 of .ContentRow)) {
+		margin-top:0;
+	}
+}
+
+@import 'standard';

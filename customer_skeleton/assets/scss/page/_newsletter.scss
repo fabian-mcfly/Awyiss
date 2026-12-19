@@ -1,0 +1,60 @@
+html.ViewMode-Email {
+	--pageWidth:#{$newsletterPageWidth};
+	--pagePadding:#{$newsletterPagePadding};
+
+	body {
+		padding-inline:var(--pagePadding);
+		text-align:center;
+	}
+
+	table.Wrapper {
+		width:100%;
+		max-width:calc(var(--pageWidth) + 2 * var(--pagePadding));
+		margin:0 auto;
+		text-align:left;
+	}
+
+	#ContentAreaRow {
+		> td {
+			background-color:var(--colorBright);
+			padding-block:$lineHeightMain * 2;
+			padding-inline:var(--pagePadding);
+		}
+	}
+
+	#ContentArea {
+		max-width:none;
+		padding:0;
+		margin:0;
+	}
+
+	td {
+		vertical-align:top;
+	}
+}
+
+#ContentArea {
+	@extend %ContentRow;
+
+	padding-top:calc(var(--lineHeightMain) * 2 + var(--headerHeight) + 25px);
+	padding-bottom:calc(var(--lineHeightMain) * 4);
+
+	img {
+		width:auto;
+		height:auto;
+	}
+}
+
+.WidgetError {
+	display:flex;
+	width:100%;
+	padding:20px;
+	border-radius:5px;
+	background-image:linear-gradient(90deg, color-mix(in srgb, var(--colorError, #CA2E55), #000000 10%), var(--colorError, #CA2E55));
+	color:#FFFFFF;
+	font-size:20px;
+	font-weight:700;
+	line-height:1;
+	overflow:hidden;
+	cursor:default;
+}

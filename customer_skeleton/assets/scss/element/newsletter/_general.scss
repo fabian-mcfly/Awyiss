@@ -1,0 +1,129 @@
+::selection {
+	background-color:var(--colorMain);
+	color:var(--colorBright);
+	text-shadow:1px 1px 0 rgba(0, 0, 0, .1);
+}
+
+:focus-visible {
+	outline:2px solid var(--colorMain);
+	outline-offset:2px;
+}
+
+html {
+	background-blend-mode:color-burn;
+	background-color:var(--colorLight);
+	//noinspection CssUnknownTarget
+	background-image:url('../../img/background-pattern.png');
+	color:var(--colorText);
+	//noinspection CssNoGenericFontName
+	font-family:var(--fontStackMain);
+	font-size:var(--fontSizeMain);
+	font-style:var(--fontStyleMain);
+	font-weight:var(--fontWeightMain);
+	letter-spacing:-.5px;
+	scrollbar-width:thin;
+	scroll-behavior:smooth;
+}
+
+body {
+	line-height:var(--lineHeightMain);
+	position:relative;
+}
+
+blockquote {
+	@extend %FontAlternative;
+
+	font-style:italic;
+	font-size:1.5rem;
+	line-height:1.4;
+}
+
+a {
+	color:var(--colorMain);
+	text-decoration:underline solid transparent .05em;
+	text-underline-offset:2px;
+	transition:color .3s ease-in-out, text-decoration .3s ease-in-out;
+
+	&:hover {
+		text-decoration-color:currentColor;
+	}
+}
+
+/* .Button {
+	display:inline-block;
+	padding:.5em 1em;
+	border-radius:5px;
+	border:2px solid;
+	background-color:transparent;
+	color:inherit;
+	font-weight:700;
+	line-height:1;
+	text-decoration:none;
+	transition:border-color .3s ease-in-out,background-color .3s ease-in-out, color .3s ease-in-out;
+
+	&:hover {
+		border-color:var(--colorMain);
+		background-color:var(--colorMain);
+		color:var(--colorBright);
+
+		.BackgroundColor & {
+			border-color:var(--textColor);
+			background-color:var(--textColor);
+			color:var(--backgroundColor);
+		}
+	}
+} */
+
+:is(h1, h2, h3, h4, h5, h6) {
+	a {
+		color:inherit;
+	}
+}
+
+// Using :is() will give h1 a higher specificity than just targeting h1 alone since it adds the
+// specificity of the most specific selector in the list (here .Textsize-LikeH1)
+:is(h1, p.Textsize-LikeH1) {
+	font-size:3rem;
+	font-weight:700;
+	letter-spacing:-1px;
+	line-height:1.2;
+}
+
+:is(h2, p.Textsize-LikeH2) {
+	font-size:2.25rem;
+	font-weight:700;
+	letter-spacing:-1px;
+	line-height:1.2;
+}
+
+:is(h3, p.Textsize-LikeH3) {
+	font-size:1.75rem;
+	font-weight:400;
+	letter-spacing:-1px;
+	line-height:1.2;
+}
+
+:is(h4, p.Textsize-LikeH4) {
+	font-size:1.25rem;
+	font-weight:700;
+	letter-spacing:-1px;
+	line-height:1.2;
+}
+
+:where(.FontAlternative) {
+	@extend %FontAlternative;
+}
+
+.Uppercase {
+	text-transform:uppercase;
+}
+
+.Textcolor-Main {
+	--textcolor:var(--colorMain);
+	color:var(--textcolor);
+}
+
+.Textcolor-Contrast {
+	--textcolor:var(--colorContrast);
+	color:var(--textcolor);
+}

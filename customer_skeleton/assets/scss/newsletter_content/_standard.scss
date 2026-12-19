@@ -1,0 +1,42 @@
+.NewsletterTemplate-Standard {
+	> table {
+		> tbody {
+			> tr {
+				&.Image {
+					td {
+						font-size:0;
+						line-height:0;
+					}
+
+					a {
+						display:inline-block;
+						max-width:100%;
+						text-decoration:none;
+					}
+
+					+ :is(
+						.Title,
+						.Subtitle,
+						.Text
+					) {
+						> td {
+							padding-top:calc(var(--contentRowGap) * .5);
+						}
+					}
+				}
+
+				&.Children {
+					> td {
+						padding-top:var(--contentRowGap);
+					}
+
+					&:first-child {
+						> td {
+							padding-top:0;
+						}
+					}
+				}
+			}
+		}
+	}
+}
